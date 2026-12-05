@@ -1680,9 +1680,15 @@
         autoScroll: true,
         recognition: null,
         isRecording: false,
+        dictationToken: 0,
         voiceModeActive: false,
-        voiceState: 'listening', // 'listening' | 'thinking' | 'speaking'
+        voiceState: 'listening', // 'listening' | 'thinking' | 'speaking' | 'paused'
         voiceRec: null,
+        voiceSessionToken: 0,
+        voiceRestartTimer: null,
+        voiceNoSpeechCount: 0,
+        voiceLastSpeechAt: 0,
+        lastMicReleaseAt: 0,
         voiceAudioCtx: null,
         voiceAnalyser: null,
         voiceStream: null,
@@ -2199,7 +2205,7 @@
 
       function showAuthScreen() {
         if (state.isGenerating) stopGeneration();
-        stopSpeaking(); closeVoiceMode(); closeSettings(); closeConfirm(); closePinSetup(false);
+        stopSpeaking(); closeVoiceMode(); releaseActiveMicrophones(false); closeSettings(); closeConfirm(); closePinSetup(false);
         clearTimeout(state.idleTimer);
         el.lockScreen.classList.remove('open');
         el.authScreen.classList.add('open');
@@ -2303,6 +2309,7 @@
         if (notifyServer && state.sessionToken) {
           backendRequest('/api/auth/logout', { method: 'POST' }).catch(() => {});
         }
+        if (state.voiceModeActive) closeVoiceMode(); else releaseActiveMicrophones(false);
         clearTimeout(state.syncTimer); clearTimeout(state.idleTimer);
         state.sessionToken = ''; state.isGuest = false; state.activeUser = null;
         state.chats = []; state.tasks = []; state.reminders = []; state.memories = [];
@@ -2329,7 +2336,7 @@
       function showAppLockScreen() {
         if (!state.activeUser || !state.activeUser.pinEnabled) return;
         if (state.isGenerating) stopGeneration();
-        stopSpeaking(); closeVoiceMode(); closeSettings(); closeConfirm();
+        stopSpeaking(); closeVoiceMode(); releaseActiveMicrophones(false); closeSettings(); closeConfirm();
         clearTimeout(state.idleTimer);
 
         state.lockInput = '';
@@ -3026,11 +3033,85 @@
         renderMessages();
       }
 
-      /* Hands-Free Continuous Voice Mode */
+      /* Hands-Free Continuous Voice Mode (Single-Session Android-Safe Mic Manager) */
+      function clearVoiceRestartTimer() {
+        if (state.voiceRestartTimer) {
+          clearTimeout(state.voiceRestartTimer);
+          state.voiceRestartTimer = null;
+        }
+      }
+
+      function releaseVoiceAudioStreams() {
+        if (state.voiceStream) {
+          try { state.voiceStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+          state.voiceStream = null;
+        }
+        if (state.voiceAudioCtx) {
+          try { state.voiceAudioCtx.close().catch(() => {}); } catch (e) {}
+          state.voiceAudioCtx = null;
+        }
+        state.voiceAnalyser = null;
+      }
+
+      function abortRecognitionInstance(rec, timeoutMs) {
+        return new Promise((resolve) => {
+          if (!rec) { resolve(false); return; }
+          state.lastMicReleaseAt = Date.now();
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            state.lastMicReleaseAt = Date.now();
+            rec.onstart = null;
+            rec.onspeechstart = null;
+            rec.onsoundstart = null;
+            rec.onresult = null;
+            rec.onerror = null;
+            rec.onend = null;
+            resolve(true);
+          };
+          const timer = setTimeout(finish, timeoutMs || 220);
+          rec.onstart = null;
+          rec.onspeechstart = null;
+          rec.onsoundstart = null;
+          rec.onresult = null;
+          rec.onerror = () => { clearTimeout(timer); finish(); };
+          rec.onend = () => { clearTimeout(timer); finish(); };
+          try { rec.abort(); } catch (e) { clearTimeout(timer); finish(); }
+        });
+      }
+
+      async function releaseActiveMicrophones(waitForRelease) {
+        clearVoiceRestartTimer();
+        releaseVoiceAudioStreams();
+        const prevVoice = state.voiceRec;
+        state.voiceRec = null;
+        const prevDict = state.recognition;
+        state.recognition = null;
+        state.isRecording = false;
+        if (el.micBtn) el.micBtn.classList.remove('recording');
+        if (!prevVoice && !prevDict) return false;
+        if (!waitForRelease) {
+          abortRecognitionInstance(prevVoice, 150);
+          abortRecognitionInstance(prevDict, 150);
+          return true;
+        }
+        await Promise.all([
+          abortRecognitionInstance(prevVoice, 240),
+          abortRecognitionInstance(prevDict, 240)
+        ]);
+        return true;
+      }
+
       function setVoiceState(vstate, captionText) {
         state.voiceState = vstate;
         el.voiceOverlay.setAttribute('data-vstate', vstate);
-        const labels = { listening: 'Listening…', thinking: 'Thinking…', speaking: 'Speaking…' };
+        const labels = {
+          listening: 'Listening…',
+          thinking: 'Thinking…',
+          speaking: 'Speaking…',
+          paused: 'Tap orb to speak'
+        };
         el.voiceStateLabel.textContent = labels[vstate] || 'Buddy 2.0';
         if (captionText !== undefined) el.voiceCaption.textContent = captionText;
       }
@@ -3045,30 +3126,32 @@
         const bars = 36;
         const barW = 4;
         const gap = (w - bars * barW) / (bars - 1);
+        const now = Date.now();
         const t = performance.now() * 0.004;
-        let dataArr = null;
-
-        if (state.voiceAnalyser && state.voiceState === 'listening') {
-          dataArr = new Uint8Array(state.voiceAnalyser.frequencyBinCount);
-          state.voiceAnalyser.getByteFrequencyData(dataArr);
-        }
+        const speechEnergy = state.voiceState === 'listening'
+          ? Math.max(0, 1 - (now - (state.voiceLastSpeechAt || 0)) / 650)
+          : 0;
 
         for (let i = 0; i < bars; i++) {
           let norm = 0.14;
-          if (dataArr) {
-            const idx = Math.floor((i / bars) * (dataArr.length * 0.55));
-            norm = Math.max(0.12, (dataArr[idx] || 0) / 255);
+          if (state.voiceState === 'listening') {
+            const centerBoost = 1 - Math.abs(i - (bars - 1) / 2) / (bars * 0.65);
+            const activeWave = 0.22 + 0.64 * Math.abs(Math.sin(t * 3.1 + i * 0.45)) * Math.abs(Math.cos(t * 1.4 - i * 0.2)) * Math.max(0.45, centerBoost);
+            const idleWave = 0.12 + 0.1 * (0.5 + 0.5 * Math.sin(t * 1.3 + i * 0.3));
+            norm = idleWave + (activeWave - idleWave) * speechEnergy;
           } else if (state.voiceState === 'speaking') {
             norm = 0.25 + 0.58 * Math.abs(Math.sin(t * 2.1 + i * 0.38)) * Math.abs(Math.cos(t * 0.9 - i * 0.15));
           } else if (state.voiceState === 'thinking') {
             norm = 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(t * 1.8 - i * 0.28));
           } else {
-            norm = 0.12 + 0.08 * (0.5 + 0.5 * Math.sin(t + i * 0.3));
+            norm = 0.1;
           }
           const barH = Math.max(5, Math.round(norm * (h - 8)));
           const x = i * (barW + gap);
           const y = (h - barH) / 2;
-          ctx.fillStyle = state.voiceState === 'thinking' ? 'rgba(203,213,225,0.75)' : '#38BDF8';
+          ctx.fillStyle = state.voiceState === 'thinking'
+            ? 'rgba(203,213,225,0.75)'
+            : (state.voiceState === 'paused' ? 'rgba(148,163,184,0.45)' : '#38BDF8');
           ctx.beginPath();
           if (ctx.roundRect) ctx.roundRect(x, y, barW, barH, 2);
           else ctx.rect(x, y, barW, barH);
@@ -3077,39 +3160,60 @@
         state.voiceRafId = requestAnimationFrame(drawVoiceWaveform);
       }
 
-      async function initVoiceAnalyser() {
-        if (state.voiceStream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-        try {
-          state.voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (Ctx) {
-            state.voiceAudioCtx = new Ctx();
-            const src = state.voiceAudioCtx.createMediaStreamSource(state.voiceStream);
-            state.voiceAnalyser = state.voiceAudioCtx.createAnalyser();
-            state.voiceAnalyser.fftSize = 128;
-            src.connect(state.voiceAnalyser);
-          }
-        } catch (e) {}
+      function scheduleVoiceListenRetry(delayMs, expectedToken) {
+        clearVoiceRestartTimer();
+        state.voiceRestartTimer = setTimeout(() => {
+          state.voiceRestartTimer = null;
+          if (!state.voiceModeActive || state.isGenerating) return;
+          if (expectedToken !== undefined && expectedToken !== state.voiceSessionToken) return;
+          startVoiceModeListening();
+        }, delayMs);
       }
 
-      function startVoiceModeListening() {
-        if (!state.voiceModeActive) return;
+      async function startVoiceModeListening() {
+        if (!state.voiceModeActive || state.isGenerating) return;
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRec) {
           showToast('Speech recognition is not supported in this browser.');
           closeVoiceMode();
           return;
         }
-        if (state.voiceRec) { try { state.voiceRec.abort(); } catch (e) {} state.voiceRec = null; }
+
+        const myToken = ++state.voiceSessionToken;
+        state.dictationToken++;
+        stopSpeaking();
+        const hadActiveRec = await releaseActiveMicrophones(true);
+        if (!state.voiceModeActive || state.isGenerating || myToken !== state.voiceSessionToken) return;
+
+        // Give Android Chrome & Google Speech service time to release hardware audio focus cleanly.
+        const sinceRelease = Date.now() - (state.lastMicReleaseAt || 0);
+        const waitMs = hadActiveRec ? Math.max(180, 220 - sinceRelease) : Math.max(0, 220 - sinceRelease);
+        if (waitMs > 0) {
+          await new Promise((r) => setTimeout(r, waitMs));
+          if (!state.voiceModeActive || state.isGenerating || myToken !== state.voiceSessionToken) return;
+        }
 
         setVoiceState('listening', 'Listening… speak naturally.');
+        state.voiceLastSpeechAt = 0;
+
         const rec = new SpeechRec();
         rec.lang = navigator.language || 'en-US';
         rec.interimResults = true;
         rec.continuous = false;
+        rec.maxAlternatives = 1;
         let finalText = '';
+        let lastError = '';
 
+        rec.onspeechstart = () => {
+          if (myToken === state.voiceSessionToken) state.voiceLastSpeechAt = Date.now();
+        };
+        rec.onsoundstart = () => {
+          if (myToken === state.voiceSessionToken) state.voiceLastSpeechAt = Date.now();
+        };
         rec.onresult = (event) => {
+          if (myToken !== state.voiceSessionToken || !state.voiceModeActive) return;
+          state.voiceNoSpeechCount = 0;
+          state.voiceLastSpeechAt = Date.now();
           let interim = '';
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const tr = event.results[i][0].transcript;
@@ -3121,31 +3225,60 @@
         };
 
         rec.onerror = (event) => {
-          if (!state.voiceModeActive) return;
-          if (event.error === 'not-allowed') {
+          if (myToken !== state.voiceSessionToken || !state.voiceModeActive) return;
+          lastError = (event && event.error) || 'unknown';
+          if (lastError === 'not-allowed' || lastError === 'service-not-allowed') {
             showToast('Microphone permission denied.');
             closeVoiceMode();
-            return;
-          }
-          if (event.error === 'no-speech' && state.voiceState === 'listening') {
-            setTimeout(() => { if (state.voiceModeActive && state.voiceState === 'listening') startVoiceModeListening(); }, 300);
           }
         };
 
         rec.onend = () => {
-          state.voiceRec = null;
-          if (!state.voiceModeActive) return;
+          if (state.voiceRec === rec) state.voiceRec = null;
+          if (myToken !== state.voiceSessionToken || !state.voiceModeActive) return;
+
           const spoken = finalText.trim();
           if (spoken) {
+            state.voiceNoSpeechCount = 0;
             setVoiceState('thinking', '“' + spoken + '”');
             sendMessage(spoken, { fromVoiceMode: true });
-          } else if (state.voiceState === 'listening') {
-            setTimeout(() => { if (state.voiceModeActive && state.voiceState === 'listening') startVoiceModeListening(); }, 350);
+            return;
+          }
+
+          if (lastError === 'audio-capture') {
+            showToast('Microphone unavailable. Tap the orb to retry.');
+            setVoiceState('paused', 'Microphone busy — tap the orb to retry.');
+            return;
+          }
+          if (lastError === 'network') {
+            setVoiceState('paused', 'Speech recognition connection issue — tap the orb to retry.');
+            return;
+          }
+          if (lastError === 'aborted') {
+            setVoiceState('paused', 'Listening paused — tap the orb to speak.');
+            return;
+          }
+
+          if (state.voiceState === 'listening') {
+            state.voiceNoSpeechCount += 1;
+            if (state.voiceNoSpeechCount <= 3) {
+              scheduleVoiceListenRetry(420, myToken);
+            } else {
+              state.voiceNoSpeechCount = 0;
+              setVoiceState('paused', 'Paused after silence — tap the orb to speak.');
+            }
           }
         };
 
         state.voiceRec = rec;
-        try { rec.start(); } catch (e) {}
+        try {
+          rec.start();
+        } catch (e) {
+          if (state.voiceRec === rec) state.voiceRec = null;
+          if (myToken === state.voiceSessionToken && state.voiceModeActive) {
+            setVoiceState('paused', 'Tap the orb to start listening.');
+          }
+        }
       }
 
       function openVoiceMode() {
@@ -3154,10 +3287,10 @@
           showToast('Hands-free speech recognition is not supported in this browser.');
           return;
         }
+        state.voiceNoSpeechCount = 0;
         stopSpeaking();
         state.voiceModeActive = true;
         el.voiceOverlay.classList.add('open');
-        initVoiceAnalyser();
         cancelAnimationFrame(state.voiceRafId);
         drawVoiceWaveform();
         startVoiceModeListening();
@@ -3165,6 +3298,7 @@
 
       function interruptVoiceAndListen() {
         if (!state.voiceModeActive) return;
+        state.voiceNoSpeechCount = 0;
         stopSpeaking();
         if (state.isGenerating) stopGeneration();
         startVoiceModeListening();
@@ -3172,11 +3306,11 @@
 
       function closeVoiceMode() {
         state.voiceModeActive = false;
+        state.voiceSessionToken++;
+        clearVoiceRestartTimer();
         stopSpeaking();
-        if (state.voiceRec) { try { state.voiceRec.abort(); } catch (e) {} state.voiceRec = null; }
+        releaseActiveMicrophones(false);
         cancelAnimationFrame(state.voiceRafId);
-        if (state.voiceStream) { state.voiceStream.getTracks().forEach(t => t.stop()); state.voiceStream = null; }
-        if (state.voiceAudioCtx) { state.voiceAudioCtx.close().catch(() => {}); state.voiceAudioCtx = null; state.voiceAnalyser = null; }
         el.voiceOverlay.classList.remove('open');
       }
 
@@ -3236,11 +3370,14 @@
           if (state.voiceModeActive && !assistantMsg.isError && assistantMsg.content.trim()) {
             const spokenPreview = stripMarkdownForSpeech(assistantMsg.content);
             setVoiceState('speaking', spokenPreview.slice(0, 140) + (spokenPreview.length > 140 ? '…' : ''));
+            const turnToken = state.voiceSessionToken;
             toggleSpeakMessage(assistantMsg.id, assistantMsg.content, () => {
-              if (state.voiceModeActive) {
-                setTimeout(() => { if (state.voiceModeActive) startVoiceModeListening(); }, 350);
+              if (state.voiceModeActive && turnToken === state.voiceSessionToken) {
+                scheduleVoiceListenRetry(350, turnToken);
               }
             });
+          } else if (state.voiceModeActive) {
+            setVoiceState('paused', assistantMsg.isError ? 'Could not reply — tap the orb to try again.' : 'Tap the orb to speak.');
           } else if (state.autoSpeak && !assistantMsg.isError && assistantMsg.content.trim()) {
             toggleSpeakMessage(assistantMsg.id, assistantMsg.content);
           }
@@ -3924,18 +4061,66 @@
         } catch (e) { showToast('Invalid backup file.'); }
       }
 
-      function toggleVoiceInput() {
+      async function toggleVoiceInput() {
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRec) { showToast('Voice input not supported in this browser.'); return; }
-        if (state.isRecording && state.recognition) { state.recognition.stop(); return; }
+        if (state.recognition) {
+          try { state.recognition.stop(); } catch (e) { releaseActiveMicrophones(false); }
+          return;
+        }
+        const myToken = ++state.dictationToken;
+        if (state.voiceModeActive) closeVoiceMode();
+        stopSpeaking();
+        await releaseActiveMicrophones(true);
+        if (myToken !== state.dictationToken || state.voiceModeActive) return;
+        const sinceRelease = Date.now() - (state.lastMicReleaseAt || 0);
+        if (sinceRelease < 220) {
+          await new Promise((r) => setTimeout(r, 220 - sinceRelease));
+          if (myToken !== state.dictationToken || state.voiceModeActive) return;
+        }
         const recognition = new SpeechRec();
-        recognition.lang = navigator.language || 'en-US'; recognition.interimResults = true; recognition.continuous = false;
+        recognition.lang = navigator.language || 'en-US';
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        recognition.maxAlternatives = 1;
         const baseText = el.composerInput.value ? el.composerInput.value.trimEnd() + ' ' : '';
-        recognition.onstart = () => { state.isRecording = true; state.recognition = recognition; el.micBtn.classList.add('recording'); };
-        recognition.onresult = (event) => { let t = ''; for (let i = 0; i < event.results.length; i++) t += event.results[i][0].transcript; el.composerInput.value = baseText + t; resizeComposer(); };
-        recognition.onerror = (event) => { showToast(event.error === 'not-allowed' ? 'Microphone access denied.' : 'Voice error: ' + event.error); };
-        recognition.onend = () => { state.isRecording = false; state.recognition = null; el.micBtn.classList.remove('recording'); el.composerInput.focus(); };
-        try { recognition.start(); } catch (e) { showToast('Could not start voice recognition.'); }
+        recognition.onstart = () => {
+          if (myToken !== state.dictationToken) { try { recognition.abort(); } catch (e) {} return; }
+          state.isRecording = true;
+          state.recognition = recognition;
+          el.micBtn.classList.add('recording');
+        };
+        recognition.onresult = (event) => {
+          if (myToken !== state.dictationToken) return;
+          let t = '';
+          for (let i = 0; i < event.results.length; i++) t += event.results[i][0].transcript;
+          el.composerInput.value = baseText + t;
+          resizeComposer();
+        };
+        recognition.onerror = (event) => {
+          if (myToken !== state.dictationToken) return;
+          const err = event && event.error;
+          if (err === 'aborted') return;
+          showToast(err === 'not-allowed' || err === 'service-not-allowed'
+            ? 'Microphone access denied.'
+            : (err === 'audio-capture' ? 'Microphone is busy. Please try again.' : 'Voice error: ' + err));
+        };
+        recognition.onend = () => {
+          if (state.recognition === recognition) state.recognition = null;
+          if (myToken !== state.dictationToken) return;
+          state.isRecording = false;
+          el.micBtn.classList.remove('recording');
+          el.composerInput.focus();
+        };
+        state.recognition = recognition;
+        try {
+          recognition.start();
+        } catch (e) {
+          if (state.recognition === recognition) state.recognition = null;
+          state.isRecording = false;
+          el.micBtn.classList.remove('recording');
+          showToast('Could not start voice recognition.');
+        }
       }
 
       function switchSettingsModalTab(tabKey) {
@@ -4186,9 +4371,15 @@
             } catch (e) {}
           }
         };
-        window.addEventListener('pagehide', flushSyncKeepalive);
+        window.addEventListener('pagehide', () => {
+          if (state.voiceModeActive) closeVoiceMode();
+          else if (state.isRecording || state.recognition || state.voiceRec) releaseActiveMicrophones(false);
+          flushSyncKeepalive();
+        });
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'hidden') {
+            if (state.voiceModeActive) closeVoiceMode();
+            else if (state.isRecording || state.recognition || state.voiceRec) releaseActiveMicrophones(false);
             flushSyncKeepalive();
           } else if (document.visibilityState === 'visible' && state.sessionToken && state.activeUser && !state.isGuest && !state.isGenerating && Date.now() - lastFgSyncTs > 15000) {
             lastFgSyncTs = Date.now();
