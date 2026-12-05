@@ -167,25 +167,64 @@
     }
 
     /* =========================================================================
-       3. BOOT LOADING SPLASH SCREEN
+       3. BOOT LOADING SPLASH SCREEN — EXECUTIVE CORE INTRO
        ========================================================================= */
     .boot-splash {
       position: fixed; inset: 0; z-index: 200;
-      background: radial-gradient(520px 300px at 50% 40%, rgba(56, 189, 248, 0.10), transparent 70%), #08090B;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-      transition: opacity 320ms var(--ease-out), visibility 320ms var(--ease-out);
+      background:
+        radial-gradient(560px 340px at 50% 42%, rgba(56, 189, 248, 0.14), transparent 70%),
+        linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px),
+        #08090B;
+      background-size: 100% 100%, 42px 42px, 42px 42px, 100% 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      cursor: pointer; user-select: none;
+      transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out), visibility 420ms var(--ease-out);
     }
-    .boot-splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .boot-splash.hidden { opacity: 0; transform: scale(1.03); visibility: hidden; pointer-events: none; }
+    .boot-stage {
+      position: relative; width: 148px; height: 148px; display: grid; place-items: center;
+      animation: bootStageEnter 520ms var(--ease-out) both;
+    }
+    .boot-pulse {
+      position: absolute; inset: 10px; border-radius: 50%;
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      animation: bootPulseRing 2s infinite var(--ease-out);
+    }
+    .boot-ring-outer {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 1.5px solid rgba(148, 163, 184, 0.14);
+      border-top-color: #38BDF8; border-right-color: rgba(56, 189, 248, 0.45);
+      animation: spinSlow 6s linear infinite;
+    }
+    .boot-ring-inner {
+      position: absolute; inset: 15px; border-radius: 50%;
+      border: 1.5px dashed rgba(203, 213, 225, 0.28);
+      border-bottom-color: #38BDF8;
+      animation: spinReverse 4s linear infinite;
+    }
     .boot-orb {
-      width: 74px; height: 74px; border-radius: 22px; position: relative;
-      background: linear-gradient(145deg, #14171F, #060709);
-      border: 1px solid rgba(56, 189, 248, 0.34);
+      width: 78px; height: 78px; border-radius: 23px; position: relative; z-index: 2;
+      background: linear-gradient(145deg, #161922, #050608);
+      border: 1px solid rgba(56, 189, 248, 0.45);
       display: grid; place-items: center;
-      box-shadow: 0 0 36px rgba(56, 189, 248, 0.22);
+      box-shadow: 0 0 42px rgba(56, 189, 248, 0.28), inset 0 0 18px rgba(56, 189, 248, 0.08);
       animation: orbBreath 2.2s infinite ease-in-out;
     }
-    .boot-title { font-size: 1.25rem; font-weight: 750; letter-spacing: 0.04em; color: #F1F5F9; }
-    .boot-sub { font-size: 0.78rem; color: #64748B; letter-spacing: 0.06em; text-transform: uppercase; }
+    .boot-meta { display: flex; flex-direction: column; align-items: center; gap: 10px; animation: fadeSlideUp 460ms 120ms var(--ease-out) both; }
+    .boot-title { font-size: 1.38rem; font-weight: 780; letter-spacing: 0.14em; color: #F1F5F9; padding-left: 0.14em; }
+    .boot-bar-track {
+      width: 184px; height: 3px; border-radius: 999px; overflow: hidden;
+      background: rgba(148, 163, 184, 0.15); border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    .boot-bar-fill {
+      width: 12%; height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, #0284C7, #38BDF8, #E2E8F0);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.65);
+      transition: width 360ms var(--ease-out);
+    }
+    .boot-sub { font-size: 0.72rem; font-weight: 600; color: #38BDF8; letter-spacing: 0.14em; text-transform: uppercase; min-height: 1.1em; }
+    .boot-skip-hint { font-size: 0.68rem; color: #475569; letter-spacing: 0.04em; margin-top: 2px; }
 
     /* =========================================================================
        4. APP SHELL & SIDEBAR
@@ -370,6 +409,19 @@
     .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #38BDF8; box-shadow: 0 0 8px rgba(56, 189, 248, 0.7); }
     .status-dot.warn { background: #f59e0b; box-shadow: none; }
 
+    .focus-timer-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      min-height: 32px; padding: 4px 11px; border-radius: var(--radius-full);
+      background: rgba(56, 189, 248, 0.13); border: 1px solid rgba(56, 189, 248, 0.36);
+      color: var(--text-accent); font-size: 0.78rem; font-weight: 700;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.16);
+      transition: background var(--transition-fast), transform var(--transition-fast);
+    }
+    .focus-timer-pill:hover { background: rgba(56, 189, 248, 0.22); }
+    .focus-timer-pill:active { transform: scale(0.96); }
+    .focus-dot { width: 7px; height: 7px; border-radius: 50%; background: #38BDF8; animation: pulseDot 1.3s infinite ease-in-out; }
+
     .mode-menu {
       position: absolute; top: calc(100% + 8px); left: 0; width: 270px;
       background: var(--bg-surface-elevated); border: 1px solid var(--border-strong);
@@ -403,17 +455,53 @@
       text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px;
       animation: fadeSlideUp 280ms var(--ease-out);
     }
-    .ai-orb-wrap { position: relative; width: 88px; height: 88px; display: grid; place-items: center; }
+    .ai-orb-wrap { position: relative; width: 96px; height: 96px; display: grid; place-items: center; }
     .ai-orb-ring {
       position: absolute; inset: 0; border-radius: 50%;
-      border: 1.5px solid rgba(56, 189, 248, 0.25);
+      border: 1.5px solid rgba(56, 189, 248, 0.24);
       border-top-color: #38BDF8;
       animation: spinSlow 6s linear infinite;
+    }
+    .ai-orb-ring-inner {
+      position: absolute; inset: 8px; border-radius: 50%;
+      border: 1px dashed rgba(203, 213, 225, 0.24);
+      border-bottom-color: #38BDF8;
+      animation: spinReverse 4.2s linear infinite;
     }
     .ai-orb-glow { position: absolute; width: 78px; height: 78px; border-radius: 50%; background: rgba(56, 189, 248, 0.2); filter: blur(18px); pointer-events: none; }
     .empty-hero-icon { position: relative; width: 66px; height: 66px; border-radius: 20px; }
     .empty-state h1 { margin: 0; font-size: clamp(1.32rem, 3.2vw, 1.78rem); font-weight: 750; letter-spacing: -0.025em; }
     .empty-state p { margin: 0; color: var(--text-secondary); font-size: 0.92rem; line-height: 1.5; max-width: 480px; }
+
+    .hud-telemetry-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+      max-width: 100%;
+    }
+    .hud-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: var(--radius-full);
+      background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      font-size: 0.73rem; font-weight: 600; color: var(--text-secondary);
+      transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+    }
+    button.hud-pill:hover { border-color: rgba(56, 189, 248, 0.4); color: var(--text-primary); background: var(--bg-surface-hover); }
+    .hud-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #38BDF8; box-shadow: 0 0 6px rgba(56, 189, 248, 0.7); }
+
+    .cmd-list { display: flex; flex-direction: column; gap: 5px; max-height: 360px; overflow-y: auto; }
+    .cmd-item {
+      width: 100%; text-align: left; padding: 10px 12px; border-radius: var(--radius-sm);
+      background: var(--bg-app); border: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+    }
+    .cmd-item:hover { background: var(--bg-surface-hover); border-color: rgba(56, 189, 248, 0.42); transform: translateX(2px); }
+    .cmd-item-title { font-size: 0.87rem; font-weight: 600; color: var(--text-primary); display: block; }
+    .cmd-item-desc { font-size: 0.76rem; color: var(--text-muted); display: block; margin-top: 2px; }
+    .cmd-kbd {
+      font-family: var(--font-mono); font-size: 0.68rem; font-weight: 600;
+      padding: 2px 7px; border-radius: 6px; background: var(--bg-surface);
+      border: 1px solid var(--border-strong); color: var(--text-accent); flex-shrink: 0;
+    }
 
     .tone-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
     .tone-chip {
@@ -804,13 +892,17 @@
     @keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.38); } 50% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); } }
     @keyframes shakeX { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
     @keyframes spinSlow { to { transform: rotate(360deg); } }
+    @keyframes spinReverse { to { transform: rotate(-360deg); } }
+    @keyframes bootStageEnter { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: scale(1); } }
+    @keyframes bootPulseRing { 0% { transform: scale(0.88); opacity: 0.65; } 100% { transform: scale(1.28); opacity: 0; } }
     @keyframes orbBreath { 0%, 100% { transform: scale(1); box-shadow: 0 0 32px rgba(56, 189, 248, 0.22); } 50% { transform: scale(1.04); box-shadow: 0 0 54px rgba(56, 189, 248, 0.42); } }
     @keyframes eqBar { 0%, 100% { height: 4px; } 50% { height: 11px; } }
 
     @media (max-width: 820px) {
       .hide-on-mobile { display: none !important; }
       .top-header { height: 56px; padding: 0 10px; }
-      .mode-trigger { min-height: 36px; padding: 5px 11px; max-width: calc(100vw - 190px); font-size: 0.82rem; }
+      .mode-trigger { min-height: 36px; padding: 5px 11px; max-width: calc(100vw - 220px); font-size: 0.82rem; }
+      .focus-timer-pill { padding: 3px 8px; font-size: 0.72rem; }
       .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: min(85vw, 312px); transform: translateX(-100%); box-shadow: var(--shadow-lg); }
       .app-shell.sidebar-open-mobile .sidebar { transform: translateX(0); }
       .app-shell.sidebar-collapsed .sidebar { margin-left: 0; }
@@ -851,19 +943,28 @@
 </head>
 <body>
   <!-- =======================================================================
-       BOOT SPLASH OVERLAY
+       BOOT SPLASH OVERLAY — EXECUTIVE HUD INTRO
        ======================================================================= -->
-  <div class="boot-splash" id="boot-splash" aria-hidden="true">
-    <div class="boot-orb">
-      <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
-        <path d="M32 13 L47 23 L44 39 L32 49 L20 39 L17 23 Z" stroke="#CBD5E1" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M21 28 Q32 23 43 28 L40 34 Q32 30 24 34 Z" fill="#F1F5F9"/>
-        <circle cx="32" cy="39" r="4.5" fill="#08090B" stroke="#38BDF8" stroke-width="1.6"/>
-        <circle cx="32" cy="39" r="1.9" fill="#38BDF8"/>
-      </svg>
+  <div class="boot-splash" id="boot-splash" role="button" tabindex="0" aria-label="Initializing Buddy 2.0, tap to continue">
+    <div class="boot-stage" aria-hidden="true">
+      <div class="boot-pulse"></div>
+      <div class="boot-ring-outer"></div>
+      <div class="boot-ring-inner"></div>
+      <div class="boot-orb">
+        <svg width="44" height="44" viewBox="0 0 64 64" fill="none">
+          <path d="M32 13 L47 23 L44 39 L32 49 L20 39 L17 23 Z" stroke="#CBD5E1" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M21 28 Q32 23 43 28 L40 34 Q32 30 24 34 Z" fill="#F8FAFC"/>
+          <circle cx="32" cy="39" r="4.6" fill="#08090B" stroke="#38BDF8" stroke-width="1.6"/>
+          <circle cx="32" cy="39" r="2" fill="#38BDF8"/>
+        </svg>
+      </div>
     </div>
-    <div class="boot-title brand-metallic">BUDDY 2.0</div>
-    <div class="boot-sub">Initializing workspace</div>
+    <div class="boot-meta">
+      <div class="boot-title brand-metallic">BUDDY 2.0</div>
+      <div class="boot-bar-track"><div class="boot-bar-fill" id="boot-progress-fill"></div></div>
+      <div class="boot-sub" id="boot-status-text">CALIBRATING NEURAL CORE</div>
+      <div class="boot-skip-hint">Tap anywhere to skip</div>
+    </div>
   </div>
 
   <!-- =======================================================================
@@ -1180,9 +1281,17 @@
             </button>
             <div class="mode-menu" id="mode-menu" role="listbox" aria-label="Choose assistant mode"></div>
           </div>
+
+          <button type="button" class="focus-timer-pill" id="focus-timer-pill" title="Active Focus Timer — click to cancel" style="display:none;">
+            <span class="focus-dot" aria-hidden="true"></span>
+            <span id="focus-timer-label">25:00</span>
+          </button>
         </div>
 
         <div class="header-right">
+          <button class="icon-btn" id="open-cmd-btn" type="button" aria-label="Command Center" title="Command Center (Ctrl+J)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
+          </button>
           <button class="icon-btn" id="header-lock-btn" type="button" aria-label="App Lock" title="Lock app with PIN">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </button>
@@ -1594,6 +1703,27 @@
     </div>
   </div>
 
+  <!-- =======================================================================
+       EXECUTIVE COMMAND CENTER PALETTE
+       ======================================================================= -->
+  <div class="modal-backdrop" id="cmd-palette-modal" role="dialog" aria-modal="true" aria-labelledby="cmd-palette-title">
+    <div class="modal-card" style="max-width: 500px;">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="version-tag">Command</span>
+          <h2 id="cmd-palette-title">Buddy 2.0 Protocols</h2>
+        </div>
+        <button class="icon-btn" id="cmd-close-btn" type="button" aria-label="Close commands">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="gap:10px;">
+        <input type="search" id="cmd-search-input" class="text-input" placeholder="Search commands, timers, briefings..." autocomplete="off" />
+        <div class="cmd-list" id="cmd-list"></div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 
   <script>
@@ -1613,7 +1743,8 @@
         IS_GUEST: 'pai_is_guest_v1',
         LOCKOUT_UNTIL: 'pai_pin_lockout_until',
         FAILED_ATTEMPTS: 'pai_pin_failed_attempts',
-        SIDEBAR_COLLAPSED: 'pai_sidebar_collapsed'
+        SIDEBAR_COLLAPSED: 'pai_sidebar_collapsed',
+        FOCUS_TIMER: 'pai_focus_timer_v1'
       };
 
       const TONE_PROMPTS = {
@@ -1631,10 +1762,10 @@
       ];
 
       const STARTER_PROMPTS = [
-        { title: 'Daily Briefing', sub: 'Review tasks, reminders & set top 3 goals', prompt: 'Check my open tasks and upcoming reminders, and help me pick 3 priorities for today.' },
-        { title: 'Save Memory', sub: 'Teach Buddy 2.0 something personal', prompt: 'Remember that I prefer concise, practical answers with real examples.' },
-        { title: 'Draft & Schedule', sub: 'Draft an email or calendar invite', prompt: 'Help me draft a polite follow-up email for a project update meeting.' },
-        { title: 'Live Search', sub: 'Look up current info or facts', prompt: 'What are the most notable technology releases this week?' }
+        { title: 'Executive Briefing', sub: 'Prioritize open tasks, reminders & today goals', prompt: 'Give me a concise executive briefing based on my open tasks, upcoming reminders, and memories, and suggest my top 3 priorities right now.' },
+        { title: '25m Focus Protocol', sub: 'Start live focus countdown & sprint plan', prompt: 'Create a 25 minute Deep Focus timer reminder and help me break my top task into clear steps.' },
+        { title: 'Draft & Schedule', sub: 'Compose an email & calendar invite', prompt: 'Help me draft a polite, concise follow-up email and prepare a calendar invite for tomorrow.' },
+        { title: 'System & Code Review', sub: 'Architecture, debugging & technical strategy', prompt: 'Act as a senior engineer and help me design, review, or debug my next project.' }
       ];
 
       /* =======================================================================
@@ -1693,6 +1824,11 @@
         voiceAnalyser: null,
         voiceStream: null,
         voiceRafId: null,
+        focusEndAt: 0,
+        focusLabel: '',
+        focusTicker: null,
+        bootDismissed: false,
+        bootMinUntil: 0,
         deferredInstallPrompt: null,
         confirmCallback: null,
         versionTaps: 0
@@ -1703,6 +1839,8 @@
          ======================================================================= */
       const el = {
         bootSplash: document.getElementById('boot-splash'),
+        bootStatusText: document.getElementById('boot-status-text'),
+        bootProgressFill: document.getElementById('boot-progress-fill'),
         authScreen: document.getElementById('auth-screen'),
         authDbNotice: document.getElementById('auth-db-notice'),
         authTabLogin: document.getElementById('auth-tab-login'),
@@ -1792,6 +1930,13 @@
         headerSettingsBtn: document.getElementById('header-settings-btn'),
         headerNewChatBtn: document.getElementById('header-new-chat-btn'),
         headerLockBtn: document.getElementById('header-lock-btn'),
+        focusTimerPill: document.getElementById('focus-timer-pill'),
+        focusTimerLabel: document.getElementById('focus-timer-label'),
+        openCmdBtn: document.getElementById('open-cmd-btn'),
+        cmdPaletteModal: document.getElementById('cmd-palette-modal'),
+        cmdCloseBtn: document.getElementById('cmd-close-btn'),
+        cmdSearchInput: document.getElementById('cmd-search-input'),
+        cmdList: document.getElementById('cmd-list'),
         modeDropdown: document.getElementById('mode-dropdown'),
         modeTriggerBtn: document.getElementById('mode-trigger-btn'),
         headerStatusDot: document.getElementById('header-status-dot'),
@@ -2174,10 +2319,46 @@
       }
 
       /* =======================================================================
-         6. AUTHENTICATION & BANKING-STYLE APP LOCK PIN
+         6. BOOT INTRO, AUTHENTICATION & BANKING-STYLE APP LOCK PIN
          ======================================================================= */
-      function hideBootSplash() {
-        if (el.bootSplash) el.bootSplash.classList.add('hidden');
+      function startBootIntro() {
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduceMotion) {
+          state.bootMinUntil = 0;
+          if (el.bootProgressFill) el.bootProgressFill.style.width = '100%';
+          return;
+        }
+        state.bootMinUntil = performance.now() + 1350;
+        if (el.bootProgressFill) el.bootProgressFill.style.width = '28%';
+        setTimeout(() => {
+          if (state.bootDismissed) return;
+          if (el.bootStatusText) el.bootStatusText.textContent = 'SYNCING MEMORY & WORKSPACE';
+          if (el.bootProgressFill) el.bootProgressFill.style.width = '68%';
+        }, 420);
+        setTimeout(() => {
+          if (state.bootDismissed) return;
+          if (el.bootStatusText) el.bootStatusText.textContent = 'SYSTEMS ONLINE';
+          if (el.bootProgressFill) el.bootProgressFill.style.width = '100%';
+        }, 980);
+        setTimeout(() => { hideBootSplash(true); }, 3800);
+      }
+
+      function hideBootSplash(forceImmediate) {
+        if (!el.bootSplash || state.bootDismissed) return;
+        const doHide = () => {
+          if (state.bootDismissed) return;
+          state.bootDismissed = true;
+          if (el.bootStatusText) el.bootStatusText.textContent = 'SYSTEMS ONLINE';
+          if (el.bootProgressFill) el.bootProgressFill.style.width = '100%';
+          el.bootSplash.classList.add('hidden');
+        };
+        if (forceImmediate) {
+          doHide();
+          return;
+        }
+        const remaining = Math.max(0, (state.bootMinUntil || 0) - performance.now());
+        if (remaining <= 20) doHide();
+        else setTimeout(doHide, remaining);
       }
 
       function switchAuthTab(mode) {
@@ -2763,9 +2944,10 @@
           case 'create_reminder': {
             const title = String(args.title || '').trim().slice(0, 140);
             if (!title) return { scheduled: false, error: 'Missing reminder title.' };
+            const mins = Number(args.minutes_from_now) || 0;
             let dueAt = 0;
-            if (Number(args.minutes_from_now) > 0) {
-              dueAt = Date.now() + Number(args.minutes_from_now) * 60000;
+            if (mins > 0) {
+              dueAt = Date.now() + mins * 60000;
             } else if (args.due_iso) {
               const parsed = Date.parse(args.due_iso);
               if (Number.isFinite(parsed)) dueAt = parsed;
@@ -2773,6 +2955,9 @@
             if (!dueAt) dueAt = Date.now() + 15 * 60000;
             state.reminders.unshift({ id: uid(), title, dueAt, done: false, triggered: false, createdAt: Date.now() });
             saveReminders();
+            if (mins > 0 && mins <= 180 && /timer|focus|pomodoro|break|countdown|sprint/i.test(title)) {
+              startFocusTimer(mins, title);
+            }
             if ('Notification' in window && Notification.permission === 'default') {
               Notification.requestPermission().catch(() => {});
             }
@@ -2865,6 +3050,11 @@
         if (openTasks.length > 0) parts.push('Open To-Do Tasks:\n- ' + openTasks.map(t => t.text).join('\n- '));
         const activeRem = state.reminders.filter(r => !r.done);
         if (activeRem.length > 0) parts.push('Scheduled Reminders:\n- ' + activeRem.map(r => r.title + ' (Due: ' + formatDueTime(r.dueAt) + ')').join('\n- '));
+        if (state.focusEndAt && state.focusEndAt > Date.now()) {
+          const minsLeft = Math.max(1, Math.ceil((state.focusEndAt - Date.now()) / 60000));
+          parts.push('Active Focus Timer: ' + (state.focusLabel || 'Deep Focus') + ' (' + minsLeft + ' min remaining)');
+        }
+        parts.push('When the user requests an executive briefing or status summary, deliver a sharp, structured executive overview of priorities while staying strictly in the Buddy 2.0 identity.');
         return parts.join('\n\n');
       }
 
@@ -3395,6 +3585,17 @@
           el.headerLockBtn.click();
           return;
         }
+        if (/^\/briefing$/i.test(text)) {
+          if (overrideText === undefined) el.composerInput.value = '';
+          runDailyBriefing();
+          return;
+        }
+        const timerCmd = text.match(/^\/(?:timer|focus)\s+(\d{1,3})(?:m|min|mins)?(?:\s+(.+))?$/i);
+        if (timerCmd) {
+          if (overrideText === undefined) el.composerInput.value = '';
+          startFocusTimer(Number(timerCmd[1]), (timerCmd[2] || '').trim() || 'Deep Focus');
+          return;
+        }
 
         const chat = getActiveChat(); if (!chat) return;
         if (chat.messages.length === 0) {
@@ -3752,10 +3953,35 @@
         if (!chat || chat.messages.length === 0) {
           const empty = document.createElement('div'); empty.className = 'empty-state';
           empty.innerHTML =
-            '<div class="ai-orb-wrap"><div class="ai-orb-ring" aria-hidden="true"></div><div class="ai-orb-glow" aria-hidden="true"></div>' +
+            '<div class="ai-orb-wrap"><div class="ai-orb-ring" aria-hidden="true"></div><div class="ai-orb-ring-inner" aria-hidden="true"></div><div class="ai-orb-glow" aria-hidden="true"></div>' +
             '<div class="empty-hero-icon logo-tile" aria-hidden="true">' + buddyLogoSvg(38) + '</div></div>' +
             '<h1>' + escapeHtml(getGreeting()) + ' I\'m <span class="brand-metallic">' + escapeHtml(state.buddyName) + '</span>.</h1>' +
-            '<p>Online, synchronized, and ready whenever you need an answer, a plan, or a clever shortcut.</p>';
+            '<p>Online, synchronized, and ready whenever you need an executive briefing, a smart action, or a quick answer.</p>';
+
+          const openTasksCount = state.tasks.filter(t => !t.done).length;
+          const activeRemCount = state.reminders.filter(r => !r.done && !r.triggered).length;
+          const memCount = state.memories.length;
+          const syncLabel = state.isGuest ? 'Device Only' : (state.syncStatus === 'offline' ? 'Offline' : 'Cloud Synced');
+          const clockLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+          const hudBar = document.createElement('div'); hudBar.className = 'hud-telemetry-bar';
+          hudBar.innerHTML =
+            '<span class="hud-pill"><span class="hud-pill-dot" aria-hidden="true"></span>' + escapeHtml(syncLabel) + '</span>' +
+            '<button type="button" class="hud-pill" data-hud-nav="tasks">' + openTasksCount + ' Open Task' + (openTasksCount === 1 ? '' : 's') + '</button>' +
+            '<button type="button" class="hud-pill" data-hud-nav="tasks">' + activeRemCount + ' Reminder' + (activeRemCount === 1 ? '' : 's') + '</button>' +
+            '<button type="button" class="hud-pill" data-hud-nav="memory">' + memCount + ' Memor' + (memCount === 1 ? 'y' : 'ies') + '</button>' +
+            '<button type="button" class="hud-pill" data-hud-cmd="1">' + escapeHtml(clockLabel) + ' · Protocols ⌘</button>';
+          hudBar.querySelectorAll('[data-hud-nav]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const targetTab = btn.getAttribute('data-hud-nav');
+              if (isMobileViewport()) setMobileSidebarOpen(true);
+              else el.appShell.classList.remove('sidebar-collapsed');
+              switchSidebarTab(targetTab);
+            });
+          });
+          const cmdPill = hudBar.querySelector('[data-hud-cmd]');
+          if (cmdPill) cmdPill.addEventListener('click', openCommandPalette);
+          empty.appendChild(hudBar);
 
           const toneBar = document.createElement('div'); toneBar.className = 'tone-bar';
           [{ id: 'friendly', label: 'Witty & Friendly' }, { id: 'concise', label: 'Concise' }, { id: 'coder', label: 'Developer' }, { id: 'coach', label: 'Planner' }].forEach((t) => {
@@ -4137,6 +4363,200 @@
         el.settingsFooter.style.display = (key === 'profile' || key === 'prefs') ? 'flex' : 'none';
       }
 
+      function formatCountdown(ms) {
+        const totalSec = Math.max(0, Math.ceil(ms / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        const mm = String(m).padStart(2, '0');
+        const ss = String(s).padStart(2, '0');
+        return h > 0 ? (h + ':' + mm + ':' + ss) : (mm + ':' + ss);
+      }
+
+      function tickFocusTimer() {
+        if (!state.focusEndAt) {
+          if (el.focusTimerPill) el.focusTimerPill.style.display = 'none';
+          return;
+        }
+        const remMs = state.focusEndAt - Date.now();
+        if (remMs <= 0) {
+          const finishedLabel = state.focusLabel || 'Focus Session';
+          stopFocusTimer(true);
+          playSubtleChime();
+          showToast(finishedLabel + ' complete!');
+          if ('Notification' in window && Notification.permission === 'granted') {
+            try { new Notification('Buddy 2.0 Focus Complete', { body: finishedLabel + ' finished.', icon: 'icon-192.png' }); } catch (e) {}
+          }
+          if ((state.autoSpeak || state.voiceModeActive) && 'speechSynthesis' in window) {
+            try { window.speechSynthesis.speak(new SpeechSynthesisUtterance(finishedLabel + ' complete.')); } catch (e) {}
+          }
+          return;
+        }
+        if (el.focusTimerPill && el.focusTimerLabel) {
+          el.focusTimerPill.style.display = 'inline-flex';
+          el.focusTimerLabel.textContent = formatCountdown(remMs) + (state.focusLabel ? ' · ' + state.focusLabel.slice(0, 14) : '');
+        }
+      }
+
+      function startFocusTimer(minutes, label) {
+        const mins = Math.max(1, Math.min(180, Number(minutes) || 25));
+        state.focusEndAt = Date.now() + mins * 60000;
+        state.focusLabel = String(label || 'Deep Focus').trim().slice(0, 28);
+        safeWriteStorage(GLOBAL_KEYS.FOCUS_TIMER, JSON.stringify({ endAt: state.focusEndAt, label: state.focusLabel }));
+        clearInterval(state.focusTicker);
+        tickFocusTimer();
+        state.focusTicker = setInterval(tickFocusTimer, 1000);
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+        showToast('Started ' + mins + 'm timer: ' + state.focusLabel);
+      }
+
+      function stopFocusTimer(silent) {
+        clearInterval(state.focusTicker);
+        state.focusTicker = null;
+        state.focusEndAt = 0;
+        state.focusLabel = '';
+        safeRemoveStorage(GLOBAL_KEYS.FOCUS_TIMER);
+        if (el.focusTimerPill) el.focusTimerPill.style.display = 'none';
+        if (!silent) showToast('Focus timer stopped.');
+      }
+
+      function restoreFocusTimer() {
+        try {
+          const saved = JSON.parse(safeReadStorage(GLOBAL_KEYS.FOCUS_TIMER, 'null'));
+          if (saved && saved.endAt && saved.endAt > Date.now()) {
+            state.focusEndAt = saved.endAt;
+            state.focusLabel = saved.label || 'Deep Focus';
+            tickFocusTimer();
+            clearInterval(state.focusTicker);
+            state.focusTicker = setInterval(tickFocusTimer, 1000);
+          } else {
+            safeRemoveStorage(GLOBAL_KEYS.FOCUS_TIMER);
+          }
+        } catch (e) {}
+      }
+
+      function runDailyBriefing() {
+        const openCount = state.tasks.filter(t => !t.done).length;
+        const remCount = state.reminders.filter(r => !r.done && !r.triggered).length;
+        createNewChat();
+        sendMessage(
+          'Run my Executive Daily Briefing right now. Summarize my ' + openCount + ' open task(s), ' +
+          remCount + ' upcoming reminder(s), and stored memories, and give me a crisp top-3 action plan.'
+        );
+      }
+
+      function getCommandProtocols() {
+        const cmds = [
+          {
+            title: 'Executive Daily Briefing',
+            desc: 'Analyze open tasks, upcoming reminders, and memories into a priority plan',
+            kbd: 'BRIEFING',
+            run: () => runDailyBriefing()
+          },
+          {
+            title: 'Start 25m Deep Focus Timer',
+            desc: 'Launch live header countdown with chime & alert',
+            kbd: '25 MIN',
+            run: () => startFocusTimer(25, 'Deep Focus')
+          },
+          {
+            title: 'Start 5m Quick Break Timer',
+            desc: 'Short recovery countdown in header HUD',
+            kbd: '5 MIN',
+            run: () => startFocusTimer(5, 'Quick Break')
+          },
+          {
+            title: 'Open Hands-Free Voice Conversation',
+            desc: 'Speak directly with Buddy 2.0 live overlay',
+            kbd: 'VOICE',
+            run: () => openVoiceMode()
+          },
+          {
+            title: 'New Conversation',
+            desc: 'Open a fresh Buddy 2.0 command thread',
+            kbd: 'NEW',
+            run: () => { createNewChat(); el.composerInput.focus(); }
+          },
+          {
+            title: state.autoSpeak ? 'Disable Voice Auto-Read' : 'Enable Voice Auto-Read',
+            desc: 'Automatically read new Buddy replies aloud',
+            kbd: 'AUDIO',
+            run: () => { el.autoSpeakBtn.click(); }
+          },
+          {
+            title: 'Switch Theme (' + (state.theme === 'dark' ? 'Light' : 'Dark') + ')',
+            desc: 'Toggle obsidian dark or crisp light theme',
+            kbd: 'THEME',
+            run: () => toggleTheme()
+          },
+          {
+            title: 'Search Chats',
+            desc: 'Jump to conversation search',
+            kbd: 'Ctrl+K',
+            run: () => {
+              if (isMobileViewport()) setMobileSidebarOpen(true); else el.appShell.classList.remove('sidebar-collapsed');
+              switchSidebarTab('chats'); el.searchInput.focus();
+            }
+          },
+          {
+            title: 'Export Workspace Backup',
+            desc: 'Download all chats, tasks, reminders & memories as JSON',
+            kbd: 'BACKUP',
+            run: () => exportAllData()
+          }
+        ];
+        if (state.focusEndAt && state.focusEndAt > Date.now()) {
+          cmds.unshift({
+            title: 'Stop Active Focus Timer',
+            desc: 'Cancel "' + (state.focusLabel || 'Deep Focus') + '" countdown',
+            kbd: 'STOP',
+            run: () => stopFocusTimer(false)
+          });
+        }
+        if (state.activeUser && state.activeUser.pinEnabled) {
+          cmds.push({
+            title: 'Lock Workspace (App Lock PIN)',
+            desc: 'Immediately engage banking-style PIN lock',
+            kbd: 'LOCK',
+            run: () => showAppLockScreen()
+          });
+        }
+        return cmds;
+      }
+
+      function renderCommandList(query) {
+        if (!el.cmdList) return;
+        const q = String(query || '').trim().toLowerCase();
+        const items = getCommandProtocols().filter((c) => !q || c.title.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q));
+        el.cmdList.innerHTML = '';
+        if (items.length === 0) {
+          el.cmdList.innerHTML = '<div class="chat-list-empty">No matching protocols found.</div>';
+          return;
+        }
+        items.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cmd-item';
+          btn.innerHTML = '<span><span class="cmd-item-title">' + escapeHtml(item.title) + '</span><span class="cmd-item-desc">' + escapeHtml(item.desc) + '</span></span><span class="cmd-kbd">' + escapeHtml(item.kbd) + '</span>';
+          btn.addEventListener('click', () => { closeCommandPalette(); item.run(); });
+          el.cmdList.appendChild(btn);
+        });
+      }
+
+      function openCommandPalette() {
+        if (!el.cmdPaletteModal) return;
+        el.cmdSearchInput.value = '';
+        renderCommandList('');
+        el.cmdPaletteModal.classList.add('open');
+        setTimeout(() => { if (el.cmdSearchInput) el.cmdSearchInput.focus(); }, 40);
+      }
+
+      function closeCommandPalette() {
+        if (el.cmdPaletteModal) el.cmdPaletteModal.classList.remove('open');
+      }
+
       function openSettings(defaultTab) {
         if (!state.activeUser) return;
         state.selectedAvatarColor = state.activeUser.avatarColor || '#0ea5e9';
@@ -4311,6 +4731,24 @@
         el.setupBackBtn.addEventListener('click', () => { state.setupPinInput = state.setupPinInput.slice(0, -1); renderPinDots(el.setupPinDots, state.setupPinLen, state.setupPinInput.length, false); });
         el.closePinSetupBtn.addEventListener('click', () => closePinSetup(true));
         el.pinSetupModal.addEventListener('click', (e) => { if (e.target === el.pinSetupModal) closePinSetup(true); });
+
+        // Command Center, Focus Timer & Boot Intro Skip
+        el.openCmdBtn.addEventListener('click', openCommandPalette);
+        el.cmdCloseBtn.addEventListener('click', closeCommandPalette);
+        el.cmdPaletteModal.addEventListener('click', (e) => { if (e.target === el.cmdPaletteModal) closeCommandPalette(); });
+        el.cmdSearchInput.addEventListener('input', () => renderCommandList(el.cmdSearchInput.value));
+        el.focusTimerPill.addEventListener('click', () => {
+          openConfirm('Stop Focus Timer?', 'Cancel the active "' + (state.focusLabel || 'Deep Focus') + '" countdown?', () => {
+            closeConfirm();
+            stopFocusTimer(false);
+          });
+        });
+        if (el.bootSplash) {
+          el.bootSplash.addEventListener('click', () => hideBootSplash(true));
+          el.bootSplash.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') { e.preventDefault(); hideBootSplash(true); }
+          });
+        }
 
         // Live Voice Mode
         el.liveVoiceBtn.addEventListener('click', openVoiceMode);
@@ -4556,12 +4994,19 @@
             return;
           }
           if (e.key === 'Escape') {
-            if (el.voiceOverlay.classList.contains('open')) closeVoiceMode();
+            if (el.bootSplash && !el.bootSplash.classList.contains('hidden')) hideBootSplash(true);
+            else if (el.cmdPaletteModal.classList.contains('open')) closeCommandPalette();
+            else if (el.voiceOverlay.classList.contains('open')) closeVoiceMode();
             else if (el.imageLightbox.classList.contains('open')) el.imageLightbox.classList.remove('open');
             else if (el.confirmModal.classList.contains('open')) closeConfirm();
             else if (el.settingsModal.classList.contains('open')) closeSettings();
             else if (el.modeMenu.classList.contains('open')) closeModeMenu();
             else if (isMobileViewport() && el.appShell.classList.contains('sidebar-open-mobile')) { setMobileSidebarOpen(false); updateMobileBottomNav('chat'); }
+          }
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+            e.preventDefault();
+            if (el.cmdPaletteModal.classList.contains('open')) closeCommandPalette();
+            else openCommandPalette();
           }
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
             e.preventDefault();
@@ -4626,6 +5071,8 @@
 
       function init() {
         applyTheme(state.theme);
+        startBootIntro();
+        restoreFocusTimer();
         initPWA();
         bindEvents();
         setInterval(checkDueReminders, 15000);
