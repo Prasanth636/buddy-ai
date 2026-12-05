@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buddy-ai-pwa-v7';
+const CACHE_NAME = 'buddy-ai-pwa-v8';
 const ASSETS = [
   './',
   './index.html',
@@ -28,7 +28,7 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (
     event.request.method !== 'GET' ||
-    event.request.url.includes('generativelanguage.googleapis.com')
+    new URL(event.request.url).origin !== self.location.origin
   ) {
     return;
   }

@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Buddy AI" />
-  <meta name="description" content="Buddy AI — Personal AI companion with PIN-locked user profiles, smart tasks, memory, and mobile app support." />
+  <meta name="description" content="Buddy AI — Personal AI companion with cloud-synced accounts, real user profiles, banking-style App Lock PIN, smart tasks, memory, and mobile app support." />
   <title>Buddy AI — Personal Assistant</title>
 
   <link rel="icon" id="favicon-link" type="image/png" href="icon-192.png" />
@@ -61,6 +61,7 @@
       --bg-badge: rgba(6, 182, 212, 0.16);
       --bg-danger-soft: rgba(239, 68, 68, 0.15);
       --bg-success-soft: rgba(16, 185, 129, 0.16);
+      --bg-warn-soft: rgba(245, 158, 11, 0.15);
 
       --text-primary: #eef4fa;
       --text-secondary: #95a8bd;
@@ -68,6 +69,7 @@
       --text-accent: #38bdf8;
       --text-danger: #fca5a5;
       --text-success: #6ee7b7;
+      --text-warn: #fcd34d;
 
       --border-subtle: rgba(148, 178, 212, 0.12);
       --border-strong: rgba(148, 178, 212, 0.24);
@@ -77,7 +79,7 @@
       --accent-glow: rgba(14, 165, 233, 0.24);
       --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.32);
       --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.58);
-      --overlay: rgba(4, 7, 12, 0.72);
+      --overlay: rgba(4, 7, 12, 0.74);
 
       --syn-comment: #64748b;
       --syn-keyword: #7dd3fc;
@@ -100,6 +102,7 @@
       --bg-badge: rgba(2, 132, 199, 0.12);
       --bg-danger-soft: rgba(220, 38, 38, 0.1);
       --bg-success-soft: rgba(16, 185, 129, 0.12);
+      --bg-warn-soft: rgba(217, 119, 6, 0.12);
 
       --text-primary: #0f172a;
       --text-secondary: #475569;
@@ -107,6 +110,7 @@
       --text-accent: #0284c7;
       --text-danger: #b91c1c;
       --text-success: #047857;
+      --text-warn: #b45309;
 
       --border-subtle: rgba(15, 23, 42, 0.09);
       --border-strong: rgba(15, 23, 42, 0.2);
@@ -260,21 +264,31 @@
     .panel-note { font-size: 0.76rem; color: var(--text-muted); padding: 2px 4px 4px; line-height: 1.4; margin: 0; }
 
     .sidebar-footer { padding: 10px 12px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; }
-    .sidebar-user-chip {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 7px 10px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border-subtle);
-      font-size: 0.82rem; font-weight: 600;
+    .sidebar-profile-btn {
+      width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border-subtle);
+      transition: background var(--transition-fast), border-color var(--transition-fast);
     }
+    .sidebar-profile-btn:hover { background: var(--bg-surface-hover); border-color: var(--border-strong); }
     .user-avatar-dot {
-      width: 24px; height: 24px; border-radius: 50%; background: var(--accent-gradient); color: #fff;
-      display: grid; place-items: center; font-size: 0.72rem; font-weight: 700; flex-shrink: 0;
+      width: 32px; height: 32px; border-radius: 50%; background: var(--accent-gradient); color: #fff;
+      display: grid; place-items: center; font-size: 0.84rem; font-weight: 700; flex-shrink: 0;
     }
+    .sidebar-profile-meta { display: flex; flex-direction: column; min-width: 0; }
+    .sidebar-profile-name { font-size: 0.83rem; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar-profile-sub { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sync-pill {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 0.68rem; font-weight: 600;
+      padding: 2px 7px; border-radius: var(--radius-full); background: var(--bg-success-soft); color: var(--text-success); flex-shrink: 0;
+    }
+    .sync-pill.syncing { background: var(--bg-badge); color: var(--text-accent); }
+    .sync-pill.offline { background: var(--bg-warn-soft); color: var(--text-warn); }
     .sidebar-footer-row { display: flex; align-items: center; gap: 6px; }
     .sidebar-action-btn {
-      flex: 1; min-height: 38px; padding: 7px 10px; border-radius: var(--radius-sm);
+      flex: 1; min-height: 36px; padding: 6px 10px; border-radius: var(--radius-sm);
       background: var(--bg-surface); border: 1px solid var(--border-subtle);
       display: flex; align-items: center; justify-content: center; gap: 6px;
-      font-size: 0.82rem; font-weight: 500; color: var(--text-primary);
+      font-size: 0.8rem; font-weight: 500; color: var(--text-primary);
       transition: background var(--transition-fast), border-color var(--transition-fast);
     }
     .sidebar-action-btn:hover { background: var(--bg-surface-hover); border-color: var(--border-strong); }
@@ -510,33 +524,57 @@
     .mobile-nav-badge.visible { display: block; }
 
     /* =========================================================================
-       7. MULTI-USER CODE PAD LOCK SCREEN & PRO SETTINGS / ABOUT US
+       7. CLOUD AUTH SCREEN, BANKING PIN LOCK & PRO SETTINGS / PROFILE / ABOUT
        ========================================================================= */
-    .lock-screen {
-      position: fixed; inset: 0; z-index: 120;
-      background: radial-gradient(540px 320px at 50% 15%, var(--accent-glow), transparent 72%), var(--bg-app);
+    .auth-screen, .lock-screen {
+      position: fixed; inset: 0;
+      background: radial-gradient(620px 360px at 50% 8%, var(--accent-glow), transparent 72%), var(--bg-app);
       display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;
     }
-    .lock-screen.open { display: flex; }
+    .auth-screen { z-index: 115; }
+    .lock-screen { z-index: 125; }
+    .auth-screen.open, .lock-screen.open { display: flex; }
 
-    .lock-card { width: 100%; max-width: 370px; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: fadeSlideUp 240ms var(--ease-out); }
-    .lock-logo { width: 64px; height: 64px; border-radius: 22px; background: var(--accent-gradient); display: grid; place-items: center; color: #fff; box-shadow: 0 12px 32px var(--accent-glow); }
-    .lock-title { margin: 0; font-size: 1.32rem; font-weight: 700; text-align: center; }
-    .lock-sub { margin: -8px 0 0; font-size: 0.85rem; color: var(--text-secondary); text-align: center; }
-
-    .user-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
-    .user-chip {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 6px;
-      border-radius: var(--radius-full); background: var(--bg-surface); border: 1px solid var(--border-subtle);
-      font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); transition: all var(--transition-fast);
+    .auth-card {
+      width: 100%; max-width: 420px; padding: 26px 24px; border-radius: var(--radius-lg);
+      background: var(--bg-surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg);
+      display: flex; flex-direction: column; gap: 16px; animation: fadeSlideUp 240ms var(--ease-out);
     }
-    .user-chip:hover { border-color: var(--border-strong); color: var(--text-primary); }
-    .user-chip.active { background: var(--bg-badge); border-color: var(--accent-primary-hover); color: var(--text-primary); }
+    .auth-brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+    .auth-logo { width: 58px; height: 58px; border-radius: 18px; background: var(--accent-gradient); display: grid; place-items: center; color: #fff; box-shadow: 0 10px 28px var(--accent-glow); }
+    .auth-title { margin: 0; font-size: 1.35rem; font-weight: 750; letter-spacing: -0.02em; }
+    .auth-sub { margin: 0; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.45; }
+
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--radius-sm); background: var(--bg-app); border: 1px solid var(--border-subtle); }
+    .auth-tab-btn { min-height: 36px; border-radius: 7px; font-size: 0.84rem; font-weight: 600; color: var(--text-secondary); transition: all var(--transition-fast); }
+    .auth-tab-btn.active { background: var(--bg-surface-elevated); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+
+    .auth-form { display: flex; flex-direction: column; gap: 12px; }
+    .input-wrap { position: relative; display: flex; align-items: center; }
+    .input-wrap .text-input { padding-right: 42px; }
+    .pw-eye-btn { position: absolute; right: 8px; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--text-muted); }
+    .pw-eye-btn:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
+
+    .notice-banner {
+      padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.8rem; line-height: 1.45;
+      background: var(--bg-warn-soft); color: var(--text-warn); border: 1px solid rgba(245, 158, 11, 0.3); display: none;
+    }
+    .notice-banner.visible { display: block; }
+    .form-error { min-height: 1.1em; font-size: 0.81rem; color: var(--text-danger); font-weight: 500; text-align: center; }
+    .auth-divider { display: flex; align-items: center; gap: 10px; font-size: 0.74rem; color: var(--text-muted); }
+    .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border-subtle); }
+
+    /* Banking-Style Lock Screen */
+    .lock-card { width: 100%; max-width: 370px; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: fadeSlideUp 240ms var(--ease-out); }
+    .lock-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--accent-gradient); display: grid; place-items: center; color: #fff; font-size: 1.5rem; font-weight: 700; box-shadow: 0 12px 32px var(--accent-glow); border: 2px solid rgba(255,255,255,0.22); }
+    .lock-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: var(--radius-full); background: var(--bg-badge); color: var(--text-accent); font-size: 0.72rem; font-weight: 600; }
+    .lock-title { margin: 0; font-size: 1.28rem; font-weight: 700; text-align: center; }
+    .lock-sub { margin: -8px 0 0; font-size: 0.84rem; color: var(--text-secondary); text-align: center; }
 
     .pin-dots { display: flex; gap: 14px; justify-content: center; padding: 4px 0; }
     .pin-dots.shake { animation: shakeX 340ms ease-in-out; }
     .pin-dot { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--border-strong); background: transparent; transition: transform var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast); }
-    .pin-dot.filled { background: var(--accent-primary-hover); border-color: var(--accent-primary-hover); transform: scale(1.12); box-shadow: 0 0 12px var(--accent-glow); }
+    .pin-dot.filled { background: var(--accent-primary-hover); border-color: var(--accent-primary-hover); transform: scale(1.14); box-shadow: 0 0 12px var(--accent-glow); }
     .pin-dot.error { border-color: #ef4444; background: #ef4444; }
 
     .keypad-grid { display: grid; grid-template-columns: repeat(3, 74px); gap: 12px; justify-content: center; }
@@ -553,33 +591,67 @@
     .pad-key.util:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
     .lock-error-msg { min-height: 1.2em; font-size: 0.82rem; color: var(--text-danger); text-align: center; font-weight: 500; }
 
-    /* Buttons, Modals, Settings Tabs & About Us */
-    .btn { min-height: 38px; padding: 8px 14px; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background var(--transition-fast), transform var(--transition-fast); }
-    .btn:active { transform: scale(0.98); }
+    .forgot-pin-box {
+      width: 100%; padding: 14px; border-radius: var(--radius-md); background: var(--bg-surface); border: 1px solid var(--border-strong);
+      display: none; flex-direction: column; gap: 10px;
+    }
+    .forgot-pin-box.open { display: flex; }
+
+    /* Buttons, Modals, Switches, Profile & Security Cards */
+    .btn { min-height: 38px; padding: 8px 14px; border-radius: var(--radius-sm); font-size: 0.85rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: background var(--transition-fast), transform var(--transition-fast), opacity var(--transition-fast); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary { background: var(--accent-primary); color: #fff; }
-    .btn-primary:hover { background: var(--accent-primary-hover); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-primary-hover); }
     .btn-secondary { background: var(--bg-surface); border: 1px solid var(--border-strong); color: var(--text-primary); }
-    .btn-secondary:hover { background: var(--bg-surface-hover); }
+    .btn-secondary:hover:not(:disabled) { background: var(--bg-surface-hover); }
     .btn-danger { background: #dc2626; color: #fff; }
-    .btn-danger:hover { background: #b91c1c; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch-slider {
+      position: absolute; cursor: pointer; inset: 0; border-radius: 999px;
+      background: var(--border-strong); transition: background var(--transition-fast);
+    }
+    .switch-slider::before {
+      content: ""; position: absolute; width: 20px; height: 20px; left: 3px; bottom: 3px;
+      border-radius: 50%; background: #fff; transition: transform var(--transition-fast); box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    }
+    .switch input:checked + .switch-slider { background: var(--accent-primary-hover); }
+    .switch input:checked + .switch-slider::before { transform: translateX(20px); }
 
     .modal-backdrop { position: fixed; inset: 0; background: var(--overlay); z-index: 60; display: none; align-items: center; justify-content: center; padding: 16px; opacity: 0; transition: opacity var(--transition-med); }
     .modal-backdrop.open { display: flex; opacity: 1; }
 
     .modal-card {
-      width: 100%; max-width: 540px; max-height: 90dvh; overflow: hidden;
+      width: 100%; max-width: 560px; max-height: 90dvh; overflow: hidden;
       background: var(--bg-surface); border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 0;
       display: flex; flex-direction: column; animation: fadeSlideUp 220ms var(--ease-out);
     }
-    .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
-    .modal-header h2 { margin: 0; font-size: 1.1rem; }
-    .modal-tabs { display: flex; gap: 4px; padding: 4px; background: var(--bg-app); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); }
-    .modal-tab-btn { padding: 6px 14px; border-radius: 7px; font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); transition: all var(--transition-fast); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
+    .modal-header h2 { margin: 0; font-size: 1.08rem; }
+    .modal-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--bg-app); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); }
+    .modal-tab-btn { padding: 6px 12px; border-radius: 7px; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); transition: all var(--transition-fast); }
     .modal-tab-btn.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-sm); }
 
-    .modal-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+    .modal-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
     .modal-footer { padding: 12px 20px; border-top: 1px solid var(--border-subtle); background: var(--bg-surface); flex-shrink: 0; }
+
+    .profile-hero {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 14px; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle);
+    }
+    .profile-hero-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .profile-avatar-lg {
+      width: 52px; height: 52px; border-radius: 50%; background: var(--accent-gradient); color: #fff;
+      display: grid; place-items: center; font-size: 1.3rem; font-weight: 700; flex-shrink: 0;
+    }
+    .color-swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+    .color-swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid transparent; transition: transform var(--transition-fast), border-color var(--transition-fast); }
+    .color-swatch:hover { transform: scale(1.08); }
+    .color-swatch.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent-primary-hover); }
 
     .settings-group {
       padding: 14px; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle);
@@ -612,7 +684,7 @@
     .lightbox.open { display: flex; }
     .lightbox img { max-width: 100%; max-height: 90dvh; border-radius: var(--radius-md); box-shadow: var(--shadow-lg); }
 
-    .toast-region { position: fixed; top: 16px; right: 16px; z-index: 130; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+    .toast-region { position: fixed; top: 16px; right: 16px; z-index: 140; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
     .toast { padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-surface-elevated); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg); font-size: 0.85rem; font-weight: 500; color: var(--text-primary); animation: fadeSlideUp 200ms var(--ease-out); pointer-events: auto; max-width: 320px; }
 
     /* =========================================================================
@@ -638,7 +710,8 @@
       .composer-wrap { padding: 8px 12px; }
       .app-footer { display: none; }
       .modal-backdrop { align-items: flex-end; padding: 0; }
-      .modal-card { max-width: 100%; max-height: 88dvh; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+      .modal-card { max-width: 100%; max-height: 90dvh; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+      .modal-tab-btn { padding: 5px 9px; font-size: 0.76rem; }
       .keypad-grid { grid-template-columns: repeat(3, 70px); gap: 10px; }
       .pad-key { width: 70px; height: 70px; }
     }
@@ -650,37 +723,106 @@
 </head>
 <body>
   <!-- =======================================================================
-       MULTI-USER CODE PAD LOCK SCREEN
+       REAL CLOUD ACCOUNT LOGIN / REGISTRATION SCREEN
        ======================================================================= -->
-  <div class="lock-screen open" id="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lock-title">
-    <div class="lock-card">
-      <div class="lock-logo" aria-hidden="true">
-        <svg width="36" height="36" viewBox="0 0 64 64" fill="none">
-          <circle cx="32" cy="32" r="22" stroke="#ffffff" stroke-opacity="0.35" stroke-width="3.2"/>
-          <path d="M32 11 L50 32 L32 53 L14 32 Z" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round"/>
-          <path d="M21 32 C21 25 26 21 32 21 C38 21 43 25 43 32 C43 39 38 43 32 43" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
-          <circle cx="32" cy="32" r="4.5" fill="#ffffff"/>
-        </svg>
-      </div>
-      <h1 class="lock-title" id="lock-title">Welcome to Buddy</h1>
-      <p class="lock-sub" id="lock-subtitle">Enter your passcode</p>
-
-      <!-- Existing user profile chips -->
-      <div class="user-chips" id="lock-user-chips"></div>
-
-      <!-- New user profile setup fields (shown when creating a profile) -->
-      <div id="lock-create-fields" style="display:none; width:100%; flex-direction:column; gap:8px;">
-        <input type="text" id="lock-new-name" class="text-input" placeholder="Your name (e.g. Alex)" maxlength="28" autocomplete="off" />
-        <div class="tone-bar" id="lock-len-toggle">
-          <button type="button" class="tone-chip active" data-lock-len="4">4-Digit PIN</button>
-          <button type="button" class="tone-chip" data-lock-len="6">6-Digit PIN</button>
+  <div class="auth-screen" id="auth-screen" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="22" stroke="#ffffff" stroke-opacity="0.38" stroke-width="3.4"/>
+            <path d="M32 11 L50 32 L32 53 L14 32 Z" stroke="#ffffff" stroke-width="3.8" stroke-linejoin="round"/>
+            <path d="M21 32 C21 25 26 21 32 21 C38 21 43 25 43 32 C43 39 38 43 32 43" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="32" cy="32" r="4.6" fill="#ffffff"/>
+          </svg>
         </div>
+        <h1 class="auth-title" id="auth-title">Welcome to Buddy AI</h1>
+        <p class="auth-sub">Sign in with your email to sync your profile, chats, tasks, and security settings across every device.</p>
       </div>
+
+      <div class="notice-banner" id="auth-db-notice"></div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab-btn active" id="auth-tab-login" data-auth-mode="login" role="tab" aria-selected="true">Sign In</button>
+        <button type="button" class="auth-tab-btn" id="auth-tab-signup" data-auth-mode="signup" role="tab" aria-selected="false">Create Account</button>
+      </div>
+
+      <!-- SIGN IN FORM -->
+      <form class="auth-form" id="login-form">
+        <div class="field-group">
+          <label class="field-label" for="login-email">Email Address</label>
+          <input type="email" id="login-email" class="text-input" placeholder="you@example.com" autocomplete="email" required />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="login-password">Password</label>
+          <div class="input-wrap">
+            <input type="password" id="login-password" class="text-input" placeholder="Enter your password" autocomplete="current-password" required />
+            <button type="button" class="pw-eye-btn" data-toggle-pw="login-password" aria-label="Show password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-error" id="login-error"></div>
+        <button type="submit" class="btn btn-primary" id="login-submit-btn" style="width:100%; min-height:42px;">Sign In</button>
+      </form>
+
+      <!-- CREATE ACCOUNT FORM -->
+      <form class="auth-form" id="signup-form" style="display:none;">
+        <div class="field-group">
+          <label class="field-label" for="signup-name">Full Name</label>
+          <input type="text" id="signup-name" class="text-input" placeholder="e.g. Prasanth" maxlength="60" autocomplete="name" required />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="signup-email">Email Address</label>
+          <input type="email" id="signup-email" class="text-input" placeholder="you@example.com" autocomplete="email" required />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="signup-password">Password</label>
+          <div class="input-wrap">
+            <input type="password" id="signup-password" class="text-input" placeholder="At least 6 characters" minlength="6" autocomplete="new-password" required />
+            <button type="button" class="pw-eye-btn" data-toggle-pw="signup-password" aria-label="Show password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="signup-confirm-password">Confirm Password</label>
+          <div class="input-wrap">
+            <input type="password" id="signup-confirm-password" class="text-input" placeholder="Re-enter password" minlength="6" autocomplete="new-password" required />
+            <button type="button" class="pw-eye-btn" data-toggle-pw="signup-confirm-password" aria-label="Show password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-error" id="signup-error"></div>
+        <button type="submit" class="btn btn-primary" id="signup-submit-btn" style="width:100%; min-height:42px;">Create Account</button>
+      </form>
+
+      <div class="auth-divider">or</div>
+
+      <button type="button" class="btn btn-secondary" id="auth-guest-btn" style="width:100%; font-size:0.82rem;">
+        Continue without account (This device only)
+      </button>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       BANKING-STYLE APP LOCK PIN SCREEN (Active when user enables PIN Lock)
+       ======================================================================= -->
+  <div class="lock-screen" id="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+    <div class="lock-card">
+      <div class="lock-avatar" id="lock-avatar">U</div>
+      <span class="lock-badge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        App Locked
+      </span>
+      <h1 class="lock-title" id="lock-title">User</h1>
+      <p class="lock-sub" id="lock-subtitle">Enter your 4-digit PIN to continue</p>
 
       <div class="pin-dots" id="lock-pin-dots" aria-live="polite"></div>
       <div class="lock-error-msg" id="lock-error-msg"></div>
 
-      <div class="keypad-grid" id="lock-keypad" aria-label="Passcode keypad">
+      <div class="keypad-grid" id="lock-keypad" aria-label="App Lock keypad">
         <button type="button" class="pad-key" data-digit="1">1</button>
         <button type="button" class="pad-key" data-digit="2">2<span class="pad-key-sub">ABC</span></button>
         <button type="button" class="pad-key" data-digit="3">3<span class="pad-key-sub">DEF</span></button>
@@ -697,10 +839,21 @@
         </button>
       </div>
 
+      <!-- Forgot PIN Password Verification Box -->
+      <div class="forgot-pin-box" id="forgot-pin-box">
+        <div class="field-label">Forgot App Lock PIN?</div>
+        <p class="field-help">Verify your account password to unlock and remove the PIN lock.</p>
+        <input type="password" id="forgot-pin-password" class="text-input" placeholder="Account password" autocomplete="current-password" />
+        <div class="lock-error-msg" id="forgot-pin-error"></div>
+        <div class="settings-row" style="justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" id="forgot-pin-cancel-btn" style="min-height:34px; padding:5px 12px;">Cancel</button>
+          <button type="button" class="btn btn-primary" id="forgot-pin-verify-btn" style="min-height:34px; padding:5px 12px;">Unlock</button>
+        </div>
+      </div>
+
       <div class="settings-row" style="justify-content:center; gap:8px;">
-        <button type="button" class="btn btn-secondary" id="lock-new-user-btn" style="font-size:0.78rem; min-height:32px; padding:5px 12px;">+ New User</button>
-        <button type="button" class="btn btn-secondary" id="lock-cancel-create-btn" style="display:none; font-size:0.78rem; min-height:32px; padding:5px 12px;">Back to Unlock</button>
-        <button type="button" class="btn btn-secondary" id="lock-forgot-btn" style="font-size:0.78rem; min-height:32px; padding:5px 12px;">Reset App</button>
+        <button type="button" class="btn btn-secondary" id="lock-forgot-pin-btn" style="font-size:0.78rem; min-height:32px; padding:5px 12px;">Forgot PIN?</button>
+        <button type="button" class="btn btn-secondary" id="lock-signout-btn" style="font-size:0.78rem; min-height:32px; padding:5px 12px;">Switch Account</button>
       </div>
     </div>
   </div>
@@ -776,7 +929,7 @@
       </div>
 
       <div class="sidebar-panel" id="panel-memory" aria-label="Personal memory">
-        <p class="panel-note">Saved privately for your profile.</p>
+        <p class="panel-note">Saved privately under your account.</p>
         <div class="quick-add-row">
           <input type="text" id="new-memory-input" class="quick-add-input" placeholder="Add a note to remember..." aria-label="New memory note" />
           <button type="button" id="add-memory-btn" class="btn btn-primary" style="min-height:36px; padding:6px 11px;">Save</button>
@@ -785,13 +938,17 @@
       </div>
 
       <div class="sidebar-footer">
-        <div class="sidebar-user-chip">
-          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+        <button type="button" class="sidebar-profile-btn" id="sidebar-profile-btn" title="Open Profile & Account">
+          <div style="display:flex; align-items:center; gap:9px; min-width:0;">
             <span class="user-avatar-dot" id="sidebar-user-avatar">U</span>
-            <span id="sidebar-user-label" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">User</span>
+            <div class="sidebar-profile-meta">
+              <span class="sidebar-profile-name" id="sidebar-user-label">User</span>
+              <span class="sidebar-profile-sub" id="sidebar-user-email">Signed in</span>
+            </div>
           </div>
-          <button type="button" class="btn btn-secondary" id="sidebar-switch-user-btn" style="min-height:28px; padding:3px 9px; font-size:0.74rem;">Switch</button>
-        </div>
+          <span class="sync-pill" id="sidebar-sync-pill">Synced</span>
+        </button>
+
         <div class="sidebar-footer-row">
           <button class="sidebar-action-btn" id="theme-toggle-btn" type="button" aria-label="Toggle theme">
             <span id="theme-icon" aria-hidden="true"></span>
@@ -826,7 +983,7 @@
         </div>
 
         <div class="header-right">
-          <button class="icon-btn" id="header-lock-btn" type="button" aria-label="Lock or switch user" title="Lock / Switch User">
+          <button class="icon-btn" id="header-lock-btn" type="button" aria-label="App Lock" title="Lock app with PIN">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </button>
           <button class="icon-btn" id="header-new-chat-btn" type="button" aria-label="New chat" title="New chat">
@@ -841,7 +998,7 @@
           <button class="icon-btn" id="header-theme-btn" type="button" aria-label="Switch theme" title="Switch theme">
             <span id="header-theme-icon" aria-hidden="true"></span>
           </button>
-          <button class="icon-btn" id="header-settings-btn" type="button" aria-label="Settings" title="Settings & About Us">
+          <button class="icon-btn" id="header-settings-btn" type="button" aria-label="Settings" title="Profile & Settings">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
         </div>
@@ -881,7 +1038,7 @@
           <footer class="app-footer">
             <div class="footer-left">
               <span class="beta-badge">Beta</span>
-              <span>Private workspace · Responses may need verification.</span>
+              <span>Cloud-synced workspace · Responses may need verification.</span>
               <button type="button" class="footer-link" id="footer-about-btn">About Us</button>
             </div>
             <span class="footer-hint">Press Enter to send</span>
@@ -913,15 +1070,17 @@
   </div>
 
   <!-- =======================================================================
-       PROFESSIONAL SETTINGS & ABOUT US MODAL (Zero API mentions)
+       PROFESSIONAL SETTINGS MODAL (Profile | Security | Preferences | About Us)
        ======================================================================= -->
   <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-card">
       <div class="modal-header">
-        <div style="display:flex; align-items:center; gap:12px;">
-          <h2 id="settings-title" class="sr-only">Settings and About Us</h2>
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <h2 id="settings-title" class="sr-only">Account and Settings</h2>
           <div class="modal-tabs" role="tablist">
-            <button type="button" class="modal-tab-btn active" data-settings-tab="general" role="tab" aria-selected="true">Settings</button>
+            <button type="button" class="modal-tab-btn active" data-settings-tab="profile" role="tab" aria-selected="true">Profile</button>
+            <button type="button" class="modal-tab-btn" data-settings-tab="security" role="tab" aria-selected="false">Security</button>
+            <button type="button" class="modal-tab-btn" data-settings-tab="prefs" role="tab" aria-selected="false">Preferences</button>
             <button type="button" class="modal-tab-btn" data-settings-tab="about" role="tab" aria-selected="false">About Us</button>
           </div>
         </div>
@@ -930,19 +1089,144 @@
         </button>
       </div>
 
-      <!-- TAB 1: SETTINGS -->
-      <div class="modal-body" id="settings-tab-general">
+      <!-- TAB 1: PROFILE -->
+      <div class="modal-body" id="settings-tab-profile">
+        <div class="profile-hero">
+          <div class="profile-hero-left">
+            <div class="profile-avatar-lg" id="profile-avatar-preview">U</div>
+            <div style="min-width:0;">
+              <div style="font-weight:700; font-size:1rem;" id="profile-display-name">User</div>
+              <div class="field-help" id="profile-display-email" style="word-break:break-all;">email@example.com</div>
+              <div class="field-help" id="profile-member-since" style="margin-top:2px;"></div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="sync-pill" id="profile-sync-badge">Synced</span>
+            <button type="button" class="btn btn-secondary" id="profile-sync-now-btn" style="min-height:32px; padding:4px 10px; font-size:0.78rem;">Sync Now</button>
+            <button type="button" class="btn btn-primary" id="profile-signin-btn" style="display:none; min-height:32px; padding:4px 12px; font-size:0.78rem;">Sign In to Sync</button>
+          </div>
+        </div>
+
         <div class="settings-group">
-          <span class="settings-group-title">Profile &amp; Assistant</span>
+          <span class="settings-group-title">Personal Details</span>
+          <div class="field-group">
+            <label class="field-label" for="profile-name-input">Full Name</label>
+            <input type="text" id="profile-name-input" class="text-input" placeholder="Your full name" maxlength="60" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="profile-bio-input">Role / Bio</label>
+            <input type="text" id="profile-bio-input" class="text-input" placeholder="e.g. Software Developer, Student, Entrepreneur" maxlength="240" />
+            <p class="field-help">Helps your assistant tailor answers across all your devices.</p>
+          </div>
+          <div class="field-group">
+            <span class="field-label">Avatar Color</span>
+            <div class="color-swatches" id="avatar-color-swatches">
+              <button type="button" class="color-swatch" data-color="#2563eb" style="background:#2563eb;" aria-label="Cobalt"></button>
+              <button type="button" class="color-swatch" data-color="#0891b2" style="background:#0891b2;" aria-label="Cyan"></button>
+              <button type="button" class="color-swatch" data-color="#059669" style="background:#059669;" aria-label="Emerald"></button>
+              <button type="button" class="color-swatch" data-color="#7c3aed" style="background:#7c3aed;" aria-label="Violet"></button>
+              <button type="button" class="color-swatch" data-color="#d97706" style="background:#d97706;" aria-label="Amber"></button>
+              <button type="button" class="color-swatch" data-color="#e11d48" style="background:#e11d48;" aria-label="Rose"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <span class="settings-group-title">Account Session</span>
           <div class="settings-row">
-            <div class="field-group" style="flex:1; min-width:160px;">
-              <label class="field-label" for="user-name-input">Your Name</label>
-              <input type="text" id="user-name-input" class="text-input" placeholder="Your name" />
+            <div>
+              <div class="field-label" id="session-account-status">Cloud Account Active</div>
+              <p class="field-help" id="session-account-hint">Your profile and chats sync automatically across devices.</p>
             </div>
-            <div class="field-group" style="flex:1; min-width:160px;">
-              <label class="field-label" for="buddy-name-input">Assistant Name</label>
-              <input type="text" id="buddy-name-input" class="text-input" placeholder="Buddy" />
+            <button type="button" class="btn btn-secondary" id="profile-signout-btn">Sign Out</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SECURITY (BANKING-STYLE APP LOCK & PASSWORD) -->
+      <div class="modal-body" id="settings-tab-security" style="display:none;">
+        <div class="settings-group">
+          <span class="settings-group-title">App Lock (Banking Protection)</span>
+          <div class="settings-row">
+            <div style="flex:1; min-width:190px;">
+              <div class="field-label">Enable App Lock PIN</div>
+              <p class="field-help" id="pin-status-label">Off — App opens directly while signed in.</p>
             </div>
+            <label class="switch" aria-label="Enable App Lock PIN">
+              <input type="checkbox" id="security-pin-toggle" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div id="pin-active-controls" style="display:none; flex-direction:column; gap:10px; border-top:1px solid var(--border-subtle); padding-top:10px;">
+            <div class="settings-row">
+              <div class="field-label">Passcode</div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" class="btn btn-secondary" id="change-pin-btn" style="min-height:34px; padding:5px 12px; font-size:0.8rem;">Change PIN</button>
+                <button type="button" class="btn btn-primary" id="lock-now-btn" style="min-height:34px; padding:5px 12px; font-size:0.8rem;">Lock Now</button>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="field-label">Lock on App Reopen</div>
+                <p class="field-help">Require PIN every time you open or refresh the app.</p>
+              </div>
+              <label class="switch" aria-label="Lock on app reopen">
+                <input type="checkbox" id="lock-reopen-toggle" />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row">
+              <label class="field-label" for="auto-lock-select">Auto-lock after inactivity</label>
+              <select id="auto-lock-select" class="text-input" style="width:auto; min-height:34px; padding:4px 10px;">
+                <option value="0">Off</option>
+                <option value="1">1 minute</option>
+                <option value="2">2 minutes</option>
+                <option value="5">5 minutes</option>
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group" id="security-password-group">
+          <span class="settings-group-title">Password &amp; Devices</span>
+          <div class="field-group">
+            <label class="field-label" for="sec-curr-pw">Current Password</label>
+            <input type="password" id="sec-curr-pw" class="text-input" placeholder="Enter current password" autocomplete="current-password" />
+          </div>
+          <div class="settings-row">
+            <div class="field-group" style="flex:1; min-width:150px;">
+              <label class="field-label" for="sec-new-pw">New Password</label>
+              <input type="password" id="sec-new-pw" class="text-input" placeholder="Min 6 characters" autocomplete="new-password" />
+            </div>
+            <div class="field-group" style="flex:1; min-width:150px;">
+              <label class="field-label" for="sec-confirm-pw">Confirm Password</label>
+              <input type="password" id="sec-confirm-pw" class="text-input" placeholder="Confirm password" autocomplete="new-password" />
+            </div>
+          </div>
+          <div class="settings-row">
+            <span class="field-help" id="sec-pw-msg"></span>
+            <button type="button" class="btn btn-primary" id="sec-change-pw-btn" style="min-height:34px; padding:6px 14px;">Update Password</button>
+          </div>
+          <div class="settings-row" style="border-top:1px solid var(--border-subtle); padding-top:10px;">
+            <div>
+              <div class="field-label" id="active-sessions-label">Active Devices</div>
+              <p class="field-help">Sign out from every phone or browser signed into your account.</p>
+            </div>
+            <button type="button" class="btn btn-secondary" id="logout-all-btn" style="min-height:34px; padding:5px 12px; font-size:0.8rem;">Sign Out All Devices</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PREFERENCES -->
+      <div class="modal-body" id="settings-tab-prefs" style="display:none;">
+        <div class="settings-group">
+          <span class="settings-group-title">Assistant Preferences</span>
+          <div class="field-group">
+            <label class="field-label" for="buddy-name-input">Assistant Name</label>
+            <input type="text" id="buddy-name-input" class="text-input" placeholder="Buddy" />
           </div>
 
           <div class="field-group">
@@ -974,29 +1258,6 @@
         </div>
 
         <div class="settings-group">
-          <span class="settings-group-title">Security &amp; Profiles</span>
-          <div class="settings-row">
-            <div>
-              <div class="field-label" id="settings-profile-name">Active Profile</div>
-              <p class="field-help" id="pin-status-label">Protected with PIN</p>
-            </div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-primary" id="setup-pin-btn" style="min-height:34px; padding:5px 12px; font-size:0.8rem;">Change PIN</button>
-              <button type="button" class="btn btn-secondary" id="settings-switch-user-btn" style="min-height:34px; padding:5px 12px; font-size:0.8rem;">Switch User</button>
-            </div>
-          </div>
-          <div class="settings-row">
-            <label class="field-help" for="auto-lock-select">Auto-lock after inactivity</label>
-            <select id="auto-lock-select" class="text-input" style="width:auto; min-height:34px; padding:4px 10px;">
-              <option value="0">Off</option>
-              <option value="2">2 minutes</option>
-              <option value="5">5 minutes</option>
-              <option value="15">15 minutes</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="settings-group">
           <span class="settings-group-title">Data &amp; Mobile App</span>
           <p class="field-help" id="pwa-status-text"></p>
           <div class="settings-row">
@@ -1006,7 +1267,7 @@
               <button class="btn btn-secondary" id="import-all-btn" type="button">Import Backup</button>
               <input type="file" id="import-file-input" accept=".json,application/json" hidden />
             </div>
-            <button class="btn btn-danger" id="delete-profile-btn" type="button" style="min-height:34px; padding:6px 12px; font-size:0.8rem;">Delete Profile</button>
+            <button class="btn btn-danger" id="delete-account-btn" type="button" style="min-height:34px; padding:6px 12px; font-size:0.8rem;">Delete Account</button>
           </div>
         </div>
 
@@ -1016,12 +1277,12 @@
           <div class="field-group">
             <label class="field-label" for="owner-backend-url">Cloud Service URL</label>
             <input type="url" id="owner-backend-url" class="text-input" placeholder="https://buddy-proxy.yourname.workers.dev" autocomplete="off" spellcheck="false" />
-            <p class="field-help">Hidden from standard users. Keeps your cloud key on your server.</p>
+            <p class="field-help">Hidden from standard users. Keeps your cloud credentials and database on your server.</p>
           </div>
         </div>
       </div>
 
-      <!-- TAB 2: ABOUT US -->
+      <!-- TAB 4: ABOUT US -->
       <div class="modal-body" id="settings-tab-about" style="display:none;">
         <div class="about-hero">
           <div class="about-logo" aria-hidden="true">
@@ -1033,29 +1294,29 @@
             </svg>
           </div>
           <h3 style="margin:0; font-size:1.25rem;" id="about-app-name">Buddy AI</h3>
-          <span class="about-version" id="about-version-tap" title="App version">Version 1.0 Beta</span>
-          <p class="field-help" style="max-width:380px; font-size:0.85rem; color:var(--text-secondary);">
-            Your personal AI companion built to help you think, plan, and stay organized—with separate PIN-locked spaces for every user.
+          <span class="about-version" id="about-version-tap" title="App version">Version 2.0</span>
+          <p class="field-help" style="max-width:400px; font-size:0.85rem; color:var(--text-secondary);">
+            Your personal AI workspace built to follow you across every phone and computer—with cloud-synced profiles, smart organization, and optional banking-style PIN protection.
           </p>
         </div>
 
         <div class="about-grid">
           <div class="about-card">
-            <strong>Private User Profiles</strong>
-            <span>Each person unlocks their own chats, tasks, and personal memory using a dedicated 4- or 6-digit passcode.</span>
+            <strong>Cross-Device Cloud Accounts</strong>
+            <span>Sign in with your email on any mobile or desktop browser to pick up your exact profile, chats, tasks, and memories.</span>
           </div>
           <div class="about-card">
-            <strong>Smart Everyday Tools</strong>
-            <span>Manage daily tasks, save personal notes, listen with built-in voice playback, and attach photos or documents.</span>
+            <strong>Banking-Style App Lock</strong>
+            <span>Optionally protect the app with a 4- or 6-digit passcode, auto-lock timer, and password recovery whenever you want extra privacy.</span>
           </div>
           <div class="about-card">
             <strong>Built for PC &amp; Mobile</strong>
-            <span>Clean, fast interface that works in any browser and installs directly to your phone's Home Screen.</span>
+            <span>Fast responsive interface with voice playback, file attachments, offline mode, and Home Screen app installation.</span>
           </div>
         </div>
 
         <p class="field-help" style="text-align:center; padding-top:4px;">
-          Designed &amp; maintained by Prasanth · Beta release.
+          Designed &amp; maintained by Prasanth · Buddy AI v2.0
         </p>
       </div>
 
@@ -1067,12 +1328,12 @@
   </div>
 
   <!-- =======================================================================
-       CHANGE PIN MODAL
+       BANKING APP LOCK PIN SETUP MODAL
        ======================================================================= -->
   <div class="modal-backdrop" id="pin-setup-modal" role="dialog" aria-modal="true" aria-labelledby="pin-setup-title">
     <div class="modal-card" style="max-width: 390px;">
       <div class="modal-header">
-        <h2 id="pin-setup-title">Change Passcode</h2>
+        <h2 id="pin-setup-title">Set App Lock PIN</h2>
         <button class="icon-btn" id="close-pin-setup-btn" type="button" aria-label="Close">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
@@ -1082,7 +1343,7 @@
           <button type="button" class="tone-chip active" data-pin-len="4">4-Digit PIN</button>
           <button type="button" class="tone-chip" data-pin-len="6">6-Digit PIN</button>
         </div>
-        <p class="field-help" id="pin-setup-step-label" style="font-size:0.88rem; color:var(--text-primary);">Choose your new passcode</p>
+        <p class="field-help" id="pin-setup-step-label" style="font-size:0.88rem; color:var(--text-primary);">Choose your 4-digit App Lock PIN</p>
         <div class="pin-dots" id="setup-pin-dots"></div>
         <div class="lock-error-msg" id="setup-pin-error"></div>
         <div class="keypad-grid" id="setup-keypad" style="gap:10px;">
@@ -1104,7 +1365,7 @@
   </div>
 
   <!-- =======================================================================
-       CONFIRMATION MODAL
+       CONFIRMATION & PASSWORD CONFIRM MODAL
        ======================================================================= -->
   <div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
     <div class="modal-card" style="max-width: 400px;">
@@ -1116,6 +1377,11 @@
       </div>
       <div class="modal-body">
         <p id="confirm-message" class="field-help" style="font-size: 0.9rem; color: var(--text-secondary);"></p>
+        <div id="confirm-pw-wrap" style="display:none; flex-direction:column; gap:6px;">
+          <label class="field-label" for="confirm-pw-input">Account Password</label>
+          <input type="password" id="confirm-pw-input" class="text-input" placeholder="Enter your password" autocomplete="current-password" />
+          <div class="form-error" id="confirm-pw-error" style="text-align:left;"></div>
+        </div>
       </div>
       <div class="modal-footer settings-row" style="justify-content: flex-end;">
         <button class="btn btn-secondary" id="confirm-cancel-btn" type="button">Cancel</button>
@@ -1131,30 +1397,19 @@
       'use strict';
 
       /* =======================================================================
-         1. BACKEND CONFIG & GLOBAL CONSTANTS
+         1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
-      // Set your deployed Cloudflare Worker URL here once live (keeps secret key on server)
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
 
       const GLOBAL_KEYS = {
         THEME: 'pai_theme',
-        USERS: 'pai_users_v1',
-        SELECTED_USER: 'pai_selected_user_v1',
-        AUTO_LOCK_MIN: 'pai_auto_lock_min',
         BACKEND_URL: 'pai_backend_url_v1',
+        SESSION_TOKEN: 'pai_session_token_v1',
+        CACHED_USER: 'pai_cached_user_v1',
+        IS_GUEST: 'pai_is_guest_v1',
         LOCKOUT_UNTIL: 'pai_pin_lockout_until',
         FAILED_ATTEMPTS: 'pai_pin_failed_attempts',
-        SIDEBAR_COLLAPSED: 'pai_sidebar_collapsed',
-        // Legacy single-user keys for automatic seamless migration
-        LEGACY_CHATS: 'pai_chats_v1',
-        LEGACY_ACTIVE: 'pai_active_chat_v1',
-        LEGACY_TASKS: 'pai_tasks_v1',
-        LEGACY_MEMORIES: 'pai_memories_v1',
-        LEGACY_PIN: 'pai_pin_record_v1',
-        LEGACY_KEY_PLAIN: 'pai_gemini_api_key',
-        LEGACY_KEY_ENC: 'pai_enc_api_key_v1',
-        LEGACY_BUDDY_NAME: 'pai_buddy_name',
-        LEGACY_USER_NAME: 'pai_user_name'
+        SIDEBAR_COLLAPSED: 'pai_sidebar_collapsed'
       };
 
       const TONE_PROMPTS = {
@@ -1182,9 +1437,12 @@
          2. APPLICATION STATE
          ======================================================================= */
       const state = {
-        users: [],
+        backendUrl: DEFAULT_BACKEND_URL,
+        sessionToken: '',
+        isGuest: false,
         activeUser: null,
-        selectedLockUserId: null,
+        activeSessionsCount: 1,
+        selectedAvatarColor: '#2563eb',
         chats: [],
         activeChatId: null,
         tasks: [],
@@ -1195,14 +1453,11 @@
         systemPrompt: '',
         model: 'fast',
         autoSpeak: false,
-        autoLockMin: 5,
-        backendUrl: DEFAULT_BACKEND_URL,
-        legacyLocalKey: '',
+        syncStatus: 'synced', // 'synced' | 'syncing' | 'offline' | 'guest'
+        syncTimer: null,
+        syncDirty: false,
         idleTimer: null,
         lockInput: '',
-        lockScreenMode: 'unlock',
-        lockCreateLen: 4,
-        lockCreateFirst: '',
         isUnlocking: false,
         setupPinLen: 4,
         setupPinFirst: '',
@@ -1228,30 +1483,52 @@
          3. DOM REFERENCES
          ======================================================================= */
       const el = {
+        authScreen: document.getElementById('auth-screen'),
+        authDbNotice: document.getElementById('auth-db-notice'),
+        authTabLogin: document.getElementById('auth-tab-login'),
+        authTabSignup: document.getElementById('auth-tab-signup'),
+        loginForm: document.getElementById('login-form'),
+        loginEmail: document.getElementById('login-email'),
+        loginPassword: document.getElementById('login-password'),
+        loginError: document.getElementById('login-error'),
+        loginSubmitBtn: document.getElementById('login-submit-btn'),
+        signupForm: document.getElementById('signup-form'),
+        signupName: document.getElementById('signup-name'),
+        signupEmail: document.getElementById('signup-email'),
+        signupPassword: document.getElementById('signup-password'),
+        signupConfirmPassword: document.getElementById('signup-confirm-password'),
+        signupError: document.getElementById('signup-error'),
+        signupSubmitBtn: document.getElementById('signup-submit-btn'),
+        authGuestBtn: document.getElementById('auth-guest-btn'),
+
         lockScreen: document.getElementById('lock-screen'),
+        lockAvatar: document.getElementById('lock-avatar'),
         lockTitle: document.getElementById('lock-title'),
         lockSubtitle: document.getElementById('lock-subtitle'),
-        lockUserChips: document.getElementById('lock-user-chips'),
-        lockCreateFields: document.getElementById('lock-create-fields'),
-        lockNewName: document.getElementById('lock-new-name'),
-        lockLenToggle: document.getElementById('lock-len-toggle'),
         lockPinDots: document.getElementById('lock-pin-dots'),
         lockErrorMsg: document.getElementById('lock-error-msg'),
         lockKeypad: document.getElementById('lock-keypad'),
         lockClearBtn: document.getElementById('lock-clear-btn'),
         lockBackBtn: document.getElementById('lock-back-btn'),
-        lockNewUserBtn: document.getElementById('lock-new-user-btn'),
-        lockCancelCreateBtn: document.getElementById('lock-cancel-create-btn'),
-        lockForgotBtn: document.getElementById('lock-forgot-btn'),
+        forgotPinBox: document.getElementById('forgot-pin-box'),
+        forgotPinPassword: document.getElementById('forgot-pin-password'),
+        forgotPinError: document.getElementById('forgot-pin-error'),
+        forgotPinCancelBtn: document.getElementById('forgot-pin-cancel-btn'),
+        forgotPinVerifyBtn: document.getElementById('forgot-pin-verify-btn'),
+        lockForgotPinBtn: document.getElementById('lock-forgot-pin-btn'),
+        lockSignoutBtn: document.getElementById('lock-signout-btn'),
+
         dropOverlay: document.getElementById('drop-overlay'),
         imageLightbox: document.getElementById('image-lightbox'),
         lightboxImg: document.getElementById('lightbox-img'),
         appShell: document.getElementById('app-shell'),
         sidebarBackdrop: document.getElementById('sidebar-backdrop'),
         sidebarBrandName: document.getElementById('sidebar-brand-name'),
+        sidebarProfileBtn: document.getElementById('sidebar-profile-btn'),
         sidebarUserAvatar: document.getElementById('sidebar-user-avatar'),
         sidebarUserLabel: document.getElementById('sidebar-user-label'),
-        sidebarSwitchUserBtn: document.getElementById('sidebar-switch-user-btn'),
+        sidebarUserEmail: document.getElementById('sidebar-user-email'),
+        sidebarSyncPill: document.getElementById('sidebar-sync-pill'),
         toggleSidebarBtn: document.getElementById('toggle-sidebar-btn'),
         closeSidebarBtn: document.getElementById('close-sidebar-btn'),
         chatsTabControls: document.getElementById('chats-tab-controls'),
@@ -1297,34 +1574,63 @@
         micBtn: document.getElementById('mic-btn'),
         sendStopBtn: document.getElementById('send-stop-btn'),
         footerAboutBtn: document.getElementById('footer-about-btn'),
+
         settingsModal: document.getElementById('settings-modal'),
         closeSettingsBtn: document.getElementById('close-settings-btn'),
         cancelSettingsBtn: document.getElementById('cancel-settings-btn'),
         saveSettingsBtn: document.getElementById('save-settings-btn'),
         settingsFooter: document.getElementById('settings-footer'),
-        settingsTabGeneral: document.getElementById('settings-tab-general'),
+        settingsTabProfile: document.getElementById('settings-tab-profile'),
+        settingsTabSecurity: document.getElementById('settings-tab-security'),
+        settingsTabPrefs: document.getElementById('settings-tab-prefs'),
         settingsTabAbout: document.getElementById('settings-tab-about'),
-        userNameInput: document.getElementById('user-name-input'),
+
+        profileAvatarPreview: document.getElementById('profile-avatar-preview'),
+        profileDisplayName: document.getElementById('profile-display-name'),
+        profileDisplayEmail: document.getElementById('profile-display-email'),
+        profileMemberSince: document.getElementById('profile-member-since'),
+        profileSyncBadge: document.getElementById('profile-sync-badge'),
+        profileSyncNowBtn: document.getElementById('profile-sync-now-btn'),
+        profileSigninBtn: document.getElementById('profile-signin-btn'),
+        profileNameInput: document.getElementById('profile-name-input'),
+        profileBioInput: document.getElementById('profile-bio-input'),
+        avatarColorSwatches: document.getElementById('avatar-color-swatches'),
+        sessionAccountStatus: document.getElementById('session-account-status'),
+        sessionAccountHint: document.getElementById('session-account-hint'),
+        profileSignoutBtn: document.getElementById('profile-signout-btn'),
+
+        pinStatusLabel: document.getElementById('pin-status-label'),
+        securityPinToggle: document.getElementById('security-pin-toggle'),
+        pinActiveControls: document.getElementById('pin-active-controls'),
+        changePinBtn: document.getElementById('change-pin-btn'),
+        lockNowBtn: document.getElementById('lock-now-btn'),
+        lockReopenToggle: document.getElementById('lock-reopen-toggle'),
+        autoLockSelect: document.getElementById('auto-lock-select'),
+        securityPasswordGroup: document.getElementById('security-password-group'),
+        secCurrPw: document.getElementById('sec-curr-pw'),
+        secNewPw: document.getElementById('sec-new-pw'),
+        secConfirmPw: document.getElementById('sec-confirm-pw'),
+        secPwMsg: document.getElementById('sec-pw-msg'),
+        secChangePwBtn: document.getElementById('sec-change-pw-btn'),
+        activeSessionsLabel: document.getElementById('active-sessions-label'),
+        logoutAllBtn: document.getElementById('logout-all-btn'),
+
         buddyNameInput: document.getElementById('buddy-name-input'),
         settingsModelSelect: document.getElementById('settings-model-select'),
         systemPromptInput: document.getElementById('system-prompt-input'),
         segThemeDark: document.getElementById('seg-theme-dark'),
         segThemeLight: document.getElementById('seg-theme-light'),
-        settingsProfileName: document.getElementById('settings-profile-name'),
-        pinStatusLabel: document.getElementById('pin-status-label'),
-        setupPinBtn: document.getElementById('setup-pin-btn'),
-        settingsSwitchUserBtn: document.getElementById('settings-switch-user-btn'),
-        autoLockSelect: document.getElementById('auto-lock-select'),
         pwaStatusText: document.getElementById('pwa-status-text'),
         exportChatBtn: document.getElementById('export-chat-btn'),
         exportAllBtn: document.getElementById('export-all-btn'),
         importAllBtn: document.getElementById('import-all-btn'),
         importFileInput: document.getElementById('import-file-input'),
-        deleteProfileBtn: document.getElementById('delete-profile-btn'),
+        deleteAccountBtn: document.getElementById('delete-account-btn'),
         ownerBackendGroup: document.getElementById('owner-backend-group'),
         ownerBackendUrl: document.getElementById('owner-backend-url'),
         aboutAppName: document.getElementById('about-app-name'),
         aboutVersionTap: document.getElementById('about-version-tap'),
+
         pinSetupModal: document.getElementById('pin-setup-modal'),
         closePinSetupBtn: document.getElementById('close-pin-setup-btn'),
         pinSetupStepLabel: document.getElementById('pin-setup-step-label'),
@@ -1333,9 +1639,13 @@
         setupKeypad: document.getElementById('setup-keypad'),
         setupClearBtn: document.getElementById('setup-clear-btn'),
         setupBackBtn: document.getElementById('setup-back-btn'),
+
         confirmModal: document.getElementById('confirm-modal'),
         confirmTitle: document.getElementById('confirm-title'),
         confirmMessage: document.getElementById('confirm-message'),
+        confirmPwWrap: document.getElementById('confirm-pw-wrap'),
+        confirmPwInput: document.getElementById('confirm-pw-input'),
+        confirmPwError: document.getElementById('confirm-pw-error'),
         closeConfirmBtn: document.getElementById('close-confirm-btn'),
         confirmCancelBtn: document.getElementById('confirm-cancel-btn'),
         confirmOkBtn: document.getElementById('confirm-ok-btn'),
@@ -1343,11 +1653,10 @@
       };
 
       /* =======================================================================
-         4. CRYPTO & HASHING (PBKDF2 + Pure-JS SHA-256 Fallback)
+         4. CRYPTO HELPERS (PBKDF2-SHA256 for Banking PIN Verification)
          ======================================================================= */
       function bytesToB64(bytes) { let b = ''; for (let i = 0; i < bytes.length; i++) b += String.fromCharCode(bytes[i]); return btoa(b); }
       function b64ToBytes(b64) { const b = atob(b64), out = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out; }
-      function randomBytes(len) { const a = new Uint8Array(len); if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (let i = 0; i < len; i++) a[i] = Math.floor(Math.random() * 256); return a; }
 
       function sha256Fallback(dataBytes) {
         const K = [
@@ -1383,106 +1692,185 @@
         return out;
       }
 
-      async function hashPin(pin, saltBytes) {
+      async function hashSecretWithSalt(secret, saltBytes) {
         if (window.crypto && crypto.subtle) {
           try {
-            const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+            const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), 'PBKDF2', false, ['deriveBits']);
             const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' }, base, 256);
             return bytesToB64(new Uint8Array(bits));
           } catch (e) {}
         }
-        const enc = new TextEncoder().encode(pin);
+        const enc = new TextEncoder().encode(secret);
         let cur = new Uint8Array(saltBytes.length + enc.length);
         cur.set(saltBytes); cur.set(enc, saltBytes.length);
         for (let i = 0; i < 1500; i++) cur = sha256Fallback(cur);
         return bytesToB64(cur);
       }
 
-      async function decryptLegacyKey(encObj, pin) {
-        if (!encObj || !encObj.cipher) return '';
-        const salt = b64ToBytes(encObj.salt), iv = b64ToBytes(encObj.iv), cipher = b64ToBytes(encObj.cipher);
-        if (encObj.mode === 'aes-gcm' && window.crypto && crypto.subtle) {
-          const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
-          const aesKey = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-          return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, cipher));
-        }
-        return '';
-      }
-
       /* =======================================================================
-         5. MULTI-USER STORAGE & PROFILE DATA
+         5. CLOUD BACKEND CLIENT & LOCAL CACHE
          ======================================================================= */
       function uid() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
       function safeReadStorage(k, fb) { try { const v = localStorage.getItem(k); return v !== null ? v : fb; } catch (e) { return fb; } }
       function safeWriteStorage(k, v) { try { localStorage.setItem(k, v); } catch (e) { showToast('Storage unavailable.'); } }
-      function userKey(userId, suffix) { return 'pai_u_' + userId + '_' + suffix; }
+      function safeRemoveStorage(k) { try { localStorage.removeItem(k); } catch (e) {} }
+      function userKey(userId, suffix) { return 'pai_ws_' + userId + '_' + suffix; }
+      function getBaseBackendUrl() { return (state.backendUrl || '').trim().replace(/\/+$/, ''); }
+      function getDeviceLabel() {
+        const ua = navigator.userAgent || '';
+        if (/iPhone|iPad|Android/i.test(ua)) return 'Mobile Browser';
+        return 'Desktop Browser';
+      }
 
-      function loadUsersAndGlobals() {
-        try { const u = JSON.parse(safeReadStorage(GLOBAL_KEYS.USERS, '[]')); state.users = Array.isArray(u) ? u : []; } catch (e) { state.users = []; }
-        state.autoLockMin = Number(safeReadStorage(GLOBAL_KEYS.AUTO_LOCK_MIN, '5')) || 0;
-        state.backendUrl = safeReadStorage(GLOBAL_KEYS.BACKEND_URL, DEFAULT_BACKEND_URL) || DEFAULT_BACKEND_URL;
-        state.selectedLockUserId = safeReadStorage(GLOBAL_KEYS.SELECTED_USER, '');
+      async function backendRequest(path, options) {
+        const base = getBaseBackendUrl();
+        if (!base) throw new Error('Cloud service URL is not configured.');
+        const opts = options || {};
+        const reqHeaders = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+        if (state.sessionToken) reqHeaders['Authorization'] = 'Bearer ' + state.sessionToken;
 
-        // Seamless migration from single-user PIN/data if present
-        if (state.users.length === 0) {
-          try {
-            const legacyPin = JSON.parse(safeReadStorage(GLOBAL_KEYS.LEGACY_PIN, 'null'));
-            if (legacyPin && legacyPin.hash && legacyPin.salt) {
-              const id = 'u1';
-              const legacyName = safeReadStorage(GLOBAL_KEYS.LEGACY_USER_NAME, '') || 'User 1';
-              const userObj = { id, name: legacyName, buddyName: safeReadStorage(GLOBAL_KEYS.LEGACY_BUDDY_NAME, 'Buddy') || 'Buddy', pinLen: legacyPin.length || 4, salt: legacyPin.salt, hash: legacyPin.hash, createdAt: Date.now() };
-              state.users = [userObj];
-              safeWriteStorage(GLOBAL_KEYS.USERS, JSON.stringify(state.users));
-              const lc = safeReadStorage(GLOBAL_KEYS.LEGACY_CHATS, '');
-              if (lc) safeWriteStorage(userKey(id, 'chats'), lc);
-              const lt = safeReadStorage(GLOBAL_KEYS.LEGACY_TASKS, '');
-              if (lt) safeWriteStorage(userKey(id, 'tasks'), lt);
-              const lm = safeReadStorage(GLOBAL_KEYS.LEGACY_MEMORIES, '');
-              if (lm) safeWriteStorage(userKey(id, 'memories'), lm);
-            }
-          } catch (e) {}
+        const res = await fetch(base + path, {
+          method: opts.method || 'GET',
+          headers: reqHeaders,
+          body: opts.body ? JSON.stringify(opts.body) : undefined,
+          keepalive: Boolean(opts.keepalive)
+        });
+        let data = {};
+        try { data = await res.json(); } catch (e) {}
+        if (!res.ok) {
+          const msg = (data && data.error && data.error.message) || ('Request failed (' + res.status + ')');
+          const err = new Error(msg);
+          err.status = res.status;
+          throw err;
         }
+        return data;
+      }
 
-        if (state.users.length > 0 && !state.users.some(u => u.id === state.selectedLockUserId)) {
-          state.selectedLockUserId = state.users[0].id;
+      function setSyncStatus(status) {
+        state.syncStatus = status;
+        const map = {
+          synced: { text: 'Synced', cls: 'sync-pill' },
+          syncing: { text: 'Syncing…', cls: 'sync-pill syncing' },
+          offline: { text: 'Offline cache', cls: 'sync-pill offline' },
+          guest: { text: 'Device only', cls: 'sync-pill offline' }
+        };
+        const info = map[status] || map.synced;
+        [el.sidebarSyncPill, el.profileSyncBadge].forEach((pill) => {
+          if (!pill) return;
+          pill.className = info.cls;
+          pill.textContent = info.text;
+        });
+      }
+
+      function buildWorkspacePayloadForCloud() {
+        const prefs = {
+          buddyName: state.buddyName, buddyTone: state.buddyTone,
+          systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak
+        };
+        let payload = { chats: state.chats, activeChatId: state.activeChatId || '', tasks: state.tasks, memories: state.memories, prefs };
+        // Keep D1 row safely under size limit by trimming base64 image blobs on older chats only if needed
+        if (JSON.stringify(payload).length > 820000) {
+          const slimChats = state.chats.map((c, idx) => ({
+            ...c,
+            messages: (c.messages || []).map((m) => (idx > 2 && Array.isArray(m.files))
+              ? { ...m, files: m.files.map(f => f.kind === 'image' ? { ...f, data: '' } : f) }
+              : m)
+          }));
+          payload = { ...payload, chats: slimChats };
         }
-        if (safeReadStorage(GLOBAL_KEYS.SIDEBAR_COLLAPSED, 'false') === 'true' && !isMobileViewport()) {
-          el.appShell.classList.add('sidebar-collapsed');
+        return payload;
+      }
+
+      async function syncWorkspaceNow(silent) {
+        if (!state.sessionToken || !state.activeUser || state.isGuest) return;
+        setSyncStatus('syncing');
+        try {
+          const payload = buildWorkspacePayloadForCloud();
+          const res = await backendRequest('/api/workspace', { method: 'PUT', body: payload });
+          state.syncDirty = false;
+          if (res && res.updatedAt) safeWriteStorage(userKey(state.activeUser.id, 'sync_ts'), String(res.updatedAt));
+          setSyncStatus('synced');
+          if (!silent) showToast('Synced to cloud');
+        } catch (err) {
+          if (err && err.status === 401) { handleExpiredSession(); return; }
+          setSyncStatus('offline');
+          if (!silent) showToast('Offline — saved on this device');
         }
       }
 
-      function loadUserWorkspace(user, pinUsed) {
-        state.activeUser = user;
-        safeWriteStorage(GLOBAL_KEYS.SELECTED_USER, user.id);
+      function scheduleCloudSync() {
+        if (!state.sessionToken || !state.activeUser || state.isGuest) return;
+        state.syncDirty = true;
+        setSyncStatus('syncing');
+        clearTimeout(state.syncTimer);
+        state.syncTimer = setTimeout(() => syncWorkspaceNow(true), 900);
+      }
 
-        try { const c = JSON.parse(safeReadStorage(userKey(user.id, 'chats'), '[]')); state.chats = Array.isArray(c) ? c : []; } catch (e) { state.chats = []; }
-        try { const t = JSON.parse(safeReadStorage(userKey(user.id, 'tasks'), '[]')); state.tasks = Array.isArray(t) ? t : []; } catch (e) { state.tasks = []; }
-        try { const m = JSON.parse(safeReadStorage(userKey(user.id, 'memories'), '[]')); state.memories = Array.isArray(m) ? m : []; } catch (e) { state.memories = []; }
+      function applyWorkspaceData(ws, forceReplace) {
+        const userId = state.activeUser ? state.activeUser.id : 'guest';
+        const remoteTs = Number(ws && ws.updatedAt) || 0;
+        const localTs = Number(safeReadStorage(userKey(userId, 'sync_ts'), '0')) || 0;
 
-        let prefs = {};
-        try { prefs = JSON.parse(safeReadStorage(userKey(user.id, 'prefs'), '{}')) || {}; } catch (e) {}
-        state.buddyName = prefs.buddyName || user.buddyName || 'Buddy';
+        if (!forceReplace && localTs > remoteTs && state.chats.length > 0) {
+          // Local has newer edits; push local up
+          scheduleCloudSync();
+          return;
+        }
+
+        state.chats = Array.isArray(ws && ws.chats) ? ws.chats : [];
+        state.tasks = Array.isArray(ws && ws.tasks) ? ws.tasks : [];
+        state.memories = Array.isArray(ws && ws.memories) ? ws.memories : [];
+        const prefs = (ws && ws.prefs && typeof ws.prefs === 'object') ? ws.prefs : {};
+        state.buddyName = prefs.buddyName || 'Buddy';
         state.buddyTone = prefs.buddyTone || 'friendly';
         state.systemPrompt = prefs.systemPrompt || '';
         state.model = prefs.model || 'fast';
         state.autoSpeak = Boolean(prefs.autoSpeak);
-        state.activeChatId = safeReadStorage(userKey(user.id, 'active_chat'), '');
-
-        // Optional silent migration of any legacy local key if no backend proxy is configured yet
-        state.legacyLocalKey = '';
-        if (!state.backendUrl && pinUsed) {
-          try {
-            const rawEnc = safeReadStorage(GLOBAL_KEYS.LEGACY_KEY_ENC, '');
-            if (rawEnc) decryptLegacyKey(JSON.parse(rawEnc), pinUsed).then((k) => { if (k) state.legacyLocalKey = k; }).catch(() => {});
-            else state.legacyLocalKey = safeReadStorage(GLOBAL_KEYS.LEGACY_KEY_PLAIN, '');
-          } catch (e) {}
-        }
+        state.activeChatId = (ws && ws.activeChatId) || '';
 
         if (state.chats.length === 0) {
           const first = createEmptyChatObj();
           state.chats.push(first);
           state.activeChatId = first.id;
-          saveChats();
+        } else if (!state.chats.some(c => c.id === state.activeChatId)) {
+          state.activeChatId = state.chats[0].id;
+        }
+
+        writeLocalWorkspaceCache(remoteTs || Date.now());
+      }
+
+      function writeLocalWorkspaceCache(syncTs) {
+        if (!state.activeUser) return;
+        const id = state.activeUser.id;
+        safeWriteStorage(userKey(id, 'chats'), JSON.stringify(state.chats));
+        safeWriteStorage(userKey(id, 'active_chat'), state.activeChatId || '');
+        safeWriteStorage(userKey(id, 'tasks'), JSON.stringify(state.tasks));
+        safeWriteStorage(userKey(id, 'memories'), JSON.stringify(state.memories));
+        safeWriteStorage(userKey(id, 'prefs'), JSON.stringify({
+          buddyName: state.buddyName, buddyTone: state.buddyTone,
+          systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak
+        }));
+        if (syncTs) safeWriteStorage(userKey(id, 'sync_ts'), String(syncTs));
+      }
+
+      function loadLocalWorkspaceCache(userId) {
+        try { const c = JSON.parse(safeReadStorage(userKey(userId, 'chats'), '[]')); state.chats = Array.isArray(c) ? c : []; } catch (e) { state.chats = []; }
+        try { const t = JSON.parse(safeReadStorage(userKey(userId, 'tasks'), '[]')); state.tasks = Array.isArray(t) ? t : []; } catch (e) { state.tasks = []; }
+        try { const m = JSON.parse(safeReadStorage(userKey(userId, 'memories'), '[]')); state.memories = Array.isArray(m) ? m : []; } catch (e) { state.memories = []; }
+        let prefs = {};
+        try { prefs = JSON.parse(safeReadStorage(userKey(userId, 'prefs'), '{}')) || {}; } catch (e) {}
+        state.buddyName = prefs.buddyName || 'Buddy';
+        state.buddyTone = prefs.buddyTone || 'friendly';
+        state.systemPrompt = prefs.systemPrompt || '';
+        state.model = prefs.model || 'fast';
+        state.autoSpeak = Boolean(prefs.autoSpeak);
+        state.activeChatId = safeReadStorage(userKey(userId, 'active_chat'), '');
+
+        if (state.chats.length === 0) {
+          const first = createEmptyChatObj();
+          state.chats.push(first);
+          state.activeChatId = first.id;
+          writeLocalWorkspaceCache(0);
         } else if (!state.chats.some(c => c.id === state.activeChatId)) {
           state.activeChatId = state.chats[0].id;
         }
@@ -1492,16 +1880,22 @@
         if (!state.activeUser) return;
         safeWriteStorage(userKey(state.activeUser.id, 'chats'), JSON.stringify(state.chats));
         safeWriteStorage(userKey(state.activeUser.id, 'active_chat'), state.activeChatId || '');
+        safeWriteStorage(userKey(state.activeUser.id, 'sync_ts'), String(Date.now()));
+        scheduleCloudSync();
       }
       function saveTasks() {
         if (!state.activeUser) return;
         safeWriteStorage(userKey(state.activeUser.id, 'tasks'), JSON.stringify(state.tasks));
+        safeWriteStorage(userKey(state.activeUser.id, 'sync_ts'), String(Date.now()));
         renderTasks();
+        scheduleCloudSync();
       }
       function saveMemories() {
         if (!state.activeUser) return;
         safeWriteStorage(userKey(state.activeUser.id, 'memories'), JSON.stringify(state.memories));
+        safeWriteStorage(userKey(state.activeUser.id, 'sync_ts'), String(Date.now()));
         renderMemories();
+        scheduleCloudSync();
       }
       function saveUserPrefs() {
         if (!state.activeUser) return;
@@ -1509,6 +1903,8 @@
           buddyName: state.buddyName, buddyTone: state.buddyTone,
           systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak
         }));
+        safeWriteStorage(userKey(state.activeUser.id, 'sync_ts'), String(Date.now()));
+        scheduleCloudSync();
       }
 
       function createEmptyChatObj() { const now = Date.now(); return { id: uid(), title: 'New chat', createdAt: now, updatedAt: now, messages: [] }; }
@@ -1517,6 +1913,12 @@
         const hr = new Date().getHours();
         const part = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
         return state.activeUser && state.activeUser.name ? part + ', ' + state.activeUser.name + '!' : part + '!';
+      }
+      function maskEmail(email) {
+        if (!email || !email.includes('@')) return '';
+        const [local, domain] = email.split('@');
+        const vis = local.slice(0, Math.min(2, local.length));
+        return vis + '***@' + domain;
       }
       function formatRelativeTime(ts) {
         const diff = Math.max(0, Date.now() - ts), mins = Math.floor(diff / 60000);
@@ -1528,8 +1930,173 @@
       function formatClockTime(ts) { try { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
 
       /* =======================================================================
-         6. MULTI-USER CODE PAD LOCK SCREEN
+         6. AUTHENTICATION & BANKING-STYLE APP LOCK PIN
          ======================================================================= */
+      function switchAuthTab(mode) {
+        const isLogin = mode === 'login';
+        el.authTabLogin.classList.toggle('active', isLogin);
+        el.authTabLogin.setAttribute('aria-selected', String(isLogin));
+        el.authTabSignup.classList.toggle('active', !isLogin);
+        el.authTabSignup.setAttribute('aria-selected', String(!isLogin));
+        el.loginForm.style.display = isLogin ? 'flex' : 'none';
+        el.signupForm.style.display = isLogin ? 'none' : 'flex';
+        el.loginError.textContent = '';
+        el.signupError.textContent = '';
+      }
+
+      async function checkBackendHealth() {
+        el.authDbNotice.classList.remove('visible');
+        try {
+          const info = await backendRequest('/health', { method: 'GET' });
+          if (info && info.dbConfigured === false) {
+            el.authDbNotice.textContent = 'Cloud database (DB) is not bound yet on your backend worker. Create a D1 database in Cloudflare and bind it as DB to enable email accounts across devices, or continue as Local Guest for now.';
+            el.authDbNotice.classList.add('visible');
+          }
+        } catch (e) {}
+      }
+
+      function showAuthScreen() {
+        if (state.isGenerating) stopGeneration();
+        stopSpeaking(); closeSettings(); closeConfirm(); closePinSetup();
+        clearTimeout(state.idleTimer);
+        el.lockScreen.classList.remove('open');
+        el.authScreen.classList.add('open');
+        switchAuthTab('login');
+        checkBackendHealth();
+      }
+
+      function enterGuestMode() {
+        state.isGuest = true;
+        state.sessionToken = '';
+        safeWriteStorage(GLOBAL_KEYS.IS_GUEST, 'true');
+        safeRemoveStorage(GLOBAL_KEYS.SESSION_TOKEN);
+        safeRemoveStorage(GLOBAL_KEYS.CACHED_USER);
+
+        state.activeUser = {
+          id: 'guest',
+          name: safeReadStorage('pai_guest_name', 'Guest'),
+          email: '',
+          bio: '',
+          avatarColor: '#2563eb',
+          pinEnabled: false,
+          pinLength: 4,
+          autoLockMin: 0,
+          lockOnReopen: false,
+          createdAt: Date.now()
+        };
+        loadLocalWorkspaceCache('guest');
+        setSyncStatus('guest');
+        el.authScreen.classList.remove('open');
+        el.lockScreen.classList.remove('open');
+        refreshWorkspaceUI();
+      }
+
+      function completeCloudAuth(data, isNewSignup) {
+        state.isGuest = false;
+        state.sessionToken = data.token;
+        state.activeUser = data.user;
+        safeRemoveStorage(GLOBAL_KEYS.IS_GUEST);
+        safeWriteStorage(GLOBAL_KEYS.SESSION_TOKEN, data.token);
+        safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(data.user));
+
+        applyWorkspaceData(data.workspace || {}, true);
+        setSyncStatus('synced');
+        el.authScreen.classList.remove('open');
+        el.lockScreen.classList.remove('open');
+        refreshWorkspaceUI();
+        resetIdleTimer();
+        showToast(isNewSignup ? 'Account created & synced!' : 'Welcome back, ' + data.user.name + '!');
+      }
+
+      async function handleLoginSubmit(e) {
+        e.preventDefault();
+        el.loginError.textContent = '';
+        const email = el.loginEmail.value.trim();
+        const password = el.loginPassword.value;
+        if (!email || !password) { el.loginError.textContent = 'Enter your email and password.'; return; }
+
+        el.loginSubmitBtn.disabled = true;
+        el.loginSubmitBtn.textContent = 'Signing in…';
+        try {
+          const data = await backendRequest('/api/auth/login', {
+            method: 'POST',
+            body: { email, password, deviceLabel: getDeviceLabel() }
+          });
+          el.loginPassword.value = '';
+          completeCloudAuth(data, false);
+        } catch (err) {
+          el.loginError.textContent = err.message || 'Sign in failed.';
+        } finally {
+          el.loginSubmitBtn.disabled = false;
+          el.loginSubmitBtn.textContent = 'Sign In';
+        }
+      }
+
+      async function handleSignupSubmit(e) {
+        e.preventDefault();
+        el.signupError.textContent = '';
+        const name = el.signupName.value.trim();
+        const email = el.signupEmail.value.trim();
+        const password = el.signupPassword.value;
+        const confirmPw = el.signupConfirmPassword.value;
+
+        if (!name) { el.signupError.textContent = 'Enter your full name.'; return; }
+        if (!email) { el.signupError.textContent = 'Enter a valid email address.'; return; }
+        if (password.length < 6) { el.signupError.textContent = 'Password must be at least 6 characters.'; return; }
+        if (password !== confirmPw) { el.signupError.textContent = 'Passwords do not match.'; return; }
+
+        // Carry over any non-empty guest chats/tasks/memories into the new cloud account
+        let initialWorkspace = null;
+        try {
+          const gChats = JSON.parse(safeReadStorage(userKey('guest', 'chats'), '[]'));
+          const gTasks = JSON.parse(safeReadStorage(userKey('guest', 'tasks'), '[]'));
+          const gMems = JSON.parse(safeReadStorage(userKey('guest', 'memories'), '[]'));
+          const hasGuestData = (Array.isArray(gChats) && gChats.some(c => c.messages && c.messages.length > 0)) || (Array.isArray(gTasks) && gTasks.length > 0) || (Array.isArray(gMems) && gMems.length > 0);
+          if (hasGuestData) {
+            initialWorkspace = { chats: gChats, tasks: gTasks, memories: gMems, prefs: {} };
+          }
+        } catch (err) {}
+
+        el.signupSubmitBtn.disabled = true;
+        el.signupSubmitBtn.textContent = 'Creating account…';
+        try {
+          const data = await backendRequest('/api/auth/register', {
+            method: 'POST',
+            body: { name, email, password, deviceLabel: getDeviceLabel(), initialWorkspace }
+          });
+          el.signupPassword.value = '';
+          el.signupConfirmPassword.value = '';
+          completeCloudAuth(data, true);
+        } catch (err) {
+          el.signupError.textContent = err.message || 'Could not create account.';
+        } finally {
+          el.signupSubmitBtn.disabled = false;
+          el.signupSubmitBtn.textContent = 'Create Account';
+        }
+      }
+
+      async function signOutAccount(notifyServer) {
+        const tok = state.sessionToken;
+        if (notifyServer && tok) {
+          backendRequest('/api/auth/logout', { method: 'POST' }).catch(() => {});
+        }
+        clearTimeout(state.syncTimer);
+        clearTimeout(state.idleTimer);
+        state.sessionToken = '';
+        state.isGuest = false;
+        state.activeUser = null;
+        state.chats = []; state.tasks = []; state.memories = [];
+        safeRemoveStorage(GLOBAL_KEYS.SESSION_TOKEN);
+        safeRemoveStorage(GLOBAL_KEYS.CACHED_USER);
+        safeRemoveStorage(GLOBAL_KEYS.IS_GUEST);
+        showAuthScreen();
+      }
+
+      function handleExpiredSession() {
+        showToast('Session expired. Please sign in again.');
+        signOutAccount(false);
+      }
+
       function renderPinDots(container, len, filledCount, isError) {
         container.innerHTML = '';
         for (let i = 0; i < len; i++) {
@@ -1539,175 +2106,47 @@
         }
       }
 
-      function renderLockUserChips() {
-        el.lockUserChips.innerHTML = '';
-        if (state.lockScreenMode !== 'unlock' || state.users.length === 0) return;
-        state.users.forEach((u) => {
-          const chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className = 'user-chip' + (u.id === state.selectedLockUserId ? ' active' : '');
-          const initial = (u.name || 'U').trim().charAt(0).toUpperCase();
-          chip.innerHTML = '<span class="user-avatar-dot">' + escapeHtml(initial) + '</span><span>' + escapeHtml(u.name) + '</span>';
-          chip.addEventListener('click', () => {
-            state.selectedLockUserId = u.id;
-            state.lockInput = '';
-            el.lockErrorMsg.textContent = '';
-            el.lockSubtitle.textContent = 'Enter ' + u.name + '\'s ' + u.pinLen + '-digit passcode';
-            renderLockUserChips();
-            renderPinDots(el.lockPinDots, u.pinLen, 0, false);
-          });
-          el.lockUserChips.appendChild(chip);
-        });
-      }
-
-      function showUnlockScreen() {
-        if (state.users.length === 0) { showCreateUserScreen(false); return; }
+      function showAppLockScreen() {
+        if (!state.activeUser || !state.activeUser.pinEnabled) return;
         if (state.isGenerating) stopGeneration();
         stopSpeaking(); closeSettings(); closeConfirm();
-        state.activeUser = null;
-        state.legacyLocalKey = '';
-        state.lockScreenMode = 'unlock';
-        state.lockInput = '';
-        if (!state.users.some(u => u.id === state.selectedLockUserId)) state.selectedLockUserId = state.users[0].id;
-        const target = state.users.find(u => u.id === state.selectedLockUserId) || state.users[0];
-
-        el.lockTitle.textContent = 'Welcome Back';
-        el.lockSubtitle.textContent = state.users.length > 1
-          ? 'Select profile or enter your passcode'
-          : 'Enter ' + target.name + '\'s ' + target.pinLen + '-digit passcode';
-        el.lockCreateFields.style.display = 'none';
-        el.lockNewUserBtn.style.display = 'inline-flex';
-        el.lockCancelCreateBtn.style.display = 'none';
-        el.lockForgotBtn.style.display = 'inline-flex';
-        el.lockErrorMsg.textContent = '';
-        renderLockUserChips();
-        renderPinDots(el.lockPinDots, target.pinLen || 4, 0, false);
-        el.lockScreen.classList.add('open');
         clearTimeout(state.idleTimer);
-      }
 
-      function showCreateUserScreen(canCancel) {
-        state.lockScreenMode = 'create';
-        state.lockCreateLen = 4;
-        state.lockCreateFirst = '';
         state.lockInput = '';
-        el.lockNewName.value = '';
-        document.querySelectorAll('[data-lock-len]').forEach((b) => b.classList.toggle('active', Number(b.getAttribute('data-lock-len')) === 4));
-        el.lockTitle.textContent = state.users.length === 0 ? 'Create Your Profile' : 'Add New User';
-        el.lockSubtitle.textContent = 'Enter your name and choose a passcode';
-        el.lockUserChips.innerHTML = '';
-        el.lockCreateFields.style.display = 'flex';
-        el.lockNewUserBtn.style.display = 'none';
-        el.lockCancelCreateBtn.style.display = canCancel ? 'inline-flex' : 'none';
-        el.lockForgotBtn.style.display = 'none';
+        const uname = state.activeUser.name || 'User';
+        el.lockAvatar.textContent = uname.trim().charAt(0).toUpperCase();
+        el.lockAvatar.style.background = state.activeUser.avatarColor || 'var(--accent-gradient)';
+        el.lockTitle.textContent = uname;
+        const len = state.activeUser.pinLength || 4;
+        const masked = maskEmail(state.activeUser.email);
+        el.lockSubtitle.textContent = (masked ? masked + ' · ' : '') + 'Enter your ' + len + '-digit PIN';
         el.lockErrorMsg.textContent = '';
-        renderPinDots(el.lockPinDots, state.lockCreateLen, 0, false);
+        el.forgotPinBox.classList.remove('open');
+        el.forgotPinPassword.value = '';
+        el.forgotPinError.textContent = '';
+        renderPinDots(el.lockPinDots, len, 0, false);
         el.lockScreen.classList.add('open');
       }
 
       function resetIdleTimer() {
         clearTimeout(state.idleTimer);
-        if (!state.activeUser || !state.autoLockMin || el.lockScreen.classList.contains('open')) return;
+        if (!state.activeUser || !state.activeUser.pinEnabled || state.isGuest) return;
+        const mins = Number(state.activeUser.autoLockMin) || 0;
+        if (!mins || el.lockScreen.classList.contains('open') || el.authScreen.classList.contains('open')) return;
         state.idleTimer = setTimeout(() => {
-          showUnlockScreen();
+          showAppLockScreen();
           showToast('Locked due to inactivity');
-        }, state.autoLockMin * 60000);
-      }
-
-      async function findMatchingUserForPin(pin) {
-        // First check selected user if PIN length matches, then check all users with matching length
-        const ordered = [
-          ...state.users.filter(u => u.id === state.selectedLockUserId),
-          ...state.users.filter(u => u.id !== state.selectedLockUserId)
-        ];
-        for (const u of ordered) {
-          if (u.pinLen !== pin.length) continue;
-          const h = await hashPin(pin, b64ToBytes(u.salt));
-          if (h === u.hash) return u;
-        }
-        return null;
+        }, mins * 60000);
       }
 
       async function handleLockDigit(digit) {
-        if (state.isUnlocking) return;
-
-        if (state.lockScreenMode === 'create') {
-          if (state.lockInput.length >= state.lockCreateLen) return;
-          state.lockInput += digit;
-          el.lockErrorMsg.textContent = '';
-          renderPinDots(el.lockPinDots, state.lockCreateLen, state.lockInput.length, false);
-
-          if (state.lockInput.length === state.lockCreateLen) {
-            if (!state.lockCreateFirst) {
-              // Ensure PIN isn't already claimed by another user profile
-              state.isUnlocking = true;
-              try {
-                const dup = await findMatchingUserForPin(state.lockInput);
-                if (dup) {
-                  el.lockErrorMsg.textContent = 'That passcode is already used by another user.';
-                  renderPinDots(el.lockPinDots, state.lockCreateLen, state.lockCreateLen, true);
-                  setTimeout(() => { state.lockInput = ''; renderPinDots(el.lockPinDots, state.lockCreateLen, 0, false); }, 420);
-                  return;
-                }
-              } finally { state.isUnlocking = false; }
-
-              state.lockCreateFirst = state.lockInput;
-              state.lockInput = '';
-              setTimeout(() => {
-                el.lockSubtitle.textContent = 'Re-enter passcode to confirm';
-                renderPinDots(el.lockPinDots, state.lockCreateLen, 0, false);
-              }, 160);
-            } else if (state.lockInput === state.lockCreateFirst) {
-              state.isUnlocking = true;
-              try {
-                const pin = state.lockInput;
-                const salt = randomBytes(16);
-                const hash = await hashPin(pin, salt);
-                const userName = el.lockNewName.value.trim() || ('User ' + (state.users.length + 1));
-                const newUser = { id: uid(), name: userName, buddyName: 'Buddy', pinLen: state.lockCreateLen, salt: bytesToB64(salt), hash, createdAt: Date.now() };
-
-                // If migrating first user with pre-existing chats
-                const hadNoUsers = state.users.length === 0;
-                state.users.push(newUser);
-                safeWriteStorage(GLOBAL_KEYS.USERS, JSON.stringify(state.users));
-                if (hadNoUsers) {
-                  const lc = safeReadStorage(GLOBAL_KEYS.LEGACY_CHATS, '');
-                  if (lc) safeWriteStorage(userKey(newUser.id, 'chats'), lc);
-                  const lt = safeReadStorage(GLOBAL_KEYS.LEGACY_TASKS, '');
-                  if (lt) safeWriteStorage(userKey(newUser.id, 'tasks'), lt);
-                  const lm = safeReadStorage(GLOBAL_KEYS.LEGACY_MEMORIES, '');
-                  if (lm) safeWriteStorage(userKey(newUser.id, 'memories'), lm);
-                }
-
-                state.lockInput = ''; state.lockCreateFirst = '';
-                loadUserWorkspace(newUser, pin);
-                el.lockScreen.classList.remove('open');
-                refreshWorkspaceUI();
-                resetIdleTimer();
-                showToast('Welcome, ' + newUser.name + '!');
-              } finally { state.isUnlocking = false; }
-            } else {
-              el.lockErrorMsg.textContent = 'Passcodes did not match. Try again.';
-              renderPinDots(el.lockPinDots, state.lockCreateLen, state.lockCreateLen, true);
-              el.lockPinDots.classList.remove('shake'); void el.lockPinDots.offsetWidth; el.lockPinDots.classList.add('shake');
-              setTimeout(() => {
-                state.lockCreateFirst = ''; state.lockInput = '';
-                el.lockSubtitle.textContent = 'Enter your name and choose a passcode';
-                renderPinDots(el.lockPinDots, state.lockCreateLen, 0, false);
-              }, 420);
-            }
-          }
-          return;
-        }
-
-        // Unlock mode
+        if (state.isUnlocking || !state.activeUser || !state.activeUser.pinEnabled) return;
         const lockUntil = Number(safeReadStorage(GLOBAL_KEYS.LOCKOUT_UNTIL, '0'));
         if (Date.now() < lockUntil) {
           el.lockErrorMsg.textContent = 'Too many attempts. Try again in ' + Math.ceil((lockUntil - Date.now()) / 1000) + 's.';
           return;
         }
-        const selectedUser = state.users.find(u => u.id === state.selectedLockUserId) || state.users[0];
-        const expectedLen = selectedUser ? selectedUser.pinLen : 4;
+        const expectedLen = state.activeUser.pinLength || 4;
         if (state.lockInput.length >= expectedLen) return;
 
         state.lockInput += digit;
@@ -1717,14 +2156,14 @@
         if (state.lockInput.length === expectedLen) {
           state.isUnlocking = true;
           try {
-            const candidate = state.lockInput;
-            const matchedUser = await findMatchingUserForPin(candidate);
-            if (matchedUser) {
+            const saltB64 = state.activeUser.pinSalt;
+            const hashB64 = state.activeUser.pinHash;
+            const computed = await hashSecretWithSalt(state.lockInput, b64ToBytes(saltB64));
+            if (computed && hashB64 && computed === hashB64) {
               state.lockInput = '';
-              try { localStorage.removeItem(GLOBAL_KEYS.FAILED_ATTEMPTS); localStorage.removeItem(GLOBAL_KEYS.LOCKOUT_UNTIL); } catch (e) {}
-              loadUserWorkspace(matchedUser, candidate);
+              safeRemoveStorage(GLOBAL_KEYS.FAILED_ATTEMPTS);
+              safeRemoveStorage(GLOBAL_KEYS.LOCKOUT_UNTIL);
               el.lockScreen.classList.remove('open');
-              refreshWorkspaceUI();
               resetIdleTimer();
             } else {
               const attempts = Number(safeReadStorage(GLOBAL_KEYS.FAILED_ATTEMPTS, '0')) + 1;
@@ -1734,9 +2173,9 @@
               if (attempts >= 5) {
                 safeWriteStorage(GLOBAL_KEYS.LOCKOUT_UNTIL, String(Date.now() + 30000));
                 safeWriteStorage(GLOBAL_KEYS.FAILED_ATTEMPTS, '0');
-                el.lockErrorMsg.textContent = '5 wrong attempts. Wait 30 seconds.';
+                el.lockErrorMsg.textContent = '5 wrong attempts. Locked for 30s.';
               } else {
-                el.lockErrorMsg.textContent = 'Incorrect passcode (' + attempts + '/5)';
+                el.lockErrorMsg.textContent = 'Incorrect PIN (' + attempts + '/5)';
               }
               setTimeout(() => { state.lockInput = ''; renderPinDots(el.lockPinDots, expectedLen, 0, false); }, 380);
             }
@@ -1744,18 +2183,56 @@
         }
       }
 
-      /* Change PIN Modal (for active user) */
-      function openPinSetup() {
-        if (!state.activeUser) return;
-        state.setupPinLen = state.activeUser.pinLen || 4;
+      async function verifyPasswordToUnlockPin() {
+        const pw = el.forgotPinPassword.value;
+        el.forgotPinError.textContent = '';
+        if (!pw) { el.forgotPinError.textContent = 'Enter your account password.'; return; }
+        el.forgotPinVerifyBtn.disabled = true;
+        el.forgotPinVerifyBtn.textContent = 'Verifying…';
+        try {
+          const res = await backendRequest('/api/security/verify-password-reset-pin', {
+            method: 'POST',
+            body: { password: pw, disablePin: true }
+          });
+          if (res && res.user) {
+            state.activeUser = res.user;
+            safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(res.user));
+          }
+          el.forgotPinPassword.value = '';
+          el.forgotPinBox.classList.remove('open');
+          el.lockScreen.classList.remove('open');
+          updateSecurityUI();
+          showToast('Verified! App Lock PIN has been turned off.');
+        } catch (err) {
+          el.forgotPinError.textContent = err.message || 'Verification failed.';
+        } finally {
+          el.forgotPinVerifyBtn.disabled = false;
+          el.forgotPinVerifyBtn.textContent = 'Unlock';
+        }
+      }
+
+      /* PIN Setup Modal (Enable or Change App Lock PIN from Security Settings) */
+      function openPinSetup(isEnabling) {
+        if (!state.activeUser || state.isGuest) {
+          showToast('Sign in with an email account to enable App Lock PIN.');
+          el.securityPinToggle.checked = false;
+          return;
+        }
+        state.setupPinLen = state.activeUser.pinLength || 4;
         state.setupPinFirst = ''; state.setupPinInput = '';
+        el.pinSetupModal.dataset.isEnabling = isEnabling ? '1' : '0';
         document.querySelectorAll('[data-pin-len]').forEach((b) => b.classList.toggle('active', Number(b.getAttribute('data-pin-len')) === state.setupPinLen));
-        el.pinSetupStepLabel.textContent = 'Enter your new passcode';
+        el.pinSetupStepLabel.textContent = 'Choose your ' + state.setupPinLen + '-digit App Lock PIN';
         el.setupPinError.textContent = '';
         renderPinDots(el.setupPinDots, state.setupPinLen, 0, false);
         el.pinSetupModal.classList.add('open');
       }
-      function closePinSetup() { el.pinSetupModal.classList.remove('open'); }
+      function closePinSetup(cancelled) {
+        el.pinSetupModal.classList.remove('open');
+        if (cancelled && state.activeUser) {
+          el.securityPinToggle.checked = Boolean(state.activeUser.pinEnabled);
+        }
+      }
 
       async function handleSetupDigit(digit) {
         if (!state.activeUser || state.setupPinInput.length >= state.setupPinLen) return;
@@ -1764,28 +2241,38 @@
         renderPinDots(el.setupPinDots, state.setupPinLen, state.setupPinInput.length, false);
         if (state.setupPinInput.length === state.setupPinLen) {
           if (!state.setupPinFirst) {
-            const dup = await findMatchingUserForPin(state.setupPinInput);
-            if (dup && dup.id !== state.activeUser.id) {
-              el.setupPinError.textContent = 'Passcode already used by another profile.';
-              renderPinDots(el.setupPinDots, state.setupPinLen, state.setupPinLen, true);
-              setTimeout(() => { state.setupPinInput = ''; renderPinDots(el.setupPinDots, state.setupPinLen, 0, false); }, 420);
-              return;
-            }
             state.setupPinFirst = state.setupPinInput; state.setupPinInput = '';
-            setTimeout(() => { el.pinSetupStepLabel.textContent = 'Re-enter passcode to confirm'; renderPinDots(el.setupPinDots, state.setupPinLen, 0, false); }, 160);
+            setTimeout(() => { el.pinSetupStepLabel.textContent = 'Re-enter PIN to confirm'; renderPinDots(el.setupPinDots, state.setupPinLen, 0, false); }, 160);
           } else if (state.setupPinInput === state.setupPinFirst) {
-            const salt = randomBytes(16), hash = await hashPin(state.setupPinInput, salt);
-            state.activeUser.pinLen = state.setupPinLen;
-            state.activeUser.salt = bytesToB64(salt);
-            state.activeUser.hash = hash;
-            safeWriteStorage(GLOBAL_KEYS.USERS, JSON.stringify(state.users));
-            closePinSetup();
-            updateSecurityUI();
-            showToast('Passcode updated!');
+            const newPin = state.setupPinInput;
+            el.pinSetupStepLabel.textContent = 'Saving to account…';
+            try {
+              const res = await backendRequest('/api/security/pin', {
+                method: 'PUT',
+                body: { enabled: true, pin: newPin, pinLength: state.setupPinLen }
+              });
+              if (res && res.user) {
+                state.activeUser = res.user;
+                // Default Lock on Reopen to true when first enabling App Lock PIN
+                if (!state.activeUser.lockOnReopen) {
+                  const profRes = await backendRequest('/api/profile', { method: 'PUT', body: { lockOnReopen: true } }).catch(() => null);
+                  if (profRes && profRes.user) state.activeUser = profRes.user;
+                }
+                safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(state.activeUser));
+              }
+              closePinSetup(false);
+              updateSecurityUI();
+              resetIdleTimer();
+              showToast('App Lock PIN enabled!');
+            } catch (err) {
+              el.setupPinError.textContent = err.message || 'Could not save PIN.';
+              state.setupPinFirst = ''; state.setupPinInput = '';
+              setTimeout(() => renderPinDots(el.setupPinDots, state.setupPinLen, 0, false), 400);
+            }
           } else {
-            el.setupPinError.textContent = 'Passcodes did not match. Try again.';
+            el.setupPinError.textContent = 'PINs did not match. Try again.';
             renderPinDots(el.setupPinDots, state.setupPinLen, state.setupPinLen, true);
-            setTimeout(() => { state.setupPinFirst = ''; state.setupPinInput = ''; el.pinSetupStepLabel.textContent = 'Enter your new passcode'; renderPinDots(el.setupPinDots, state.setupPinLen, 0, false); }, 420);
+            setTimeout(() => { state.setupPinFirst = ''; state.setupPinInput = ''; el.pinSetupStepLabel.textContent = 'Choose your ' + state.setupPinLen + '-digit App Lock PIN'; renderPinDots(el.setupPinDots, state.setupPinLen, 0, false); }, 420);
           }
         }
       }
@@ -1834,12 +2321,10 @@
         const cx = size * 0.5, cy = size * 0.5;
         ctx.strokeStyle = 'rgba(255,255,255,0.36)'; ctx.lineWidth = Math.max(2, size * 0.045);
         ctx.beginPath(); ctx.arc(cx, cy, size * 0.30, 0, Math.PI * 2); ctx.stroke();
-
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(3, size * 0.056); ctx.lineJoin = 'round';
         ctx.beginPath();
         ctx.moveTo(cx, size * 0.19); ctx.lineTo(size * 0.75, cy);
         ctx.lineTo(cx, size * 0.81); ctx.lineTo(size * 0.25, cy); ctx.closePath(); ctx.stroke();
-
         ctx.lineWidth = Math.max(2.5, size * 0.044); ctx.lineCap = 'round';
         ctx.beginPath(); ctx.arc(cx, cy, size * 0.165, Math.PI, Math.PI * 2.5); ctx.stroke();
         ctx.fillStyle = '#ffffff';
@@ -1952,20 +2437,20 @@
       }
 
       /* =======================================================================
-         9. AI STREAMING ENGINE (Backend Proxy + Offline Mode)
+         9. AI STREAMING ENGINE (Hidden Backend Proxy + Offline Mode)
          ======================================================================= */
       function buildDemoReply(promptText) {
         const q = promptText.toLowerCase();
         const namePart = state.activeUser && state.activeUser.name ? ', ' + state.activeUser.name : '';
         if (q.includes('code') || q.includes('python') || q.includes('javascript') || q.includes('table')) {
-          return 'Here is a clean code and table sample' + namePart + ':\n\n```python\ndef daily_focus(tasks):\n    return [t for t in tasks if not t["done"]]\n```\n\n| Mode | Status | Privacy |\n| --- | --- | --- |\n| Offline Mode | Active | On-device |\n| Online Mode | Cloud Proxy | PIN-protected profile |';
+          return 'Here is a clean code and table sample' + namePart + ':\n\n```python\ndef daily_focus(tasks):\n    return [t for t in tasks if not t["done"]]\n```\n\n| Mode | Status | Sync |\n| --- | --- | --- |\n| Offline Mode | Active | Device cache |\n| Cloud Mode | Connected | Cross-device account |';
         }
         if (q.includes('task') || q.includes('priorit') || q.includes('today')) {
           const openTasks = state.tasks.filter(t => !t.done);
           if (openTasks.length > 0) return 'Your open tasks' + namePart + ':\n\n' + openTasks.map((t, i) => (i + 1) + '. **' + t.text + '**').join('\n');
           return 'Your task list is clear right now' + namePart + '. Add tasks in the **Tasks** tab or say *"Remind me to..."*.';
         }
-        return 'Hi' + namePart + '! I am **' + state.buddyName + '** running in **Offline Mode**.\n\n> "' + promptText.slice(0, 120) + (promptText.length > 120 ? '…' : '') + '"\n\n- Your chats, tasks, and memories are saved privately under your PIN profile.';
+        return 'Hi' + namePart + '! I am **' + state.buddyName + '** running in **Offline Mode**.\n\n> "' + promptText.slice(0, 120) + (promptText.length > 120 ? '…' : '') + '"\n\n- Your chats, tasks, and memories are saved under your profile.';
       }
 
       async function streamDemoReply(promptText, assistantMsg, onChunk) {
@@ -1992,6 +2477,7 @@
         parts.push(base);
         parts.push('Current local date/time: ' + new Date().toLocaleString());
         if (state.activeUser && state.activeUser.name) parts.push('The user\'s name is ' + state.activeUser.name + '.');
+        if (state.activeUser && state.activeUser.bio) parts.push('User profile role/bio: ' + state.activeUser.bio);
         if (state.memories.length > 0) parts.push('Personal notes to remember:\n- ' + state.memories.map(m => m.text).join('\n- '));
         const openTasks = state.tasks.filter(t => !t.done);
         if (openTasks.length > 0) parts.push('Open tasks:\n- ' + openTasks.map(t => t.text).join('\n- '));
@@ -2010,7 +2496,7 @@
           if (hasText) msgParts.push({ text: msg.content });
           if (hasFiles) {
             msg.files.forEach((f) => {
-              if (f.kind === 'image') msgParts.push({ inlineData: { mimeType: f.mimeType, data: f.data } });
+              if (f.kind === 'image' && f.data) msgParts.push({ inlineData: { mimeType: f.mimeType, data: f.data } });
               else if (f.kind === 'text') msgParts.push({ text: '\n\n[Attached file: ' + f.name + ']\n```\n' + f.text + '\n```' });
             });
           }
@@ -2025,32 +2511,24 @@
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           throw { type: 'OFFLINE', message: 'You appear to be offline. Reconnect or switch to Offline Mode.' };
         }
+        const backendUrl = getBaseBackendUrl();
+        if (!backendUrl) {
+          throw { type: 'NO_BACKEND', message: 'Live cloud service is not connected yet. You can continue using Offline Mode right now.' };
+        }
 
-        const backendUrl = (state.backendUrl || '').trim().replace(/\/+$/, '');
         const idx = chat.messages.findIndex(m => m.id === assistantMsg.id);
         const contents = buildEngineContents(idx >= 0 ? chat.messages.slice(0, idx) : chat.messages);
         const systemInstruction = { parts: [{ text: buildBuddySystemPrompt() }] };
-
-        let targetUrl = '';
-        let requestBody = null;
-
-        if (backendUrl) {
-          targetUrl = backendUrl;
-          requestBody = { mode: state.model, contents, systemInstruction, generationConfig: { temperature: 0.75 } };
-        } else if (state.legacyLocalKey) {
-          const fallbackModel = state.model === 'pro' ? 'gemini-3.5-pro' : state.model === 'smart' ? 'gemini-3.5-flash' : 'gemini-3.5-flash-lite';
-          targetUrl = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(fallbackModel) + ':streamGenerateContent?alt=sse&key=' + encodeURIComponent(state.legacyLocalKey);
-          requestBody = { contents, systemInstruction, generationConfig: { temperature: 0.75 } };
-        } else {
-          throw { type: 'NO_BACKEND', message: 'Live cloud service is not connected yet. You can continue using Offline Mode right now.' };
-        }
+        const requestBody = { mode: state.model, contents, systemInstruction, generationConfig: { temperature: 0.75 } };
 
         state.abortController = new AbortController();
         let response;
         try {
-          response = await fetch(targetUrl, {
+          const reqHeaders = { 'Content-Type': 'application/json' };
+          if (state.sessionToken) reqHeaders['Authorization'] = 'Bearer ' + state.sessionToken;
+          response = await fetch(backendUrl + '/api/chat', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: reqHeaders,
             body: JSON.stringify(requestBody),
             signal: state.abortController.signal
           });
@@ -2279,7 +2757,7 @@
         el.modeTriggerLabel.textContent = state.buddyName + ' · ' + tier.suffix;
         if (el.settingsModelSelect) el.settingsModelSelect.value = state.model;
 
-        const isOnline = state.model !== 'demo' && Boolean((state.backendUrl || '').trim() || state.legacyLocalKey);
+        const isOnline = state.model !== 'demo' && Boolean(getBaseBackendUrl());
         el.headerStatusDot.classList.toggle('warn', !isOnline);
         el.composerInput.placeholder = 'Message ' + state.buddyName + '...';
         el.autoSpeakBtn.classList.toggle('active-toggle', state.autoSpeak);
@@ -2287,17 +2765,50 @@
         if (state.activeUser) {
           const uname = state.activeUser.name || 'User';
           el.sidebarUserLabel.textContent = uname;
+          el.sidebarUserEmail.textContent = state.isGuest ? 'Local Guest · Tap to sign in' : (state.activeUser.email || '');
           el.sidebarUserAvatar.textContent = uname.trim().charAt(0).toUpperCase();
+          el.sidebarUserAvatar.style.background = state.activeUser.avatarColor || 'var(--accent-gradient)';
         }
         renderModelOptions();
-        updateSecurityUI();
+        updateProfileAndSecurityUI();
       }
 
-      function updateSecurityUI() {
+      function updateProfileAndSecurityUI() {
         if (!state.activeUser) return;
-        el.settingsProfileName.textContent = state.activeUser.name || 'User';
-        el.pinStatusLabel.textContent = 'Protected (' + state.activeUser.pinLen + '-digit PIN)';
-        el.autoLockSelect.value = String(state.autoLockMin);
+        const uname = state.activeUser.name || 'User';
+        const col = state.selectedAvatarColor || state.activeUser.avatarColor || '#2563eb';
+        el.profileAvatarPreview.textContent = uname.trim().charAt(0).toUpperCase();
+        el.profileAvatarPreview.style.background = col;
+        el.profileDisplayName.textContent = uname;
+        el.profileDisplayEmail.textContent = state.isGuest ? 'Guest Mode (Not synced across devices)' : (state.activeUser.email || '');
+        el.profileMemberSince.textContent = state.isGuest ? '' : ('Member since ' + new Date(state.activeUser.createdAt || Date.now()).toLocaleDateString());
+
+        el.profileSyncNowBtn.style.display = state.isGuest ? 'none' : 'inline-flex';
+        el.profileSigninBtn.style.display = state.isGuest ? 'inline-flex' : 'none';
+        el.profileSignoutBtn.textContent = state.isGuest ? 'Sign In / Switch' : 'Sign Out';
+        el.sessionAccountStatus.textContent = state.isGuest ? 'Local Device Session' : 'Cloud Account Active';
+        el.sessionAccountHint.textContent = state.isGuest
+          ? 'Sign in with an email account to sync your chats and profile everywhere.'
+          : 'Signed in as ' + (state.activeUser.email || '') + '. Changes sync across all your devices.';
+
+        document.querySelectorAll('.color-swatch').forEach((sw) => {
+          sw.classList.toggle('active', sw.getAttribute('data-color') === col);
+        });
+
+        // Security UI
+        const pinOn = Boolean(state.activeUser.pinEnabled) && !state.isGuest;
+        el.securityPinToggle.checked = pinOn;
+        el.securityPinToggle.disabled = state.isGuest;
+        el.pinStatusLabel.textContent = state.isGuest
+          ? 'Sign in with an email account to enable banking-style App Lock PIN.'
+          : (pinOn ? (state.activeUser.pinLength || 4) + '-digit App Lock active' : 'Off — App opens directly while signed in.');
+        el.pinActiveControls.style.display = pinOn ? 'flex' : 'none';
+        el.lockReopenToggle.checked = Boolean(state.activeUser.lockOnReopen);
+        el.autoLockSelect.value = String(state.activeUser.autoLockMin !== undefined ? state.activeUser.autoLockMin : 5);
+        el.securityPasswordGroup.style.display = state.isGuest ? 'none' : 'flex';
+        el.deleteAccountBtn.style.display = state.isGuest ? 'none' : 'inline-flex';
+        el.activeSessionsLabel.textContent = 'Active Devices (' + (state.activeSessionsCount || 1) + ' session' + ((state.activeSessionsCount || 1) === 1 ? '' : 's') + ')';
+        el.headerLockBtn.style.opacity = pinOn ? '1' : '0.6';
       }
 
       function refreshWorkspaceUI() {
@@ -2443,7 +2954,7 @@
           const bubble = document.createElement('div'); bubble.className = 'bubble' + (msg.role === 'assistant' ? ' md-body' : ''); bubble.id = 'msg-body-' + msg.id;
           if (msg.role === 'user') {
             bubble.innerHTML = '';
-            const imgs = (msg.files || []).filter(f => f.kind === 'image'), docs = (msg.files || []).filter(f => f.kind === 'text');
+            const imgs = (msg.files || []).filter(f => f.kind === 'image' && f.data), docs = (msg.files || []).filter(f => f.kind === 'text');
             if (imgs.length > 0) {
               const imgWrap = document.createElement('div'); imgWrap.className = 'msg-images';
               imgs.forEach((img) => {
@@ -2596,7 +3107,7 @@
       }
 
       /* =======================================================================
-         13. ACTIONS: COPY, CHATS, VOICE, BACKUP, SETTINGS & ABOUT US
+         13. ACTIONS: COPY, CHATS, VOICE, BACKUP, SETTINGS & PROFILE
          ======================================================================= */
       function showToast(message) {
         const toast = document.createElement('div'); toast.className = 'toast'; toast.textContent = message;
@@ -2669,10 +3180,6 @@
           if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
           if (Array.isArray(parsed.memories)) state.memories = parsed.memories;
           if (typeof parsed.buddyName === 'string' && parsed.buddyName.trim()) state.buddyName = parsed.buddyName.trim();
-          if (typeof parsed.userName === 'string' && parsed.userName.trim()) {
-            state.activeUser.name = parsed.userName.trim();
-            safeWriteStorage(GLOBAL_KEYS.USERS, JSON.stringify(state.users));
-          }
           if (state.chats.length > 0) state.activeChatId = state.chats[0].id;
           saveChats(); saveTasks(); saveMemories(); saveUserPrefs();
           refreshWorkspaceUI(); closeSettings();
@@ -2695,25 +3202,31 @@
       }
 
       function switchSettingsModalTab(tabKey) {
-        const isAbout = tabKey === 'about';
+        const tabs = ['profile', 'security', 'prefs', 'about'];
+        const key = tabs.includes(tabKey) ? tabKey : 'profile';
         document.querySelectorAll('[data-settings-tab]').forEach((b) => {
-          const act = b.getAttribute('data-settings-tab') === tabKey;
+          const act = b.getAttribute('data-settings-tab') === key;
           b.classList.toggle('active', act); b.setAttribute('aria-selected', String(act));
         });
-        el.settingsTabGeneral.style.display = isAbout ? 'none' : 'flex';
-        el.settingsTabAbout.style.display = isAbout ? 'flex' : 'none';
-        el.settingsFooter.style.display = isAbout ? 'none' : 'flex';
+        el.settingsTabProfile.style.display = key === 'profile' ? 'flex' : 'none';
+        el.settingsTabSecurity.style.display = key === 'security' ? 'flex' : 'none';
+        el.settingsTabPrefs.style.display = key === 'prefs' ? 'flex' : 'none';
+        el.settingsTabAbout.style.display = key === 'about' ? 'flex' : 'none';
+        el.settingsFooter.style.display = (key === 'profile' || key === 'prefs') ? 'flex' : 'none';
       }
 
       function openSettings(defaultTab) {
         if (!state.activeUser) return;
-        el.userNameInput.value = state.activeUser.name || '';
+        state.selectedAvatarColor = state.activeUser.avatarColor || '#2563eb';
+        el.profileNameInput.value = state.activeUser.name || '';
+        el.profileBioInput.value = state.activeUser.bio || '';
         el.buddyNameInput.value = state.buddyName;
         el.settingsModelSelect.value = state.model;
         el.systemPromptInput.value = state.systemPrompt;
         el.ownerBackendUrl.value = state.backendUrl;
-        updateSecurityUI();
-        switchSettingsModalTab(defaultTab === 'about' ? 'about' : 'general');
+        el.secCurrPw.value = ''; el.secNewPw.value = ''; el.secConfirmPw.value = ''; el.secPwMsg.textContent = '';
+        updateProfileAndSecurityUI();
+        switchSettingsModalTab(defaultTab || 'profile');
         el.settingsModal.classList.add('open');
       }
 
@@ -2722,14 +3235,17 @@
         if (isMobileViewport()) updateMobileBottomNav(el.appShell.classList.contains('sidebar-open-mobile') ? state.activeTab : 'chat');
       }
 
-      function saveSettings() {
+      async function saveSettings() {
         if (!state.activeUser) return;
-        const newName = el.userNameInput.value.trim() || state.activeUser.name;
+        const newName = el.profileNameInput.value.trim() || state.activeUser.name || 'User';
+        const newBio = el.profileBioInput.value.trim();
+        const newColor = state.selectedAvatarColor || '#2563eb';
+
         state.activeUser.name = newName;
+        state.activeUser.bio = newBio;
+        state.activeUser.avatarColor = newColor;
         state.buddyName = el.buddyNameInput.value.trim() || 'Buddy';
-        state.activeUser.buddyName = state.buddyName;
         state.systemPrompt = el.systemPromptInput.value.trim();
-        state.autoLockMin = Number(el.autoLockSelect.value) || 0;
         state.model = el.settingsModelSelect.value;
 
         if (el.ownerBackendGroup.style.display !== 'none') {
@@ -2737,97 +3253,249 @@
           safeWriteStorage(GLOBAL_KEYS.BACKEND_URL, state.backendUrl);
         }
 
-        safeWriteStorage(GLOBAL_KEYS.USERS, JSON.stringify(state.users));
-        safeWriteStorage(GLOBAL_KEYS.AUTO_LOCK_MIN, String(state.autoLockMin));
-        saveUserPrefs();
+        if (state.isGuest) {
+          safeWriteStorage('pai_guest_name', newName);
+        } else {
+          safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(state.activeUser));
+          backendRequest('/api/profile', {
+            method: 'PUT',
+            body: { name: newName, bio: newBio, avatarColor: newColor }
+          }).then((res) => {
+            if (res && res.user) {
+              state.activeUser = res.user;
+              safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(res.user));
+            }
+          }).catch(() => {});
+        }
 
-        renderBrandAndStatus(); renderMessages(); resetIdleTimer(); closeSettings();
+        saveUserPrefs();
+        renderBrandAndStatus(); renderMessages(); closeSettings();
         showToast('Changes saved');
       }
 
-      function openConfirm(title, message, onConfirm) {
-        el.confirmTitle.textContent = title; el.confirmMessage.textContent = message;
-        state.confirmCallback = onConfirm; el.confirmModal.classList.add('open'); el.confirmOkBtn.focus();
+      function openConfirm(title, message, onConfirm, withPassword) {
+        el.confirmTitle.textContent = title;
+        el.confirmMessage.textContent = message;
+        el.confirmPwWrap.style.display = withPassword ? 'flex' : 'none';
+        el.confirmPwInput.value = '';
+        el.confirmPwError.textContent = '';
+        state.confirmCallback = onConfirm;
+        el.confirmModal.classList.add('open');
+        (withPassword ? el.confirmPwInput : el.confirmOkBtn).focus();
       }
       function closeConfirm() { el.confirmModal.classList.remove('open'); state.confirmCallback = null; }
 
-      function deleteActiveProfile() {
-        if (!state.activeUser) return;
-        const id = state.activeUser.id;
-        ['chats', 'active_chat', 'tasks', 'memories', 'prefs'].forEach((s) => { try { localStorage.removeItem(userKey(id, s)); } catch (e) {} });
-        state.users = state.users.filter(u => u.id !== id);
-        safeWriteStorage(GLOBAL_KEYS.USERS, JSON.stringify(state.users));
-        closeConfirm();
-        showUnlockScreen();
-        showToast('Profile deleted');
+      async function handleSecurityPinToggleChange() {
+        if (!state.activeUser || state.isGuest) {
+          el.securityPinToggle.checked = false;
+          showToast('Sign in with an email account to use App Lock PIN.');
+          return;
+        }
+        const wantsOn = el.securityPinToggle.checked;
+        if (wantsOn) {
+          openPinSetup(true);
+        } else {
+          // Confirm turning off banking PIN lock
+          el.securityPinToggle.checked = true; // hold visual until confirmed
+          openConfirm(
+            'Disable App Lock PIN?',
+            'Anyone with access to this unlocked device will be able to open Buddy while signed in.',
+            async () => {
+              try {
+                const res = await backendRequest('/api/security/pin', { method: 'PUT', body: { enabled: false } });
+                if (res && res.user) {
+                  state.activeUser = res.user;
+                  safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(res.user));
+                }
+                closeConfirm();
+                updateProfileAndSecurityUI();
+                clearTimeout(state.idleTimer);
+                showToast('App Lock PIN turned off');
+              } catch (err) {
+                closeConfirm();
+                showToast(err.message || 'Could not update setting.');
+              }
+            },
+            false
+          );
+        }
       }
 
-      function resetEntireApp() {
-        if (state.isGenerating) stopGeneration();
-        stopSpeaking(); clearTimeout(state.idleTimer);
+      async function handleSecuritySettingUpdate(patch) {
+        if (!state.activeUser || state.isGuest) return;
+        Object.assign(state.activeUser, patch);
+        safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(state.activeUser));
+        resetIdleTimer();
         try {
-          Object.keys(localStorage).forEach((k) => { if (k.startsWith('pai_')) localStorage.removeItem(k); });
-        } catch (e) {}
-        state.users = []; state.activeUser = null; state.chats = []; state.tasks = []; state.memories = [];
-        closeConfirm(); closeSettings(); closePinSetup();
-        showCreateUserScreen(false);
-        showToast('App reset');
+          const res = await backendRequest('/api/profile', { method: 'PUT', body: patch });
+          if (res && res.user) {
+            state.activeUser = res.user;
+            safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(res.user));
+          }
+          showToast('Security setting updated');
+        } catch (err) {
+          showToast(err.message || 'Saved on device; sync failed.');
+        }
+      }
+
+      async function handleChangePassword() {
+        if (!state.activeUser || state.isGuest) return;
+        const curr = el.secCurrPw.value;
+        const next = el.secNewPw.value;
+        const conf = el.secConfirmPw.value;
+        el.secPwMsg.textContent = '';
+
+        if (!curr || !next) { el.secPwMsg.textContent = 'Enter current and new password.'; return; }
+        if (next.length < 6) { el.secPwMsg.textContent = 'New password must be at least 6 characters.'; return; }
+        if (next !== conf) { el.secPwMsg.textContent = 'New passwords do not match.'; return; }
+
+        el.secChangePwBtn.disabled = true;
+        el.secChangePwBtn.textContent = 'Updating…';
+        try {
+          await backendRequest('/api/auth/change-password', {
+            method: 'POST',
+            body: { currentPassword: curr, newPassword: next }
+          });
+          el.secCurrPw.value = ''; el.secNewPw.value = ''; el.secConfirmPw.value = '';
+          el.secPwMsg.textContent = 'Password updated!';
+          showToast('Password updated!');
+        } catch (err) {
+          el.secPwMsg.textContent = err.message || 'Could not update password.';
+        } finally {
+          el.secChangePwBtn.disabled = false;
+          el.secChangePwBtn.textContent = 'Update Password';
+        }
+      }
+
+      async function handleDeleteCloudAccount(password) {
+        el.confirmPwError.textContent = '';
+        if (!password) { el.confirmPwError.textContent = 'Enter your password to confirm.'; return; }
+        try {
+          await backendRequest('/api/auth/delete-account', { method: 'POST', body: { password } });
+          if (state.activeUser) {
+            ['chats', 'active_chat', 'tasks', 'memories', 'prefs', 'sync_ts'].forEach((s) => safeRemoveStorage(userKey(state.activeUser.id, s)));
+          }
+          closeConfirm();
+          showToast('Account deleted');
+          signOutAccount(false);
+        } catch (err) {
+          el.confirmPwError.textContent = err.message || 'Could not delete account.';
+        }
       }
 
       /* =======================================================================
          14. EVENT WIRING
          ======================================================================= */
       function bindEvents() {
-        // Multi-user Code Pad events
-        document.querySelectorAll('[data-lock-len]').forEach((btn) => {
+        // Auth screen events
+        document.querySelectorAll('[data-auth-mode]').forEach((b) => b.addEventListener('click', () => switchAuthTab(b.getAttribute('data-auth-mode'))));
+        el.loginForm.addEventListener('submit', handleLoginSubmit);
+        el.signupForm.addEventListener('submit', handleSignupSubmit);
+        el.authGuestBtn.addEventListener('click', enterGuestMode);
+
+        document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            state.lockCreateLen = Number(btn.getAttribute('data-lock-len')) || 4;
-            state.lockCreateFirst = ''; state.lockInput = '';
-            document.querySelectorAll('[data-lock-len]').forEach(b => b.classList.toggle('active', b === btn));
-            el.lockSubtitle.textContent = 'Enter your name and choose a passcode';
-            el.lockErrorMsg.textContent = '';
-            renderPinDots(el.lockPinDots, state.lockCreateLen, 0, false);
+            const target = document.getElementById(btn.getAttribute('data-toggle-pw'));
+            if (target) target.type = target.type === 'password' ? 'text' : 'password';
           });
         });
+
+        // Banking App Lock Keypad events
         el.lockKeypad.addEventListener('click', (e) => { const btn = e.target.closest('[data-digit]'); if (btn) handleLockDigit(btn.getAttribute('data-digit')); });
         el.lockClearBtn.addEventListener('click', () => {
           state.lockInput = ''; el.lockErrorMsg.textContent = '';
-          const u = state.users.find(x => x.id === state.selectedLockUserId);
-          renderPinDots(el.lockPinDots, state.lockScreenMode === 'create' ? state.lockCreateLen : (u ? u.pinLen : 4), 0, false);
+          renderPinDots(el.lockPinDots, (state.activeUser && state.activeUser.pinLength) || 4, 0, false);
         });
         el.lockBackBtn.addEventListener('click', () => {
           state.lockInput = state.lockInput.slice(0, -1);
-          const u = state.users.find(x => x.id === state.selectedLockUserId);
-          renderPinDots(el.lockPinDots, state.lockScreenMode === 'create' ? state.lockCreateLen : (u ? u.pinLen : 4), state.lockInput.length, false);
+          renderPinDots(el.lockPinDots, (state.activeUser && state.activeUser.pinLength) || 4, state.lockInput.length, false);
         });
-        el.lockNewUserBtn.addEventListener('click', () => showCreateUserScreen(true));
-        el.lockCancelCreateBtn.addEventListener('click', showUnlockScreen);
-        el.lockForgotBtn.addEventListener('click', () => {
-          openConfirm('Reset App', 'This will erase all user profiles, chats, tasks, and memories on this device.', resetEntireApp);
+        el.lockForgotPinBtn.addEventListener('click', () => {
+          el.forgotPinBox.classList.toggle('open');
+          el.forgotPinError.textContent = '';
+          if (el.forgotPinBox.classList.contains('open')) el.forgotPinPassword.focus();
+        });
+        el.forgotPinCancelBtn.addEventListener('click', () => el.forgotPinBox.classList.remove('open'));
+        el.forgotPinVerifyBtn.addEventListener('click', verifyPasswordToUnlockPin);
+        el.lockSignoutBtn.addEventListener('click', () => {
+          openConfirm('Switch Account', 'Sign out from this account so another user can sign in?', () => signOutAccount(true));
         });
 
-        // Change PIN Modal
+        // PIN Setup Modal
         document.querySelectorAll('[data-pin-len]').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.setupPinLen = Number(btn.getAttribute('data-pin-len')) || 4;
             state.setupPinFirst = ''; state.setupPinInput = '';
             document.querySelectorAll('[data-pin-len]').forEach(b => b.classList.toggle('active', b === btn));
-            el.pinSetupStepLabel.textContent = 'Enter your new passcode'; el.setupPinError.textContent = '';
+            el.pinSetupStepLabel.textContent = 'Choose your ' + state.setupPinLen + '-digit App Lock PIN';
+            el.setupPinError.textContent = '';
             renderPinDots(el.setupPinDots, state.setupPinLen, 0, false);
           });
         });
         el.setupKeypad.addEventListener('click', (e) => { const btn = e.target.closest('[data-sdigit]'); if (btn) handleSetupDigit(btn.getAttribute('data-sdigit')); });
         el.setupClearBtn.addEventListener('click', () => { state.setupPinInput = ''; el.setupPinError.textContent = ''; renderPinDots(el.setupPinDots, state.setupPinLen, 0, false); });
         el.setupBackBtn.addEventListener('click', () => { state.setupPinInput = state.setupPinInput.slice(0, -1); renderPinDots(el.setupPinDots, state.setupPinLen, state.setupPinInput.length, false); });
-        el.closePinSetupBtn.addEventListener('click', closePinSetup);
-        el.pinSetupModal.addEventListener('click', (e) => { if (e.target === el.pinSetupModal) closePinSetup(); });
+        el.closePinSetupBtn.addEventListener('click', () => closePinSetup(true));
+        el.pinSetupModal.addEventListener('click', (e) => { if (e.target === el.pinSetupModal) closePinSetup(true); });
 
-        // Lock & Switch User triggers
-        el.headerLockBtn.addEventListener('click', showUnlockScreen);
-        el.sidebarSwitchUserBtn.addEventListener('click', showUnlockScreen);
-        el.settingsSwitchUserBtn.addEventListener('click', showUnlockScreen);
-        el.setupPinBtn.addEventListener('click', openPinSetup);
+        // Security & Profile actions
+        el.sidebarProfileBtn.addEventListener('click', () => openSettings('profile'));
+        el.profileSyncNowBtn.addEventListener('click', () => syncWorkspaceNow(false));
+        el.profileSigninBtn.addEventListener('click', () => { closeSettings(); showAuthScreen(); });
+        el.profileSignoutBtn.addEventListener('click', () => {
+          if (state.isGuest) { closeSettings(); showAuthScreen(); return; }
+          openConfirm('Sign Out', 'Sign out of ' + (state.activeUser && state.activeUser.email ? state.activeUser.email : 'this account') + ' on this device?', () => { closeConfirm(); signOutAccount(true); });
+        });
+
+        document.querySelectorAll('.color-swatch').forEach((sw) => {
+          sw.addEventListener('click', () => {
+            state.selectedAvatarColor = sw.getAttribute('data-color') || '#2563eb';
+            updateProfileAndSecurityUI();
+          });
+        });
+        el.profileNameInput.addEventListener('input', () => {
+          const val = el.profileNameInput.value.trim() || (state.activeUser && state.activeUser.name) || 'User';
+          el.profileAvatarPreview.textContent = val.charAt(0).toUpperCase();
+        });
+
+        el.securityPinToggle.addEventListener('change', handleSecurityPinToggleChange);
+        el.changePinBtn.addEventListener('click', () => openPinSetup(false));
+        el.lockNowBtn.addEventListener('click', () => { closeSettings(); showAppLockScreen(); });
+        el.lockReopenToggle.addEventListener('change', () => handleSecuritySettingUpdate({ lockOnReopen: el.lockReopenToggle.checked }));
+        el.autoLockSelect.addEventListener('change', () => handleSecuritySettingUpdate({ autoLockMin: Number(el.autoLockSelect.value) || 0 }));
+        el.secChangePwBtn.addEventListener('click', handleChangePassword);
+        el.logoutAllBtn.addEventListener('click', () => {
+          openConfirm('Sign Out All Devices', 'Sign out from all browsers and phones logged into your account?', async () => {
+            try { await backendRequest('/api/auth/logout-all', { method: 'POST' }); } catch (e) {}
+            closeConfirm();
+            showToast('Signed out of all devices');
+            signOutAccount(false);
+          });
+        });
+
+        el.headerLockBtn.addEventListener('click', () => {
+          if (state.isGuest || !state.activeUser || !state.activeUser.pinEnabled) {
+            openSettings('security');
+            showToast('Enable App Lock PIN in Security to lock with a passcode');
+            return;
+          }
+          showAppLockScreen();
+        });
         ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, resetIdleTimer, { passive: true }));
+
+        // Sync pending changes when tab closes / goes background
+        window.addEventListener('pagehide', () => {
+          if (state.syncDirty && state.sessionToken && state.activeUser && !state.isGuest && getBaseBackendUrl()) {
+            try {
+              fetch(getBaseBackendUrl() + '/api/workspace', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + state.sessionToken },
+                body: JSON.stringify(buildWorkspacePayloadForCloud()),
+                keepalive: true
+              }).catch(() => {});
+            } catch (e) {}
+          }
+        });
 
         // Mode Popover
         el.modeTriggerBtn.addEventListener('click', (e) => { e.stopPropagation(); const open = el.modeMenu.classList.toggle('open'); el.modeTriggerBtn.setAttribute('aria-expanded', String(open)); });
@@ -2850,7 +3518,7 @@
             const target = btn.getAttribute('data-mob-nav');
             if (target === 'chat') { setMobileSidebarOpen(false); updateMobileBottomNav('chat'); }
             else if (target === 'tasks' || target === 'memory') { switchSidebarTab(target); setMobileSidebarOpen(true); updateMobileBottomNav(target); }
-            else if (target === 'settings') { setMobileSidebarOpen(false); updateMobileBottomNav('settings'); openSettings('general'); }
+            else if (target === 'settings') { setMobileSidebarOpen(false); updateMobileBottomNav('settings'); openSettings('profile'); }
           });
         });
 
@@ -2879,9 +3547,9 @@
           renderBrandAndStatus(); showToast(state.autoSpeak ? 'Voice auto-read on' : 'Voice auto-read off');
         });
 
-        // Settings & About Us tabs
-        el.openSettingsBtn.addEventListener('click', () => openSettings('general'));
-        el.headerSettingsBtn.addEventListener('click', () => openSettings('general'));
+        // Settings Modal
+        el.openSettingsBtn.addEventListener('click', () => openSettings('prefs'));
+        el.headerSettingsBtn.addEventListener('click', () => openSettings('profile'));
         el.footerAboutBtn.addEventListener('click', () => openSettings('about'));
         el.closeSettingsBtn.addEventListener('click', closeSettings);
         el.cancelSettingsBtn.addEventListener('click', closeSettings);
@@ -2895,7 +3563,7 @@
           if (state.versionTaps >= 5) {
             state.versionTaps = 0;
             el.ownerBackendGroup.style.display = 'flex';
-            switchSettingsModalTab('general');
+            switchSettingsModalTab('prefs');
             showToast('Owner backend connection unlocked');
           }
         });
@@ -2906,8 +3574,13 @@
         el.exportAllBtn.addEventListener('click', exportAllData);
         el.importAllBtn.addEventListener('click', () => el.importFileInput.click());
         el.importFileInput.addEventListener('change', () => { if (el.importFileInput.files && el.importFileInput.files[0]) importBackupFile(el.importFileInput.files[0]); el.importFileInput.value = ''; });
-        el.deleteProfileBtn.addEventListener('click', () => {
-          openConfirm('Delete Profile', 'Delete "' + (state.activeUser ? state.activeUser.name : 'this profile') + '" and all its chats, tasks, and notes?', deleteActiveProfile);
+        el.deleteAccountBtn.addEventListener('click', () => {
+          openConfirm(
+            'Delete Cloud Account',
+            'Permanently delete your account, profile, chats, tasks, and memories from all devices? Enter your password to confirm.',
+            () => handleDeleteCloudAccount(el.confirmPwInput.value),
+            true
+          );
         });
 
         el.closeConfirmBtn.addEventListener('click', closeConfirm);
@@ -2952,7 +3625,10 @@
 
         document.addEventListener('keydown', (e) => {
           if (el.lockScreen.classList.contains('open') && !el.confirmModal.classList.contains('open')) {
-            if (document.activeElement === el.lockNewName) return;
+            if (document.activeElement === el.forgotPinPassword) {
+              if (e.key === 'Enter') { e.preventDefault(); verifyPasswordToUnlockPin(); }
+              return;
+            }
             if (/^[0-9]$/.test(e.key)) { e.preventDefault(); handleLockDigit(e.key); }
             else if (e.key === 'Backspace') { e.preventDefault(); el.lockBackBtn.click(); }
             else if (e.key === 'Escape') { e.preventDefault(); el.lockClearBtn.click(); }
@@ -2961,7 +3637,7 @@
           if (el.pinSetupModal.classList.contains('open')) {
             if (/^[0-9]$/.test(e.key)) { e.preventDefault(); handleSetupDigit(e.key); }
             else if (e.key === 'Backspace') { e.preventDefault(); el.setupBackBtn.click(); }
-            else if (e.key === 'Escape') { e.preventDefault(); closePinSetup(); }
+            else if (e.key === 'Escape') { e.preventDefault(); closePinSetup(true); }
             return;
           }
           if (e.key === 'Escape') {
@@ -2980,14 +3656,75 @@
       }
 
       /* =======================================================================
-         15. BOOTSTRAP
+         15. BOOTSTRAP (Restore Cloud Session or Open Email Sign-In)
          ======================================================================= */
+      async function bootstrapSession() {
+        state.backendUrl = safeReadStorage(GLOBAL_KEYS.BACKEND_URL, DEFAULT_BACKEND_URL) || DEFAULT_BACKEND_URL;
+        state.sessionToken = safeReadStorage(GLOBAL_KEYS.SESSION_TOKEN, '');
+        state.isGuest = safeReadStorage(GLOBAL_KEYS.IS_GUEST, '') === 'true';
+
+        if (safeReadStorage(GLOBAL_KEYS.SIDEBAR_COLLAPSED, 'false') === 'true' && !isMobileViewport()) {
+          el.appShell.classList.add('sidebar-collapsed');
+        }
+
+        if (state.sessionToken) {
+          let cachedUser = null;
+          try { cachedUser = JSON.parse(safeReadStorage(GLOBAL_KEYS.CACHED_USER, 'null')); } catch (e) {}
+          if (cachedUser && cachedUser.id) {
+            state.activeUser = cachedUser;
+            loadLocalWorkspaceCache(cachedUser.id);
+            setSyncStatus('syncing');
+            refreshWorkspaceUI();
+            if (cachedUser.pinEnabled && cachedUser.lockOnReopen) {
+              showAppLockScreen();
+            } else {
+              resetIdleTimer();
+            }
+          }
+
+          // Refresh profile + cross-device cloud workspace
+          try {
+            const me = await backendRequest('/api/me', { method: 'GET' });
+            if (me && me.user) {
+              const wasPinLocked = el.lockScreen.classList.contains('open');
+              state.activeUser = me.user;
+              state.activeSessionsCount = me.activeSessionsCount || 1;
+              safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(me.user));
+              applyWorkspaceData(me.workspace || {}, !cachedUser);
+              setSyncStatus('synced');
+              refreshWorkspaceUI();
+              if (me.user.pinEnabled && me.user.lockOnReopen && !cachedUser) {
+                showAppLockScreen();
+              } else if (!me.user.pinEnabled && wasPinLocked) {
+                el.lockScreen.classList.remove('open');
+              }
+              resetIdleTimer();
+            }
+          } catch (err) {
+            if (err && err.status === 401) {
+              handleExpiredSession();
+            } else if (cachedUser) {
+              setSyncStatus('offline');
+            } else {
+              showAuthScreen();
+            }
+          }
+          return;
+        }
+
+        if (state.isGuest) {
+          enterGuestMode();
+          return;
+        }
+
+        showAuthScreen();
+      }
+
       function init() {
         applyTheme(state.theme);
-        loadUsersAndGlobals();
         initPWA();
         bindEvents();
-        showUnlockScreen();
+        bootstrapSession();
       }
 
       init();
