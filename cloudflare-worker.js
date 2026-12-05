@@ -12,8 +12,16 @@ const ALLOWED_ORIGINS = [
 const MODEL_MAP = {
   fast: 'gemini-3.5-flash-lite',
   smart: 'gemini-3.5-flash',
-  pro: 'gemini-3.5-pro'
+  pro: 'gemini-3.1-pro-preview'
 };
+
+const MODEL_FALLBACKS = {
+  fast: ['gemini-3.5-flash-lite', 'gemini-3.5-flash'],
+  smart: ['gemini-3.5-flash', 'gemini-3.5-flash-lite'],
+  pro: ['gemini-3.1-pro-preview', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']
+};
+
+let searchGroundingDisabledUntil = 0;
 
 const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 let schemaInitialized = false;
@@ -384,7 +392,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '2.0'
+          version: '2.1'
         },
         200,
         headers
@@ -695,13 +703,7 @@ export default {
     }
 
     const modeKey = MODEL_MAP[body.mode] ? body.mode : 'fast';
-    const modelId = MODEL_MAP[modeKey];
-    const upstreamUrl =
-      'https://generativelanguage.googleapis.com/v1beta/models/' +
-      encodeURIComponent(modelId) +
-      ':streamGenerateContent?alt=sse&key=' +
-      encodeURIComponent(env.GEMINI_API_KEY);
-
+    const candidateModels = MODEL_FALLBACKS[modeKey] || [MODEL_MAP[modeKey]];
     const enableTools = body.enableTools !== false;
     const basePayload = {
       contents: Array.isArray(body.contents) ? body.contents : [],
@@ -713,36 +715,83 @@ export default {
       }
     };
 
+    const functionOnlyTools = [
+      { functionDeclarations: BUDDY_FUNCTION_DECLARATIONS }
+    ];
     const fullTools = [
       { google_search: {} },
       { functionDeclarations: BUDDY_FUNCTION_DECLARATIONS }
     ];
 
-    let upstreamRes = await fetch(upstreamUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(enableTools ? Object.assign({}, basePayload, { tools: fullTools }) : basePayload)
-    });
-
-    if (!upstreamRes.ok && enableTools && upstreamRes.status === 400) {
-      upstreamRes = await fetch(upstreamUrl, {
+    async function callModel(targetModel, toolsList) {
+      const targetUrl =
+        'https://generativelanguage.googleapis.com/v1beta/models/' +
+        encodeURIComponent(targetModel) +
+        ':streamGenerateContent?alt=sse&key=' +
+        encodeURIComponent(env.GEMINI_API_KEY);
+      const reqBody = toolsList
+        ? Object.assign({}, basePayload, { tools: toolsList })
+        : basePayload;
+      return fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.assign({}, basePayload, {
-          tools: [{ functionDeclarations: BUDDY_FUNCTION_DECLARATIONS }]
-        }))
+        body: JSON.stringify(reqBody)
       });
     }
 
-    if (!upstreamRes.ok) {
-      let safeMsg = 'Assistant service is temporarily unavailable.';
-      try {
-        const errJson = await upstreamRes.json();
-        if (errJson && errJson.error && errJson.error.message && !/key|api|gemini/i.test(errJson.error.message)) {
-          safeMsg = errJson.error.message;
+    let upstreamRes = null;
+    for (let idx = 0; idx < candidateModels.length; idx++) {
+      const targetModel = candidateModels[idx];
+
+      if (enableTools && Date.now() >= searchGroundingDisabledUntil) {
+        upstreamRes = await callModel(targetModel, fullTools);
+        if (upstreamRes.ok) break;
+        if (upstreamRes.status === 429 || upstreamRes.status === 403) {
+          searchGroundingDisabledUntil = Date.now() + 15 * 60 * 1000;
+        } else if (upstreamRes.status !== 400) {
+          if (upstreamRes.status === 404 || upstreamRes.status >= 500) {
+            continue;
+          }
+          break;
         }
-      } catch (e) {}
-      return jsonRes({ error: { message: safeMsg } }, upstreamRes.status, headers);
+      }
+
+      if (enableTools) {
+        upstreamRes = await callModel(targetModel, functionOnlyTools);
+        if (upstreamRes.ok) break;
+        if (upstreamRes.status === 400) {
+          upstreamRes = await callModel(targetModel, null);
+          if (upstreamRes.ok) break;
+        }
+      } else {
+        upstreamRes = await callModel(targetModel, null);
+        if (upstreamRes.ok) break;
+      }
+
+      if (upstreamRes.status !== 404 && upstreamRes.status !== 429 && upstreamRes.status < 500) {
+        break;
+      }
+    }
+
+    if (!upstreamRes || !upstreamRes.ok) {
+      const errStatus = upstreamRes ? upstreamRes.status : 503;
+      let safeMsg = errStatus === 429
+        ? 'Buddy 2.0 is experiencing high demand right now. Please wait a few seconds and try again.'
+        : 'Assistant service is temporarily unavailable.';
+      if (upstreamRes) {
+        try {
+          const errJson = await upstreamRes.json();
+          if (
+            errJson &&
+            errJson.error &&
+            errJson.error.message &&
+            !/key|api|gemini|google|aistudio|ai\.dev|billing|quota|vertex|generativelanguage/i.test(errJson.error.message)
+          ) {
+            safeMsg = errJson.error.message;
+          }
+        } catch (e) {}
+      }
+      return jsonRes({ error: { message: safeMsg } }, errStatus, headers);
     }
 
     return new Response(upstreamRes.body, {
