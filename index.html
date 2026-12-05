@@ -1353,6 +1353,7 @@
         lockScreenMode: 'unlock',
         lockCreateLen: 4,
         lockCreateFirst: '',
+        isUnlocking: false,
         setupPinLen: 4,
         setupPinFirst: '',
         setupPinInput: '',
@@ -1833,6 +1834,7 @@
       }
 
       async function handleLockDigit(digit) {
+        if (state.isUnlocking) return;
         if (state.lockScreenMode === 'create') {
           if (state.lockInput.length >= state.lockCreateLen) return;
           state.lockInput += digit;
@@ -1848,26 +1850,31 @@
                 renderPinDots(el.lockPinDots, state.lockCreateLen, 0, false);
               }, 160);
             } else if (state.lockInput === state.lockCreateFirst) {
-              const newPin = state.lockInput;
-              const salt = randomBytes(16);
-              const hash = await hashPin(newPin, salt);
-              state.pinRecord = { length: state.lockCreateLen, salt: bytesToB64(salt), hash };
-              state.activePin = newPin;
-              state.lockInput = '';
-              state.lockCreateFirst = '';
-              safeWriteStorage(STORAGE_KEYS.PIN_RECORD, JSON.stringify(state.pinRecord));
-              try { localStorage.removeItem(STORAGE_KEYS.PIN_DISABLED); } catch (e) {}
+              state.isUnlocking = true;
+              try {
+                const newPin = state.lockInput;
+                const salt = randomBytes(16);
+                const hash = await hashPin(newPin, salt);
+                state.pinRecord = { length: state.lockCreateLen, salt: bytesToB64(salt), hash };
+                state.activePin = newPin;
+                state.lockInput = '';
+                state.lockCreateFirst = '';
+                safeWriteStorage(STORAGE_KEYS.PIN_RECORD, JSON.stringify(state.pinRecord));
+                try { localStorage.removeItem(STORAGE_KEYS.PIN_DISABLED); } catch (e) {}
 
-              const existingKey = state.apiKey || safeReadStorage(STORAGE_KEYS.API_KEY, '');
-              if (existingKey) await persistApiKey(existingKey);
+                const existingKey = state.apiKey || safeReadStorage(STORAGE_KEYS.API_KEY, '');
+                if (existingKey) await persistApiKey(existingKey);
 
-              el.lockScreen.classList.remove('open');
-              updateSecurityUI();
-              renderBrandAndStatus();
-              renderMessages();
-              resetIdleTimer();
-              if (state.apiKey.trim()) refreshAvailableModels(state.apiKey);
-              showToast('Passcode created & API key protected!');
+                el.lockScreen.classList.remove('open');
+                updateSecurityUI();
+                renderBrandAndStatus();
+                renderMessages();
+                resetIdleTimer();
+                if (state.apiKey.trim()) refreshAvailableModels(state.apiKey);
+                showToast('Passcode created & API key protected!');
+              } finally {
+                state.isUnlocking = false;
+              }
             } else {
               el.lockErrorMsg.textContent = 'Passcodes did not match. Try again.';
               renderPinDots(el.lockPinDots, state.lockCreateLen, state.lockCreateLen, true);
@@ -1898,53 +1905,57 @@
         renderPinDots(el.lockPinDots, state.pinRecord.length, state.lockInput.length, false);
 
         if (state.lockInput.length === state.pinRecord.length) {
-          const candidate = state.lockInput;
-          const salt = b64ToBytes(state.pinRecord.salt);
-          const candidateHash = await hashPin(candidate, salt);
+          state.isUnlocking = true;
+          try {
+            const candidate = state.lockInput;
+            const salt = b64ToBytes(state.pinRecord.salt);
+            const candidateHash = await hashPin(candidate, salt);
 
-          if (candidateHash === state.pinRecord.hash) {
-            state.activePin = candidate;
-            state.lockInput = '';
-            try { localStorage.removeItem(STORAGE_KEYS.FAILED_ATTEMPTS); localStorage.removeItem(STORAGE_KEYS.LOCKOUT_UNTIL); } catch (e) {}
-
-            // Decrypt stored API key (or migrate legacy plaintext key)
-            try {
-              const rawEnc = safeReadStorage(STORAGE_KEYS.ENC_API_KEY, '');
-              if (rawEnc) {
-                state.apiKey = await decryptKeyWithPin(JSON.parse(rawEnc), candidate);
-              } else {
-                const legacy = safeReadStorage(STORAGE_KEYS.API_KEY, '');
-                if (legacy) await persistApiKey(legacy);
-              }
-            } catch (e) {
-              state.apiKey = '';
-              showToast('Could not decrypt API key — please re-enter in Settings.');
-            }
-
-            el.lockScreen.classList.remove('open');
-            renderBrandAndStatus();
-            renderMessages();
-            resetIdleTimer();
-            if (state.apiKey.trim()) refreshAvailableModels(state.apiKey);
-          } else {
-            const attempts = Number(safeReadStorage(STORAGE_KEYS.FAILED_ATTEMPTS, '0')) + 1;
-            safeWriteStorage(STORAGE_KEYS.FAILED_ATTEMPTS, String(attempts));
-            renderPinDots(el.lockPinDots, state.pinRecord.length, state.pinRecord.length, true);
-            el.lockPinDots.classList.remove('shake');
-            void el.lockPinDots.offsetWidth;
-            el.lockPinDots.classList.add('shake');
-
-            if (attempts >= 5) {
-              safeWriteStorage(STORAGE_KEYS.LOCKOUT_UNTIL, String(Date.now() + 30000));
-              safeWriteStorage(STORAGE_KEYS.FAILED_ATTEMPTS, '0');
-              el.lockErrorMsg.textContent = '5 wrong attempts. Wait 30 seconds.';
-            } else {
-              el.lockErrorMsg.textContent = 'Incorrect passcode (' + attempts + '/5)';
-            }
-            setTimeout(() => {
+            if (candidateHash === state.pinRecord.hash) {
+              state.activePin = candidate;
               state.lockInput = '';
-              renderPinDots(el.lockPinDots, state.pinRecord.length, 0, false);
-            }, 380);
+              try { localStorage.removeItem(STORAGE_KEYS.FAILED_ATTEMPTS); localStorage.removeItem(STORAGE_KEYS.LOCKOUT_UNTIL); } catch (e) {}
+
+              try {
+                const rawEnc = safeReadStorage(STORAGE_KEYS.ENC_API_KEY, '');
+                if (rawEnc) {
+                  state.apiKey = await decryptKeyWithPin(JSON.parse(rawEnc), candidate);
+                } else {
+                  const legacy = safeReadStorage(STORAGE_KEYS.API_KEY, '');
+                  if (legacy) await persistApiKey(legacy);
+                }
+              } catch (e) {
+                state.apiKey = '';
+                showToast('Could not decrypt API key — please re-enter in Settings.');
+              }
+
+              el.lockScreen.classList.remove('open');
+              renderBrandAndStatus();
+              renderMessages();
+              resetIdleTimer();
+              if (state.apiKey.trim()) refreshAvailableModels(state.apiKey);
+            } else {
+              const attempts = Number(safeReadStorage(STORAGE_KEYS.FAILED_ATTEMPTS, '0')) + 1;
+              safeWriteStorage(STORAGE_KEYS.FAILED_ATTEMPTS, String(attempts));
+              renderPinDots(el.lockPinDots, state.pinRecord.length, state.pinRecord.length, true);
+              el.lockPinDots.classList.remove('shake');
+              void el.lockPinDots.offsetWidth;
+              el.lockPinDots.classList.add('shake');
+
+              if (attempts >= 5) {
+                safeWriteStorage(STORAGE_KEYS.LOCKOUT_UNTIL, String(Date.now() + 30000));
+                safeWriteStorage(STORAGE_KEYS.FAILED_ATTEMPTS, '0');
+                el.lockErrorMsg.textContent = '5 wrong attempts. Wait 30 seconds.';
+              } else {
+                el.lockErrorMsg.textContent = 'Incorrect passcode (' + attempts + '/5)';
+              }
+              setTimeout(() => {
+                state.lockInput = '';
+                renderPinDots(el.lockPinDots, state.pinRecord.length, 0, false);
+              }, 380);
+            }
+          } finally {
+            state.isUnlocking = false;
           }
         }
       }
