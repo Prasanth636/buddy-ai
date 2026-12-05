@@ -1,44 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="darkObsidian" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#0f172a"/>
-      <stop offset="55%" stop-color="#080d17"/>
-      <stop offset="100%" stop-color="#04070d"/>
+    <linearGradient id="gunmetalTile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14171F"/>
+      <stop offset="55%" stop-color="#0B0D12"/>
+      <stop offset="100%" stop-color="#060709"/>
     </linearGradient>
-    <radialGradient id="auraGlow" cx="50%" cy="32%" r="60%">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
-      <stop offset="55%" stop-color="#6366f1" stop-opacity="0.10"/>
-      <stop offset="100%" stop-color="#04070d" stop-opacity="0"/>
+    <radialGradient id="cyanAura" cx="50%" cy="38%" r="54%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#0EA5E9" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#060709" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="rimStroke" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.45"/>
-      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="#818cf8" stop-opacity="0.35"/>
+    <linearGradient id="silverPlate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="48%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#64748B"/>
     </linearGradient>
-    <linearGradient id="bladePrimary" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
-      <stop offset="0%" stop-color="#f8fafc"/>
-      <stop offset="45%" stop-color="#7dd3fc"/>
-      <stop offset="100%" stop-color="#0284c7"/>
+    <linearGradient id="silverRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E2E8F0" stop-opacity="0.38"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#64748B" stop-opacity="0.22"/>
     </linearGradient>
-    <linearGradient id="bladeAccent" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#818cf8"/>
+    <linearGradient id="electricCore" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7DD3FC"/>
+      <stop offset="100%" stop-color="#0284C7"/>
     </linearGradient>
   </defs>
 
-  <!-- Dark obsidian tile with metallic hairline border -->
-  <rect width="512" height="512" rx="124" fill="url(#darkObsidian)"/>
-  <rect width="512" height="512" rx="124" fill="url(#auraGlow)"/>
-  <rect x="6" y="6" width="500" height="500" rx="118" fill="none" stroke="url(#rimStroke)" stroke-width="5"/>
+  <!-- Gunmetal Obsidian Base -->
+  <rect width="512" height="512" rx="124" fill="url(#gunmetalTile)"/>
+  <rect width="512" height="512" rx="124" fill="url(#cyanAura)"/>
+  <rect x="6" y="6" width="500" height="500" rx="118" fill="none" stroke="url(#silverRim)" stroke-width="4.5"/>
 
-  <!-- Precision architectural hexagonal-orbital ring -->
-  <circle cx="256" cy="256" r="154" fill="none" stroke="#38bdf8" stroke-opacity="0.18" stroke-width="4" stroke-dasharray="14 14"/>
+  <!-- Precision Outer Telemetry Ring -->
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#94A3B8" stroke-opacity="0.18" stroke-width="3"/>
+  <path d="M 124 162 A 168 168 0 0 1 388 162" fill="none" stroke="#38BDF8" stroke-opacity="0.65" stroke-width="5" stroke-linecap="round"/>
 
-  <!-- Twin interlocking sculpted dark-glass facets -->
-  <path d="M256 96 L390 218 L314 294 L256 236 L198 294 L122 218 Z" fill="url(#bladePrimary)"/>
-  <path d="M256 416 L136 296 L204 228 L256 280 L308 228 L376 296 Z" fill="url(#bladeAccent)" opacity="0.92"/>
+  <!-- Minimalist Futuristic AI Visor / Crest Silhouette in Metallic Silver -->
+  <path d="M256 106 L378 188 L354 316 L256 394 L158 316 L134 188 Z" fill="none" stroke="url(#silverPlate)" stroke-width="20" stroke-linejoin="round"/>
+  <!-- Inner Brow / Visor Bar -->
+  <path d="M166 226 Q256 184 346 226 L326 274 Q256 244 186 274 Z" fill="url(#silverPlate)"/>
 
-  <!-- Center precision diamond core -->
-  <polygon points="256,214 298,256 256,298 214,256" fill="#060b14" stroke="#e0f2fe" stroke-width="8" stroke-linejoin="round"/>
-  <circle cx="256" cy="256" r="14" fill="#38bdf8"/>
+  <!-- Electric Cyan AI Core Optic -->
+  <circle cx="256" cy="308" r="34" fill="#08090B" stroke="#38BDF8" stroke-width="7"/>
+  <circle cx="256" cy="308" r="14" fill="url(#electricCore)"/>
 </svg>

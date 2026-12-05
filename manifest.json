@@ -1,12 +1,12 @@
 {
-  "name": "Buddy AI — Personal Assistant",
-  "short_name": "Buddy AI",
-  "description": "Private cloud-synced AI workspace for desktop and mobile with real profiles and optional App Lock.",
+  "name": "Buddy 2.0 — Personal AI Assistant",
+  "short_name": "Buddy 2.0",
+  "description": "Buddy 2.0 — Futuristic cloud-synced personal AI assistant with smart tools, voice mode, persistent memory, and PIN lock.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#050911",
-  "theme_color": "#080d17",
+  "background_color": "#08090B",
+  "theme_color": "#08090B",
   "orientation": "portrait-primary",
   "icons": [
     {
