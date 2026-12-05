@@ -1,12 +1,12 @@
 {
-  "name": "Buddy — Personal AI Assistant",
-  "short_name": "Buddy",
-  "description": "Personal AI buddy with Code Pad PIN lock, encrypted API key storage, local tasks, and memory.",
+  "name": "Buddy AI — Personal Assistant",
+  "short_name": "Buddy AI",
+  "description": "Private cloud-synced AI workspace for desktop and mobile with real profiles and optional App Lock.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080d14",
-  "theme_color": "#0284c7",
+  "background_color": "#050911",
+  "theme_color": "#080d17",
   "orientation": "portrait-primary",
   "icons": [
     {

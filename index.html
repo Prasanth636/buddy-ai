@@ -167,9 +167,11 @@
     .sidebar-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px; }
     .brand-left { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 1rem; letter-spacing: -0.015em; }
     .brand-logo {
-      width: 32px; height: 32px; border-radius: 10px; background: var(--accent-gradient);
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #0f172a, #04070d);
+      border: 1px solid rgba(125, 211, 252, 0.28);
       display: grid; place-items: center; color: #fff; flex-shrink: 0;
-      box-shadow: 0 3px 12px var(--accent-glow);
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.22);
     }
     .beta-badge {
       display: inline-flex; align-items: center; padding: 2px 7px;
@@ -214,7 +216,7 @@
     .search-clear.visible { display: grid; }
     .search-clear:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
 
-    .sidebar-panel { flex: 1; overflow-y: auto; padding: 8px; display: none; flex-direction: column; gap: 6px; }
+    .sidebar-panel { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px; display: none; flex-direction: column; gap: 6px; }
     .sidebar-panel.active { display: flex; }
     .chat-list-empty { padding: 24px 12px; text-align: center; font-size: 0.84rem; color: var(--text-muted); line-height: 1.45; }
 
@@ -263,7 +265,7 @@
     .mini-item.done .mini-item-text { text-decoration: line-through; color: var(--text-muted); }
     .panel-note { font-size: 0.76rem; color: var(--text-muted); padding: 2px 4px 4px; line-height: 1.4; margin: 0; }
 
-    .sidebar-footer { padding: 10px 12px; border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; }
+    .sidebar-footer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; }
     .sidebar-profile-btn {
       width: 100%; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 8px 10px; border-radius: var(--radius-sm); background: var(--bg-surface); border: 1px solid var(--border-subtle);
@@ -352,7 +354,7 @@
     .drop-box { padding: 36px 48px; border-radius: var(--radius-lg); border: 2px dashed var(--accent-primary-hover); background: var(--bg-surface); text-align: center; font-size: 1.05rem; font-weight: 600; }
 
     .chat-viewport { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
-    .chat-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; padding: 22px 16px 26px; }
+    .chat-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 22px 16px 26px; }
     .chat-container { width: 100%; max-width: var(--content-max-width); margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
 
     .empty-state {
@@ -362,7 +364,13 @@
     }
     .empty-hero-wrap { position: relative; display: grid; place-items: center; }
     .empty-hero-glow { position: absolute; width: 112px; height: 112px; border-radius: 50%; background: var(--accent-gradient); filter: blur(30px); opacity: 0.34; pointer-events: none; }
-    .empty-hero-icon { position: relative; width: 66px; height: 66px; border-radius: 22px; background: var(--accent-gradient); display: grid; place-items: center; color: #fff; box-shadow: 0 12px 30px var(--accent-glow); }
+    .empty-hero-icon {
+      position: relative; width: 68px; height: 68px; border-radius: 20px;
+      background: linear-gradient(135deg, #0f172a, #04070d);
+      border: 1px solid rgba(125, 211, 252, 0.34);
+      display: grid; place-items: center; color: #fff;
+      box-shadow: 0 14px 34px rgba(14, 165, 233, 0.22);
+    }
     .empty-state h1 { margin: 0; font-size: clamp(1.35rem, 3.2vw, 1.8rem); font-weight: 750; letter-spacing: -0.025em; }
     .empty-state p { margin: 0; color: var(--text-secondary); font-size: 0.94rem; line-height: 1.5; max-width: 480px; }
 
@@ -389,8 +397,12 @@
     /* Messages */
     .message-row { display: flex; gap: 12px; align-items: flex-start; animation: fadeSlideUp 220ms var(--ease-out); }
     .message-row.user { justify-content: flex-end; }
-    .avatar { width: 34px; height: 34px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center; margin-top: 2px; }
-    .avatar.assistant { background: var(--accent-gradient); color: #fff; box-shadow: 0 3px 10px var(--accent-glow); }
+    .avatar { width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0; display: grid; place-items: center; margin-top: 2px; }
+    .avatar.assistant {
+      background: linear-gradient(135deg, #0f172a, #04070d);
+      border: 1px solid rgba(125, 211, 252, 0.28);
+      color: #fff; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.18);
+    }
 
     .message-col { display: flex; flex-direction: column; gap: 5px; min-width: 0; max-width: 100%; }
     .message-row.user .message-col { align-items: flex-end; max-width: min(85%, 640px); }
@@ -465,7 +477,7 @@
     .md-body hr { border: none; border-top: 1px solid var(--border-subtle); margin: 14px 0; }
     .md-body a { color: var(--text-accent); text-decoration: underline; text-underline-offset: 2px; }
     .md-body code.inline-code { font-family: var(--font-mono); font-size: 0.86em; padding: 2px 6px; border-radius: 6px; background: var(--bg-surface); border: 1px solid var(--border-subtle); }
-    .md-table-wrap { overflow-x: auto; margin: 10px 0; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); }
+    .md-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; margin: 10px 0; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); }
     .md-body table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     .md-body th, .md-body td { padding: 8px 12px; border-bottom: 1px solid var(--border-subtle); text-align: left; }
     .md-body th { background: var(--bg-surface); font-weight: 600; }
@@ -475,7 +487,7 @@
     .code-lang { font-family: var(--font-mono); text-transform: lowercase; font-weight: 600; }
     .copy-code-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 6px; color: #cbd5e1; font-size: 0.75rem; transition: background var(--transition-fast), color var(--transition-fast); }
     .copy-code-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
-    .code-block pre { margin: 0; padding: 12px 14px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.55; tab-size: 2; }
+    .code-block pre { margin: 0; padding: 12px 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.55; tab-size: 2; }
     .tok-comment { color: var(--syn-comment); font-style: italic; }
     .tok-keyword { color: var(--syn-keyword); font-weight: 500; }
     .tok-string { color: var(--syn-string); }
@@ -515,12 +527,14 @@
 
     .mobile-bottom-nav {
       display: none; flex-shrink: 0; height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom));
-      padding: 4px 8px env(safe-area-inset-bottom); background: var(--bg-sidebar); border-top: 1px solid var(--border-subtle);
-      grid-template-columns: repeat(4, 1fr); gap: 4px; z-index: 18;
+      padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+      background: var(--bg-header); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-subtle);
+      grid-template-columns: repeat(4, 1fr); gap: 6px; z-index: 18;
     }
-    .mobile-nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: var(--radius-sm); font-size: 0.68rem; font-weight: 600; color: var(--text-secondary); position: relative; }
+    .mobile-nav-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); position: relative; transition: background var(--transition-fast), color var(--transition-fast); }
     .mobile-nav-btn.active { color: var(--text-accent); background: var(--bg-badge); }
-    .mobile-nav-badge { position: absolute; top: 5px; right: calc(50% - 18px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--radius-full); background: var(--accent-primary); color: #fff; font-size: 0.62rem; line-height: 16px; text-align: center; display: none; }
+    .mobile-nav-badge { position: absolute; top: 4px; right: calc(50% - 19px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: var(--radius-full); background: var(--accent-primary); color: #fff; font-size: 0.62rem; line-height: 16px; text-align: center; display: none; }
     .mobile-nav-badge.visible { display: block; }
 
     /* =========================================================================
@@ -529,19 +543,27 @@
     .auth-screen, .lock-screen {
       position: fixed; inset: 0;
       background: radial-gradient(620px 360px at 50% 8%, var(--accent-glow), transparent 72%), var(--bg-app);
-      display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px; overflow-y: auto;
+      display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+      overflow-y: auto; overscroll-behavior: contain;
     }
     .auth-screen { z-index: 115; }
     .lock-screen { z-index: 125; }
     .auth-screen.open, .lock-screen.open { display: flex; }
 
     .auth-card {
-      width: 100%; max-width: 420px; padding: 26px 24px; border-radius: var(--radius-lg);
+      width: 100%; max-width: 420px; margin: auto 0; padding: 26px 24px; border-radius: var(--radius-lg);
       background: var(--bg-surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-lg);
       display: flex; flex-direction: column; gap: 16px; animation: fadeSlideUp 240ms var(--ease-out);
     }
     .auth-brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
-    .auth-logo { width: 58px; height: 58px; border-radius: 18px; background: var(--accent-gradient); display: grid; place-items: center; color: #fff; box-shadow: 0 10px 28px var(--accent-glow); }
+    .auth-logo {
+      width: 62px; height: 62px; border-radius: 18px;
+      background: linear-gradient(135deg, #0f172a, #04070d);
+      border: 1px solid rgba(125, 211, 252, 0.34);
+      display: grid; place-items: center; color: #fff;
+      box-shadow: 0 12px 32px rgba(14, 165, 233, 0.24);
+    }
     .auth-title { margin: 0; font-size: 1.35rem; font-weight: 750; letter-spacing: -0.02em; }
     .auth-sub { margin: 0; font-size: 0.84rem; color: var(--text-secondary); line-height: 1.45; }
 
@@ -565,7 +587,7 @@
     .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border-subtle); }
 
     /* Banking-Style Lock Screen */
-    .lock-card { width: 100%; max-width: 370px; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: fadeSlideUp 240ms var(--ease-out); }
+    .lock-card { width: 100%; max-width: 370px; margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: fadeSlideUp 240ms var(--ease-out); }
     .lock-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--accent-gradient); display: grid; place-items: center; color: #fff; font-size: 1.5rem; font-weight: 700; box-shadow: 0 12px 32px var(--accent-glow); border: 2px solid rgba(255,255,255,0.22); }
     .lock-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: var(--radius-full); background: var(--bg-badge); color: var(--text-accent); font-size: 0.72rem; font-weight: 600; }
     .lock-title { margin: 0; font-size: 1.28rem; font-weight: 700; text-align: center; }
@@ -632,11 +654,12 @@
     }
     .modal-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0; }
     .modal-header h2 { margin: 0; font-size: 1.08rem; }
+    .hide-on-desktop-title { display: none; }
     .modal-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--bg-app); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle); }
     .modal-tab-btn { padding: 6px 12px; border-radius: 7px; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); transition: all var(--transition-fast); }
     .modal-tab-btn.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-sm); }
 
-    .modal-body { flex: 1; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+    .modal-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
     .modal-footer { padding: 12px 20px; border-top: 1px solid var(--border-subtle); background: var(--bg-surface); flex-shrink: 0; }
 
     .profile-hero {
@@ -671,14 +694,30 @@
     .preset-pill { padding: 4px 10px; border-radius: var(--radius-full); font-size: 0.76rem; font-weight: 500; background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
     .preset-pill:hover { background: var(--bg-surface-hover); color: var(--text-primary); }
 
-    /* About Us Card */
-    .about-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 8px 0 4px; }
-    .about-logo { width: 62px; height: 62px; border-radius: 20px; background: var(--accent-gradient); display: grid; place-items: center; box-shadow: 0 10px 26px var(--accent-glow); }
-    .about-version { font-size: 0.76rem; color: var(--text-muted); cursor: pointer; user-select: none; padding: 2px 8px; border-radius: var(--radius-full); }
-    .about-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
-    .about-card { padding: 12px 14px; border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle); }
-    .about-card strong { display: block; font-size: 0.86rem; margin-bottom: 3px; }
-    .about-card span { font-size: 0.8rem; color: var(--text-secondary); line-height: 1.45; }
+    /* Executive About Us Card */
+    .about-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 12px 0 4px; }
+    .about-logo {
+      width: 66px; height: 66px; border-radius: 19px;
+      background: linear-gradient(135deg, #0f172a, #04070d);
+      border: 1px solid rgba(125, 211, 252, 0.34);
+      display: grid; place-items: center;
+      box-shadow: 0 12px 30px rgba(14, 165, 233, 0.22);
+    }
+    .about-version {
+      font-size: 0.74rem; font-weight: 600; color: var(--text-accent); background: var(--bg-badge);
+      border: 1px solid rgba(56, 189, 248, 0.25); cursor: pointer; user-select: none; padding: 3px 10px; border-radius: var(--radius-full);
+    }
+    .about-specs {
+      border-radius: var(--radius-md); background: var(--bg-app); border: 1px solid var(--border-subtle);
+      overflow: hidden;
+    }
+    .about-spec-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-bottom: 1px solid var(--border-subtle); font-size: 0.84rem;
+    }
+    .about-spec-row:last-child { border-bottom: none; }
+    .about-spec-key { color: var(--text-muted); font-weight: 500; }
+    .about-spec-val { color: var(--text-primary); font-weight: 600; text-align: right; }
 
     .lightbox { position: fixed; inset: 0; z-index: 100; background: rgba(4, 8, 13, 0.9); display: none; align-items: center; justify-content: center; padding: 20px; cursor: zoom-out; }
     .lightbox.open { display: flex; }
@@ -698,22 +737,40 @@
     @keyframes shakeX { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
 
     @media (max-width: 820px) {
-      .sidebar { position: fixed; top: 0; left: 0; bottom: 0; transform: translateX(-100%); box-shadow: var(--shadow-lg); }
+      .hide-on-mobile { display: none !important; }
+      .top-header { height: 56px; padding: 0 10px; }
+      .mode-trigger { min-height: 36px; padding: 5px 11px; max-width: calc(100vw - 180px); font-size: 0.83rem; }
+      .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: min(84vw, 310px); transform: translateX(-100%); box-shadow: var(--shadow-lg); }
       .app-shell.sidebar-open-mobile .sidebar { transform: translateX(0); }
       .app-shell.sidebar-collapsed .sidebar { margin-left: 0; }
+      .chat-scroll { padding: 16px 12px 20px; }
       .chat-item-actions, .message-actions { opacity: 1; }
+      .message-row { gap: 8px; }
+      .message-row.user .message-col { max-width: 90%; }
+      .avatar { width: 30px; height: 30px; border-radius: 9px; }
       .starter-grid { grid-template-columns: 1fr; }
-      .composer-btn { width: 44px; height: 44px; }
-      .icon-btn { width: 40px; height: 40px; }
+      .composer-btn { width: 42px; height: 42px; }
+      .icon-btn { width: 38px; height: 38px; }
+      .text-input, .composer-input, .quick-add-input, .search-input { font-size: 16px; }
       .footer-hint { display: none; }
       .mobile-bottom-nav { display: grid; }
-      .composer-wrap { padding: 8px 12px; }
+      .composer-wrap { padding: 8px 10px; }
+      .composer-box { padding: 6px 8px; border-radius: 22px; }
       .app-footer { display: none; }
+      .auth-card { padding: 22px 18px; border-radius: 20px; }
       .modal-backdrop { align-items: flex-end; padding: 0; }
-      .modal-card { max-width: 100%; max-height: 90dvh; border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); }
-      .modal-tab-btn { padding: 5px 9px; font-size: 0.76rem; }
-      .keypad-grid { grid-template-columns: repeat(3, 70px); gap: 10px; }
-      .pad-key { width: 70px; height: 70px; }
+      .modal-card { max-width: 100%; max-height: 92dvh; border-radius: 24px 24px 0 0; padding-bottom: env(safe-area-inset-bottom); position: relative; }
+      .modal-card::before { content: ''; position: absolute; top: 7px; left: 50%; transform: translateX(-50%); width: 38px; height: 4px; border-radius: 999px; background: var(--border-strong); z-index: 2; }
+      .modal-header { padding: 20px 16px 12px; flex-wrap: wrap; gap: 10px; }
+      .hide-on-desktop-title { display: block; order: 1; font-size: 1rem; font-weight: 700; margin: 0; }
+      .modal-tabs { order: 3; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
+      .modal-tab-btn { padding: 7px 4px; font-size: 0.74rem; text-align: center; }
+      .modal-body { padding: 14px 16px; }
+      .modal-footer { padding: 12px 16px; }
+      .keypad-grid { grid-template-columns: repeat(3, 68px); gap: 10px; }
+      .pad-key { width: 68px; height: 68px; }
+      .toast-region { top: auto; bottom: calc(var(--mobile-nav-height) + 74px + env(safe-area-inset-bottom)); left: 16px; right: 16px; align-items: center; }
+      .toast { max-width: 100%; text-align: center; border-radius: var(--radius-full); padding: 9px 18px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -729,11 +786,12 @@
     <div class="auth-card">
       <div class="auth-brand">
         <div class="auth-logo" aria-hidden="true">
-          <svg width="32" height="32" viewBox="0 0 64 64" fill="none">
-            <circle cx="32" cy="32" r="22" stroke="#ffffff" stroke-opacity="0.38" stroke-width="3.4"/>
-            <path d="M32 11 L50 32 L32 53 L14 32 Z" stroke="#ffffff" stroke-width="3.8" stroke-linejoin="round"/>
-            <path d="M21 32 C21 25 26 21 32 21 C38 21 43 25 43 32 C43 39 38 43 32 43" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="32" cy="32" r="4.6" fill="#ffffff"/>
+          <svg width="36" height="36" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="20" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="3 3"/>
+            <path d="M32 10 L50 26.5 L40 36.5 L32 28.5 L24 36.5 L14 26.5 Z" fill="#e0f2fe"/>
+            <path d="M32 54 L16 38 L25 29 L32 36 L39 29 L48 38 Z" fill="#38bdf8" fill-opacity="0.9"/>
+            <polygon points="32,26 38,32 32,38 26,32" fill="#060b14" stroke="#e0f2fe" stroke-width="1.8" stroke-linejoin="round"/>
+            <circle cx="32" cy="32" r="2.3" fill="#38bdf8"/>
           </svg>
         </div>
         <h1 class="auth-title" id="auth-title">Welcome to Buddy AI</h1>
@@ -877,10 +935,11 @@
         <div class="sidebar-brand">
           <div class="brand-left">
             <div class="brand-logo" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
-                <circle cx="32" cy="32" r="22" stroke="#ffffff" stroke-opacity="0.38" stroke-width="4"/>
-                <path d="M32 11 L50 32 L32 53 L14 32 Z" stroke="#ffffff" stroke-width="4.4" stroke-linejoin="round"/>
-                <circle cx="32" cy="32" r="5.5" fill="#ffffff"/>
+              <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
+                <path d="M32 10 L50 26.5 L40 36.5 L32 28.5 L24 36.5 L14 26.5 Z" fill="#e0f2fe"/>
+                <path d="M32 54 L16 38 L25 29 L32 36 L39 29 L48 38 Z" fill="#38bdf8" fill-opacity="0.9"/>
+                <polygon points="32,26 38,32 32,38 26,32" fill="#060b14" stroke="#e0f2fe" stroke-width="1.8" stroke-linejoin="round"/>
+                <circle cx="32" cy="32" r="2.3" fill="#38bdf8"/>
               </svg>
             </div>
             <span id="sidebar-brand-name">Buddy</span>
@@ -995,10 +1054,10 @@
           <button class="icon-btn" id="install-pwa-btn" type="button" aria-label="Install app" title="Install app" style="display: none;">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
           </button>
-          <button class="icon-btn" id="header-theme-btn" type="button" aria-label="Switch theme" title="Switch theme">
+          <button class="icon-btn hide-on-mobile" id="header-theme-btn" type="button" aria-label="Switch theme" title="Switch theme">
             <span id="header-theme-icon" aria-hidden="true"></span>
           </button>
-          <button class="icon-btn" id="header-settings-btn" type="button" aria-label="Settings" title="Profile & Settings">
+          <button class="icon-btn hide-on-mobile" id="header-settings-btn" type="button" aria-label="Settings" title="Profile & Settings">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
         </div>
@@ -1075,18 +1134,16 @@
   <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div class="modal-card">
       <div class="modal-header">
-        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-          <h2 id="settings-title" class="sr-only">Account and Settings</h2>
-          <div class="modal-tabs" role="tablist">
-            <button type="button" class="modal-tab-btn active" data-settings-tab="profile" role="tab" aria-selected="true">Profile</button>
-            <button type="button" class="modal-tab-btn" data-settings-tab="security" role="tab" aria-selected="false">Security</button>
-            <button type="button" class="modal-tab-btn" data-settings-tab="prefs" role="tab" aria-selected="false">Preferences</button>
-            <button type="button" class="modal-tab-btn" data-settings-tab="about" role="tab" aria-selected="false">About Us</button>
-          </div>
-        </div>
-        <button class="icon-btn" id="close-settings-btn" type="button" aria-label="Close">
+        <h2 id="settings-title" class="hide-on-desktop-title">Account &amp; Settings</h2>
+        <button class="icon-btn" id="close-settings-btn" type="button" aria-label="Close" style="order:2;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
+        <div class="modal-tabs" role="tablist">
+          <button type="button" class="modal-tab-btn active" data-settings-tab="profile" role="tab" aria-selected="true">Profile</button>
+          <button type="button" class="modal-tab-btn" data-settings-tab="security" role="tab" aria-selected="false">Security</button>
+          <button type="button" class="modal-tab-btn" data-settings-tab="prefs" role="tab" aria-selected="false">Prefs</button>
+          <button type="button" class="modal-tab-btn" data-settings-tab="about" role="tab" aria-selected="false">About</button>
+        </div>
       </div>
 
       <!-- TAB 1: PROFILE -->
@@ -1286,38 +1343,39 @@
       <div class="modal-body" id="settings-tab-about" style="display:none;">
         <div class="about-hero">
           <div class="about-logo" aria-hidden="true">
-            <svg width="34" height="34" viewBox="0 0 64 64" fill="none">
-              <circle cx="32" cy="32" r="22" stroke="#ffffff" stroke-opacity="0.38" stroke-width="3.2"/>
-              <path d="M32 11 L50 32 L32 53 L14 32 Z" stroke="#ffffff" stroke-width="3.6" stroke-linejoin="round"/>
-              <path d="M21 32 C21 25 26 21 32 21 C38 21 43 25 43 32 C43 39 38 43 32 43" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
-              <circle cx="32" cy="32" r="4.5" fill="#ffffff"/>
+            <svg width="38" height="38" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="20" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="1.5" stroke-dasharray="3 3"/>
+              <path d="M32 10 L50 26.5 L40 36.5 L32 28.5 L24 36.5 L14 26.5 Z" fill="#e0f2fe"/>
+              <path d="M32 54 L16 38 L25 29 L32 36 L39 29 L48 38 Z" fill="#38bdf8" fill-opacity="0.9"/>
+              <polygon points="32,26 38,32 32,38 26,32" fill="#060b14" stroke="#e0f2fe" stroke-width="1.8" stroke-linejoin="round"/>
+              <circle cx="32" cy="32" r="2.3" fill="#38bdf8"/>
             </svg>
           </div>
-          <h3 style="margin:0; font-size:1.25rem;" id="about-app-name">Buddy AI</h3>
+          <h3 style="margin:2px 0 0; font-size:1.22rem; letter-spacing:-0.02em;" id="about-app-name">Buddy AI</h3>
           <span class="about-version" id="about-version-tap" title="App version">Version 2.0</span>
-          <p class="field-help" style="max-width:400px; font-size:0.85rem; color:var(--text-secondary);">
-            Your personal AI workspace built to follow you across every phone and computer—with cloud-synced profiles, smart organization, and optional banking-style PIN protection.
+          <p class="field-help" style="max-width:340px; font-size:0.84rem; color:var(--text-secondary);">
+            Private, cloud-synced AI workspace for web and mobile.
           </p>
         </div>
 
-        <div class="about-grid">
-          <div class="about-card">
-            <strong>Cross-Device Cloud Accounts</strong>
-            <span>Sign in with your email on any mobile or desktop browser to pick up your exact profile, chats, tasks, and memories.</span>
+        <div class="about-specs">
+          <div class="about-spec-row">
+            <span class="about-spec-key">Platform</span>
+            <span class="about-spec-val">Web &amp; Mobile App</span>
           </div>
-          <div class="about-card">
-            <strong>Banking-Style App Lock</strong>
-            <span>Optionally protect the app with a 4- or 6-digit passcode, auto-lock timer, and password recovery whenever you want extra privacy.</span>
+          <div class="about-spec-row">
+            <span class="about-spec-key">Account Sync</span>
+            <span class="about-spec-val">Cross-Device Cloud</span>
           </div>
-          <div class="about-card">
-            <strong>Built for PC &amp; Mobile</strong>
-            <span>Fast responsive interface with voice playback, file attachments, offline mode, and Home Screen app installation.</span>
+          <div class="about-spec-row">
+            <span class="about-spec-key">Security</span>
+            <span class="about-spec-val">4/6-Digit App Lock</span>
+          </div>
+          <div class="about-spec-row">
+            <span class="about-spec-key">Created by</span>
+            <span class="about-spec-val">Prasanth</span>
           </div>
         </div>
-
-        <p class="field-help" style="text-align:center; padding-top:4px;">
-          Designed &amp; maintained by Prasanth · Buddy AI v2.0
-        </p>
       </div>
 
       <div class="modal-footer settings-row" id="settings-footer" style="justify-content:flex-end;">
@@ -2283,10 +2341,10 @@
       function prismAvatarSvg(size) {
         return (
           '<svg width="' + size + '" height="' + size + '" viewBox="0 0 64 64" fill="none">' +
-            '<circle cx="32" cy="32" r="22" stroke="#ffffff" stroke-opacity="0.38" stroke-width="3.6"/>' +
-            '<path d="M32 11 L50 32 L32 53 L14 32 Z" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>' +
-            '<path d="M21 32 C21 25 26 21 32 21 C38 21 43 25 43 32 C43 39 38 43 32 43" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round"/>' +
-            '<circle cx="32" cy="32" r="4.8" fill="#ffffff"/>' +
+            '<path d="M32 10 L50 26.5 L40 36.5 L32 28.5 L24 36.5 L14 26.5 Z" fill="#e0f2fe"/>' +
+            '<path d="M32 54 L16 38 L25 29 L32 36 L39 29 L48 38 Z" fill="#38bdf8" fill-opacity="0.9"/>' +
+            '<polygon points="32,26 38,32 32,38 26,32" fill="#060b14" stroke="#e0f2fe" stroke-width="1.8" stroke-linejoin="round"/>' +
+            '<circle cx="32" cy="32" r="2.3" fill="#38bdf8"/>' +
           '</svg>'
         );
       }
@@ -2309,26 +2367,34 @@
       function generatePrismIconDataUrl(size) {
         const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
         const ctx = canvas.getContext('2d'); if (!ctx) return '';
-        const r = Math.round(size * 0.25), grad = ctx.createLinearGradient(0, 0, size, size);
-        grad.addColorStop(0, '#2563eb'); grad.addColorStop(0.52, '#06b6d4'); grad.addColorStop(1, '#10b981');
+        const r = Math.round(size * 0.242), grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#0f172a'); grad.addColorStop(0.55, '#080d17'); grad.addColorStop(1, '#04070d');
         ctx.beginPath();
         ctx.moveTo(r,0); ctx.lineTo(size-r,0); ctx.quadraticCurveTo(size,0,size,r);
         ctx.lineTo(size,size-r); ctx.quadraticCurveTo(size,size,size-r,size);
         ctx.lineTo(r,size); ctx.quadraticCurveTo(0,size,0,size-r);
         ctx.lineTo(0,r); ctx.quadraticCurveTo(0,0,r,0); ctx.closePath();
         ctx.fillStyle = grad; ctx.fill();
+        ctx.strokeStyle = 'rgba(125,211,252,0.35)'; ctx.lineWidth = Math.max(1.5, size * 0.015); ctx.stroke();
 
-        const cx = size * 0.5, cy = size * 0.5;
-        ctx.strokeStyle = 'rgba(255,255,255,0.36)'; ctx.lineWidth = Math.max(2, size * 0.045);
-        ctx.beginPath(); ctx.arc(cx, cy, size * 0.30, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(3, size * 0.056); ctx.lineJoin = 'round';
+        const s = size / 64;
+        const g1 = ctx.createLinearGradient(14*s, 10*s, 50*s, 36.5*s);
+        g1.addColorStop(0, '#f8fafc'); g1.addColorStop(1, '#0284c7');
+        ctx.fillStyle = g1;
         ctx.beginPath();
-        ctx.moveTo(cx, size * 0.19); ctx.lineTo(size * 0.75, cy);
-        ctx.lineTo(cx, size * 0.81); ctx.lineTo(size * 0.25, cy); ctx.closePath(); ctx.stroke();
-        ctx.lineWidth = Math.max(2.5, size * 0.044); ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(cx, cy, size * 0.165, Math.PI, Math.PI * 2.5); ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(cx, cy, size * 0.072, 0, Math.PI * 2); ctx.fill();
+        ctx.moveTo(32*s, 10*s); ctx.lineTo(50*s, 26.5*s); ctx.lineTo(40*s, 36.5*s);
+        ctx.lineTo(32*s, 28.5*s); ctx.lineTo(24*s, 36.5*s); ctx.lineTo(14*s, 26.5*s); ctx.closePath(); ctx.fill();
+
+        const g2 = ctx.createLinearGradient(16*s, 29*s, 48*s, 54*s);
+        g2.addColorStop(0, 'rgba(56,189,248,0.92)'); g2.addColorStop(1, 'rgba(129,140,248,0.92)');
+        ctx.fillStyle = g2;
+        ctx.beginPath();
+        ctx.moveTo(32*s, 54*s); ctx.lineTo(16*s, 38*s); ctx.lineTo(25*s, 29*s);
+        ctx.lineTo(32*s, 36*s); ctx.lineTo(39*s, 29*s); ctx.lineTo(48*s, 38*s); ctx.closePath(); ctx.fill();
+
+        ctx.fillStyle = '#060b14'; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = Math.max(1.5, 1.8*s);
+        ctx.beginPath(); ctx.moveTo(32*s, 26*s); ctx.lineTo(38*s, 32*s); ctx.lineTo(32*s, 38*s); ctx.lineTo(26*s, 32*s); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(32*s, 32*s, 2.3*s, 0, Math.PI * 2); ctx.fill();
         return canvas.toDataURL('image/png');
       }
 
@@ -2808,7 +2874,8 @@
         el.securityPasswordGroup.style.display = state.isGuest ? 'none' : 'flex';
         el.deleteAccountBtn.style.display = state.isGuest ? 'none' : 'inline-flex';
         el.activeSessionsLabel.textContent = 'Active Devices (' + (state.activeSessionsCount || 1) + ' session' + ((state.activeSessionsCount || 1) === 1 ? '' : 's') + ')';
-        el.headerLockBtn.style.opacity = pinOn ? '1' : '0.6';
+        el.headerLockBtn.style.display = (pinOn || !isMobileViewport()) ? 'inline-grid' : 'none';
+        el.headerLockBtn.style.opacity = pinOn ? '1' : '0.55';
       }
 
       function refreshWorkspaceUI() {
@@ -3483,8 +3550,9 @@
         });
         ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, resetIdleTimer, { passive: true }));
 
-        // Sync pending changes when tab closes / goes background
-        window.addEventListener('pagehide', () => {
+        // Sync pending changes on background / tab close, and refresh workspace on foreground
+        let lastFgSyncTs = Date.now();
+        const flushSyncKeepalive = () => {
           if (state.syncDirty && state.sessionToken && state.activeUser && !state.isGuest && getBaseBackendUrl()) {
             try {
               fetch(getBaseBackendUrl() + '/api/workspace', {
@@ -3493,7 +3561,26 @@
                 body: JSON.stringify(buildWorkspacePayloadForCloud()),
                 keepalive: true
               }).catch(() => {});
+              state.syncDirty = false;
             } catch (e) {}
+          }
+        };
+        window.addEventListener('pagehide', flushSyncKeepalive);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') {
+            flushSyncKeepalive();
+          } else if (document.visibilityState === 'visible' && state.sessionToken && state.activeUser && !state.isGuest && !state.isGenerating && Date.now() - lastFgSyncTs > 15000) {
+            lastFgSyncTs = Date.now();
+            backendRequest('/api/me', { method: 'GET' }).then((me) => {
+              if (me && me.user) {
+                state.activeUser = me.user;
+                state.activeSessionsCount = me.activeSessionsCount || 1;
+                safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(me.user));
+                applyWorkspaceData(me.workspace || {}, false);
+                setSyncStatus('synced');
+                refreshWorkspaceUI();
+              }
+            }).catch(() => {});
           }
         });
 
@@ -3511,6 +3598,14 @@
           else { el.appShell.classList.add('sidebar-collapsed'); safeWriteStorage(GLOBAL_KEYS.SIDEBAR_COLLAPSED, 'true'); }
         });
         el.sidebarBackdrop.addEventListener('click', () => { setMobileSidebarOpen(false); updateMobileBottomNav('chat'); });
+        // Swipe left to close mobile sidebar drawer
+        let sbTouchX = 0;
+        document.getElementById('sidebar').addEventListener('touchstart', (e) => { if (e.touches && e.touches[0]) sbTouchX = e.touches[0].clientX; }, { passive: true });
+        document.getElementById('sidebar').addEventListener('touchend', (e) => {
+          if (isMobileViewport() && el.appShell.classList.contains('sidebar-open-mobile') && e.changedTouches && e.changedTouches[0]) {
+            if (sbTouchX - e.changedTouches[0].clientX > 55) { setMobileSidebarOpen(false); updateMobileBottomNav('chat'); }
+          }
+        }, { passive: true });
 
         document.querySelectorAll('.sidebar-tab-btn').forEach((btn) => btn.addEventListener('click', () => switchSidebarTab(btn.getAttribute('data-tab'))));
         document.querySelectorAll('[data-mob-nav]').forEach((btn) => {
@@ -3587,6 +3682,7 @@
         el.confirmCancelBtn.addEventListener('click', closeConfirm);
         el.confirmModal.addEventListener('click', (e) => { if (e.target === el.confirmModal) closeConfirm(); });
         el.confirmOkBtn.addEventListener('click', () => { if (typeof state.confirmCallback === 'function') state.confirmCallback(); });
+        el.confirmPwInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && typeof state.confirmCallback === 'function') { e.preventDefault(); state.confirmCallback(); } });
 
         el.installPwaBtn.addEventListener('click', async () => { if (!state.deferredInstallPrompt) return; state.deferredInstallPrompt.prompt(); await state.deferredInstallPrompt.userChoice; state.deferredInstallPrompt = null; el.installPwaBtn.style.display = 'none'; });
 

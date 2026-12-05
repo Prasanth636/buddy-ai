@@ -1,20 +1,44 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="prismBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#2563eb"/>
-      <stop offset="52%" stop-color="#06b6d4"/>
-      <stop offset="100%" stop-color="#10b981"/>
+    <linearGradient id="darkObsidian" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="55%" stop-color="#080d17"/>
+      <stop offset="100%" stop-color="#04070d"/>
     </linearGradient>
-    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.98"/>
-      <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.88"/>
+    <radialGradient id="auraGlow" cx="50%" cy="32%" r="60%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#6366f1" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#04070d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rimStroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="bladePrimary" x1="0.15" y1="0.1" x2="0.85" y2="0.9">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="45%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+    <linearGradient id="bladeAccent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="128" fill="url(#prismBg)"/>
-  <!-- Outer tilted orbital frame -->
-  <rect x="128" y="128" width="256" height="256" rx="76" transform="rotate(45 256 256)" fill="none" stroke="url(#ribbon)" stroke-width="26" opacity="0.35"/>
-  <!-- Unique interlocking prism diamond + core -->
-  <path d="M256 96 L384 256 L256 416 L128 256 Z" fill="none" stroke="#ffffff" stroke-width="28" stroke-linejoin="round"/>
-  <path d="M172 256 C172 204 214 166 256 166 C298 166 340 204 340 256 C340 308 298 346 256 346" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" opacity="0.9"/>
-  <circle cx="256" cy="256" r="34" fill="#ffffff"/>
+
+  <!-- Dark obsidian tile with metallic hairline border -->
+  <rect width="512" height="512" rx="124" fill="url(#darkObsidian)"/>
+  <rect width="512" height="512" rx="124" fill="url(#auraGlow)"/>
+  <rect x="6" y="6" width="500" height="500" rx="118" fill="none" stroke="url(#rimStroke)" stroke-width="5"/>
+
+  <!-- Precision architectural hexagonal-orbital ring -->
+  <circle cx="256" cy="256" r="154" fill="none" stroke="#38bdf8" stroke-opacity="0.18" stroke-width="4" stroke-dasharray="14 14"/>
+
+  <!-- Twin interlocking sculpted dark-glass facets -->
+  <path d="M256 96 L390 218 L314 294 L256 236 L198 294 L122 218 Z" fill="url(#bladePrimary)"/>
+  <path d="M256 416 L136 296 L204 228 L256 280 L308 228 L376 296 Z" fill="url(#bladeAccent)" opacity="0.92"/>
+
+  <!-- Center precision diamond core -->
+  <polygon points="256,214 298,256 256,298 214,256" fill="#060b14" stroke="#e0f2fe" stroke-width="8" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="14" fill="#38bdf8"/>
 </svg>
