@@ -1,7 +1,7 @@
 {
-  "versionName": "2.5.0",
-  "versionCode": 20500,
-  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.5.0/Buddy-2.0.apk",
+  "versionName": "2.5.1",
+  "versionCode": 20501,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.5.1/Buddy-2.0.apk",
   "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
   "notes": "Added 1-tap Continue with Google login across both Web and Android, alongside PDF & document analysis, native voice, alarms, and Maps navigation."
 }

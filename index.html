@@ -1804,8 +1804,8 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
-      const APP_VERSION_NAME = '2.5.0';
-      const APP_VERSION_CODE = 20500;
+      const APP_VERSION_NAME = '2.5.1';
+      const APP_VERSION_CODE = 20501;
       const GOOGLE_CLIENT_ID = '653984783912-1crt7lcot534pr9re0s0cvg2hj5qll3t.apps.googleusercontent.com';
       const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
@@ -2684,7 +2684,7 @@
       function handleGoogleSignInClick() {
         const bridge = getNativeBridge();
         if (bridge) {
-          openSafeExternalUrl(getBaseBackendUrl() + '/api/auth/google/start?platform=android');
+          openExternalSafe(getBaseBackendUrl() + '/api/auth/google/start?platform=android');
           showToast('Opening Google Sign-In in browser…');
           return;
         }
@@ -3613,7 +3613,7 @@
             }
             const mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest);
             assistantMsg.actionCards.push({ id: uid(), type: 'website', url: mapsUrl, label: 'Navigate to ' + dest });
-            openSafeExternalUrl(mapsUrl);
+            openExternalSafe(mapsUrl);
             assistantMsg.autoBadges.push('Navigation');
             return { ok: true, destination: dest, url: mapsUrl };
           }
@@ -5781,7 +5781,7 @@
         const bridge = getNativeBridge();
         if (bridge && info.apkUrl) {
           closeUpdateModal(false);
-          openSafeExternalUrl(info.apkUrl);
+          openExternalSafe(info.apkUrl);
           showToast('Opening Buddy 2.0 update download…');
           return;
         }
