@@ -1,7 +1,7 @@
 {
-  "versionName": "2.7.0",
-  "versionCode": 20700,
-  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.7.0/Buddy-2.0.apk",
+  "versionName": "2.8.0",
+  "versionCode": 20800,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.8.0/Buddy-2.0.apk",
   "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
-  "notes": "Upgraded Buddy 2.0 co-pilot personality, Contacts lookup for WhatsApp & calls, auto-saving phone alarms, direct APK DownloadManager, and emoji keyboard support."
+  "notes": "Direct phone calling (ACTION_CALL), WhatsApp country-code contact resolution, normal mobile keyboard with native emojis & autocorrect, and new boot intro animation & sound."
 }

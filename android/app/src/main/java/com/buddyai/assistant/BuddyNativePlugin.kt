@@ -53,7 +53,8 @@ import java.util.Locale
         Permission(alias = "microphone", strings = [Manifest.permission.RECORD_AUDIO]),
         Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS]),
         Permission(alias = "camera", strings = [Manifest.permission.CAMERA]),
-        Permission(alias = "contacts", strings = [Manifest.permission.READ_CONTACTS])
+        Permission(alias = "contacts", strings = [Manifest.permission.READ_CONTACTS]),
+        Permission(alias = "call", strings = [Manifest.permission.CALL_PHONE])
     ]
 )
 class BuddyNativePlugin : Plugin() {
@@ -158,22 +159,29 @@ class BuddyNativePlugin : Plugin() {
                 }
             }
             if (packageName == "com.whatsapp" || appName.contains("whatsapp")) {
-                val phoneMatch = Regex("^(\\+?\\d{7,15})\\s*[:\\-]\\s*(.+)$").find(query)
-                val nameMatch = if (phoneMatch == null) Regex("^([^:\\-]{2,40})\\s*[:\\-]\\s*(.+)$").find(query) else null
-                val waUrl = if (phoneMatch != null) {
-                    val digits = phoneMatch.groupValues[1].replace("+", "")
+                val callMatch = Regex("^(?:video\\s+call|voice\\s+call|call)\\s+(.+)$", RegexOption.IGNORE_CASE).find(query)
+                val phoneMatch = if (callMatch == null) Regex("^(\\+?\\d{7,15})\\s*[:\\-]\\s*(.+)$").find(query) else null
+                val nameMatch = if (callMatch == null && phoneMatch == null) Regex("^([^:\\-]{2,40})\\s*[:\\-]\\s*(.+)$").find(query) else null
+                val waUrl = if (callMatch != null) {
+                    val target = callMatch.groupValues[1].trim()
+                    val digitsOnly = target.replace(Regex("[^\\d]"), "")
+                    val resolved = if (digitsOnly.length >= 7 && !target.any { it.isLetter() }) {
+                        normalizePhoneForWhatsApp(digitsOnly)
+                    } else {
+                        val hit = findContactPhone(target)
+                        if (hit != null) normalizePhoneForWhatsApp(hit.second) else ""
+                    }
+                    if (resolved.isNotEmpty()) "https://api.whatsapp.com/send?phone=$resolved" else "https://api.whatsapp.com/send"
+                } else if (phoneMatch != null) {
+                    val digits = normalizePhoneForWhatsApp(phoneMatch.groupValues[1])
                     val msg = Uri.encode(phoneMatch.groupValues[2].trim())
                     "https://api.whatsapp.com/send?phone=$digits&text=$msg"
                 } else if (nameMatch != null) {
                     val contactHit = findContactPhone(nameMatch.groupValues[1].trim())
                     val msgText = nameMatch.groupValues[2].trim()
-                    if (contactHit != null) {
-                        val digits = contactHit.second.replace(Regex("[^\\d]"), "")
-                        if (digits.length >= 7) {
-                            "https://api.whatsapp.com/send?phone=$digits&text=${Uri.encode(msgText)}"
-                        } else {
-                            "https://api.whatsapp.com/send?text=${Uri.encode(msgText)}"
-                        }
+                    val digits = if (contactHit != null) normalizePhoneForWhatsApp(contactHit.second) else ""
+                    if (digits.length >= 7) {
+                        "https://api.whatsapp.com/send?phone=$digits&text=${Uri.encode(msgText)}"
                     } else {
                         "https://api.whatsapp.com/send?text=${Uri.encode(msgText)}"
                     }
@@ -527,8 +535,10 @@ class BuddyNativePlugin : Plugin() {
                         rawPhone
                     }
                     val uri = if (resolvedPhone.isNotEmpty()) Uri.parse("tel:${Uri.encode(resolvedPhone)}") else Uri.parse("tel:")
-                    context.startActivity(Intent(Intent.ACTION_DIAL, uri).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
-                    call.resolve(JSObject().put("ok", true).put("action", action).put("phone", resolvedPhone))
+                    val hasCallPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+                    val intentAction = if (hasCallPerm && resolvedPhone.isNotEmpty()) Intent.ACTION_CALL else Intent.ACTION_DIAL
+                    context.startActivity(Intent(intentAction, uri).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                    call.resolve(JSObject().put("ok", true).put("action", action).put("phone", resolvedPhone).put("placedDirectCall", intentAction == Intent.ACTION_CALL))
                 }
                 else -> call.resolve(JSObject().put("ok", false).put("error", "Unsupported device action."))
             }
@@ -800,31 +810,87 @@ class BuddyNativePlugin : Plugin() {
         }
     }
 
+    private fun normalizePhoneForWhatsApp(rawNumber: String): String {
+        val trimmed = rawNumber.trim()
+        var digits = trimmed.replace(Regex("[^\\d]"), "")
+        if (digits.startsWith("00")) digits = digits.substring(2)
+        if (digits.length == 11 && digits.startsWith("0")) digits = digits.substring(1)
+        if (digits.length == 10 && !trimmed.startsWith("+")) {
+            val country = Locale.getDefault().country.uppercase(Locale.US)
+            val dialCode = when (country) {
+                "IN" -> "91"
+                "US", "CA" -> "1"
+                "GB" -> "44"
+                "AU" -> "61"
+                "AE" -> "971"
+                "SG" -> "65"
+                else -> if (digits[0] in '6'..'9') "91" else "1"
+            }
+            digits = dialCode + digits
+        }
+        return digits
+    }
+
     private fun findContactPhone(nameQuery: String): Pair<String, String>? {
         val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
         if (!hasPerm || nameQuery.isBlank()) return null
         val target = nameQuery.trim().lowercase(Locale.US)
-        try {
-            val cursor = context.contentResolver.query(
-                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                arrayOf(
-                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                    ContactsContract.CommonDataKinds.Phone.NUMBER
-                ),
-                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
-                arrayOf("%$target%"),
-                null
-            )
-            cursor?.use {
-                if (it.moveToFirst()) {
-                    val dName = it.getString(0)?.trim().orEmpty()
-                    val num = it.getString(1)?.trim().orEmpty()
-                    if (num.isNotEmpty()) return Pair(dName.ifEmpty { nameQuery }, num)
+        val candidates = mutableListOf(target)
+        target.split(Regex("\\s+")).filter { it.length >= 2 }.forEach { tok ->
+            if (!candidates.contains(tok)) candidates.add(tok)
+        }
+        for (q in candidates) {
+            try {
+                val cursor = context.contentResolver.query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    arrayOf(
+                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                        ContactsContract.CommonDataKinds.Phone.NUMBER
+                    ),
+                    "LOWER(${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME}) LIKE ?",
+                    arrayOf("%$q%"),
+                    null
+                )
+                cursor?.use {
+                    if (it.moveToFirst()) {
+                        val dName = it.getString(0)?.trim().orEmpty()
+                        val num = it.getString(1)?.trim().orEmpty()
+                        if (num.isNotEmpty()) return Pair(dName.ifEmpty { nameQuery }, num)
+                    }
                 }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
         }
         return null
+    }
+
+    @PluginMethod
+    fun requestStartupPermissions(call: PluginCall) {
+        val aliases = mutableListOf<String>()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            getPermissionState("notifications") != PermissionState.GRANTED
+        ) aliases.add("notifications")
+        if (getPermissionState("contacts") != PermissionState.GRANTED) aliases.add("contacts")
+        if (getPermissionState("call") != PermissionState.GRANTED) aliases.add("call")
+        if (aliases.isEmpty()) {
+            call.resolve(JSObject().put("ok", true))
+            return
+        }
+        requestPermissionForAliases(aliases.toTypedArray(), call, "onStartupPermsResult")
+    }
+
+    @PermissionCallback
+    private fun onStartupPermsResult(call: PluginCall) {
+        val hasNotif = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getPermissionState("notifications") == PermissionState.GRANTED
+        } else true
+        call.resolve(
+            JSObject()
+                .put("ok", true)
+                .put("notifications", hasNotif)
+                .put("contacts", getPermissionState("contacts") == PermissionState.GRANTED)
+                .put("call", getPermissionState("call") == PermissionState.GRANTED)
+        )
     }
 
     @PluginMethod
