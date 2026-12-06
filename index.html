@@ -1691,7 +1691,7 @@
             </svg>
           </div>
           <h3 style="margin:2px 0 0; font-size:1.26rem;" id="about-app-name" class="brand-metallic">Buddy 2.0</h3>
-          <span class="about-version" id="about-version-tap" title="App version">Version 2.3.0</span>
+          <span class="about-version" id="about-version-tap" title="App version">Version 2.3.1</span>
           <p class="field-help" style="max-width:340px; font-size:0.84rem; color:var(--text-secondary);">
             Intelligent personal AI companion built for productivity, clarity, and cross-device privacy.
           </p>
@@ -1794,7 +1794,7 @@
   <!-- =======================================================================
        IN-APP UPDATE MODAL
        ======================================================================= -->
-  <div class="modal-backdrop" id="update-modal" role="dialog" aria-modal="true" aria-labelledby="update-modal-title">
+  <div class="modal-backdrop" id="update-modal" role="dialog" aria-modal="true" aria-labelledby="update-modal-title" style="z-index: 135;">
     <div class="modal-card" style="max-width: 440px;">
       <div class="modal-header">
         <div style="display:flex; align-items:center; gap:8px;">
@@ -1850,8 +1850,8 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
-      const APP_VERSION_NAME = '2.3.0';
-      const APP_VERSION_CODE = 20300;
+      const APP_VERSION_NAME = '2.3.1';
+      const APP_VERSION_CODE = 20301;
       const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
       const GLOBAL_KEYS = {
@@ -1992,6 +1992,7 @@
         pendingUpdateInfo: null,
         updateDownloading: false,
         updateChecking: false,
+        lastUpdateCheckAt: 0,
         voiceLiveRms: 0,
         ttsFinishCb: null,
         activeNativeUttId: '',
@@ -5923,6 +5924,7 @@
       async function checkForAppUpdate(manual) {
         if (state.updateChecking) return;
         state.updateChecking = true;
+        state.lastUpdateCheckAt = Date.now();
         if (manual && el.aboutUpdateStatus) el.aboutUpdateStatus.textContent = 'Checking for updates…';
         try {
           const bridge = getNativeBridge();
@@ -6219,18 +6221,21 @@
             if (state.voiceModeActive) closeVoiceMode();
             else if (state.isRecording || state.recognition || state.voiceRec) releaseActiveMicrophones(false);
             flushSyncKeepalive();
-          } else if (document.visibilityState === 'visible' && state.sessionToken && state.activeUser && !state.isGuest && !state.isGenerating && Date.now() - lastFgSyncTs > 15000) {
-            lastFgSyncTs = Date.now();
-            backendRequest('/api/me', { method: 'GET' }).then((me) => {
-              if (me && me.user) {
-                state.activeUser = me.user;
-                state.activeSessionsCount = me.activeSessionsCount || 1;
-                safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(me.user));
-                applyWorkspaceData(me.workspace || {}, false);
-                setSyncStatus('synced');
-                refreshWorkspaceUI();
-              }
-            }).catch(() => {});
+          } else if (document.visibilityState === 'visible') {
+            if (Date.now() - state.lastUpdateCheckAt > 600000) checkForAppUpdate(false);
+            if (state.sessionToken && state.activeUser && !state.isGuest && !state.isGenerating && Date.now() - lastFgSyncTs > 15000) {
+              lastFgSyncTs = Date.now();
+              backendRequest('/api/me', { method: 'GET' }).then((me) => {
+                if (me && me.user) {
+                  state.activeUser = me.user;
+                  state.activeSessionsCount = me.activeSessionsCount || 1;
+                  safeWriteStorage(GLOBAL_KEYS.CACHED_USER, JSON.stringify(me.user));
+                  applyWorkspaceData(me.workspace || {}, false);
+                  setSyncStatus('synced');
+                  refreshWorkspaceUI();
+                }
+              }).catch(() => {});
+            }
           }
         });
 
