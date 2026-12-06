@@ -60,7 +60,12 @@ const BUDDY_CORE_IDENTITY = [
   '  * Call create_calendar_event when asked to schedule a calendar meeting or event.',
   '  * Call open_website ONLY when the user explicitly asks to open a specific safe https:// website.',
   '- Never pretend an action succeeded if you did not call the tool or if the tool reported an error/fallback.',
-  '- Use web search when asked about current events, live facts, recent releases, weather, or up-to-date prices.'
+  '- Use web search when asked about current events, live facts, recent releases, weather, or up-to-date prices.',
+  '',
+  'PDF, DOCUMENT & IMAGE ANALYSIS:',
+  '- You can directly read and analyze attached PDFs (including scanned pages), Word documents, spreadsheets, presentations, CSVs, text/code files, and images.',
+  '- When a PDF or document is attached, provide a clear, accurate breakdown: executive summary, key facts/numbers/dates, structured tables when useful, and answers grounded in the document contents.',
+  '- Offer to save important takeaways as notes, tasks, or reminders using your tools when helpful.'
 ].join('\n');
 
 const BUDDY_FUNCTION_DECLARATIONS = [
@@ -510,7 +515,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '2.4'
+          version: '2.5'
         },
         200,
         headers
@@ -896,17 +901,19 @@ export default {
       const errStatus = upstreamRes ? upstreamRes.status : 503;
       let safeMsg = errStatus === 429
         ? 'Buddy 2.0 is experiencing high demand right now. Please wait a few seconds and try again.'
-        : 'Assistant service is temporarily unavailable.';
+        : (errStatus === 413
+            ? 'The attached PDF or file is too large for a single request. Try a smaller file (under 10 MB).'
+            : 'Assistant service is temporarily unavailable.');
       if (upstreamRes) {
         try {
           const errJson = await upstreamRes.json();
-          if (
-            errJson &&
-            errJson.error &&
-            errJson.error.message &&
-            !/key|api|gemini|google|aistudio|ai\.dev|billing|quota|vertex|generativelanguage/i.test(errJson.error.message)
-          ) {
-            safeMsg = errJson.error.message;
+          const rawErrMsg = (errJson && errJson.error && errJson.error.message) ? String(errJson.error.message) : '';
+          if (rawErrMsg) {
+            if (/pdf|document|mime|unsupported|too large|payload|page|encrypted/i.test(rawErrMsg)) {
+              safeMsg = 'Could not process the attached PDF or document. Please ensure it is valid, unlocked, and under 10 MB.';
+            } else if (!/key|api|gemini|google|aistudio|ai\.dev|billing|quota|vertex|generativelanguage/i.test(rawErrMsg)) {
+              safeMsg = rawErrMsg;
+            }
           }
         } catch (e) {}
       }
