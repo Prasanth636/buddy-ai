@@ -53,6 +53,24 @@ class MainActivity : BridgeActivity() {
     }
 
     private fun handleWakeIntent(incomingIntent: Intent?) {
+        val dataUri = incomingIntent?.data
+        if (incomingIntent?.action == Intent.ACTION_VIEW &&
+            dataUri != null &&
+            dataUri.scheme == "com.buddyai.assistant" &&
+            dataUri.host == "auth"
+        ) {
+            val authToken = dataUri.getQueryParameter("token")?.trim().orEmpty()
+            incomingIntent.data = null
+            if (authToken.isNotEmpty()) {
+                val safeTok = authToken.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "")
+                bridge?.webView?.post {
+                    bridge?.webView?.evaluateJavascript(
+                        "window.__buddyPendingGoogleToken='$safeTok';window.dispatchEvent(new CustomEvent('buddyGoogleAuthToken',{detail:{token:'$safeTok'}}));",
+                        null
+                    )
+                }
+            }
+        }
         val wakeCommand = incomingIntent?.getStringExtra(BuddyAssistantService.EXTRA_WAKE_COMMAND) ?: return
         incomingIntent.removeExtra(BuddyAssistantService.EXTRA_WAKE_COMMAND)
         val escaped = wakeCommand.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ")

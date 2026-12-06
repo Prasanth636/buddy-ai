@@ -13,6 +13,7 @@
   <link rel="icon" id="favicon-link" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" id="apple-icon-link" href="icon-192.png" />
   <link rel="manifest" id="manifest-link" href="manifest.json" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 
   <!-- Apply saved theme immediately to prevent flash of unstyled content -->
   <script>
@@ -1075,7 +1076,14 @@
 
       <div class="auth-divider">or</div>
 
-      <button type="button" class="btn btn-secondary" id="auth-guest-btn" style="width:100%; font-size:0.82rem;">
+      <button type="button" class="btn btn-secondary" id="auth-google-btn" style="width:100%; min-height:42px; display:flex; align-items:center; justify-content:center; gap:9px; font-weight:600;">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.8 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.6 12 2.6 6.8 2.6 2.6 6.8 2.6 12s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.1 0-.6-.1-1.1-.2-1.6H12z"/>
+        </svg>
+        <span>Continue with Google</span>
+      </button>
+
+      <button type="button" class="btn btn-secondary" id="auth-guest-btn" style="width:100%; font-size:0.82rem; margin-top:8px;">
         Continue without account (This device only)
       </button>
     </div>
@@ -1662,7 +1670,7 @@
             </svg>
           </div>
           <h3 style="margin:2px 0 0; font-size:1.26rem;" id="about-app-name" class="brand-metallic">Buddy 2.0</h3>
-          <span class="about-version" id="about-version-tap" title="App version">Version 2.4.0</span>
+          <span class="about-version" id="about-version-tap" title="App version">Version 2.5.0</span>
           <p class="field-help" style="max-width:340px; font-size:0.84rem; color:var(--text-secondary);">
             Intelligent personal AI companion built for productivity, clarity, and cross-device privacy.
           </p>
@@ -1796,8 +1804,9 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
-      const APP_VERSION_NAME = '2.4.0';
-      const APP_VERSION_CODE = 20400;
+      const APP_VERSION_NAME = '2.5.0';
+      const APP_VERSION_CODE = 20500;
+      const GOOGLE_CLIENT_ID = '653984783912-1crt7lcot534pr9re0s0cvg2hj5qll3t.apps.googleusercontent.com';
       const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
       const GLOBAL_KEYS = {
@@ -1973,6 +1982,7 @@
         signupConfirmPassword: document.getElementById('signup-confirm-password'),
         signupError: document.getElementById('signup-error'),
         signupSubmitBtn: document.getElementById('signup-submit-btn'),
+        authGoogleBtn: document.getElementById('auth-google-btn'),
         authGuestBtn: document.getElementById('auth-guest-btn'),
 
         lockScreen: document.getElementById('lock-screen'),
@@ -2653,6 +2663,62 @@
           el.signupError.textContent = err.message || 'Could not create account.';
         } finally {
           el.signupSubmitBtn.disabled = false; el.signupSubmitBtn.textContent = 'Create Account';
+        }
+      }
+
+      async function completeAndroidGoogleToken(token) {
+        const cleanTok = String(token || '').trim();
+        if (!cleanTok) return;
+        state.sessionToken = cleanTok;
+        safeWriteStorage(GLOBAL_KEYS.SESSION_TOKEN, cleanTok);
+        try {
+          const me = await backendRequest('/api/me', { method: 'GET' });
+          if (me && me.user) {
+            completeCloudAuth({ token: cleanTok, user: me.user, workspace: me.workspace || {} }, false);
+          }
+        } catch (err) {
+          showToast((err && err.message) || 'Could not finish Google Sign-In.');
+        }
+      }
+
+      function handleGoogleSignInClick() {
+        const bridge = getNativeBridge();
+        if (bridge) {
+          openSafeExternalUrl(getBaseBackendUrl() + '/api/auth/google/start?platform=android');
+          showToast('Opening Google Sign-In in browser…');
+          return;
+        }
+        if (!(window.google && window.google.accounts && window.google.accounts.oauth2)) {
+          showToast('Google Sign-In is still loading or offline. Try again in a moment.');
+          return;
+        }
+        el.authGoogleBtn.disabled = true;
+        try {
+          const tokenClient = window.google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: 'openid email profile',
+            callback: async (tokenResp) => {
+              el.authGoogleBtn.disabled = false;
+              if (!tokenResp || tokenResp.error || !tokenResp.access_token) {
+                if (tokenResp && tokenResp.error !== 'popup_closed_by_user') showToast('Google Sign-In was cancelled.');
+                return;
+              }
+              try {
+                const data = await backendRequest('/api/auth/google', {
+                  method: 'POST',
+                  body: { accessToken: tokenResp.access_token, deviceLabel: getDeviceLabel() }
+                });
+                completeCloudAuth(data, false);
+              } catch (err) {
+                el.loginError.textContent = (err && err.message) || 'Google Sign-In failed.';
+                showToast((err && err.message) || 'Google Sign-In failed.');
+              }
+            }
+          });
+          tokenClient.requestAccessToken({ prompt: 'select_account' });
+        } catch (err) {
+          el.authGoogleBtn.disabled = false;
+          showToast('Could not open Google Sign-In.');
         }
       }
 
@@ -5818,6 +5884,7 @@
         document.querySelectorAll('[data-auth-mode]').forEach((b) => b.addEventListener('click', () => switchAuthTab(b.getAttribute('data-auth-mode'))));
         el.loginForm.addEventListener('submit', handleLoginSubmit);
         el.signupForm.addEventListener('submit', handleSignupSubmit);
+        el.authGoogleBtn.addEventListener('click', handleGoogleSignInClick);
         el.authGuestBtn.addEventListener('click', enterGuestMode);
 
         document.querySelectorAll('[data-toggle-pw]').forEach((btn) => {
@@ -6416,6 +6483,16 @@
             }
           }
         });
+
+        window.addEventListener('buddyGoogleAuthToken', (ev) => {
+          const tok = String((ev && ev.detail && ev.detail.token) || '').trim();
+          if (tok) completeAndroidGoogleToken(tok);
+        });
+        if (window.__buddyPendingGoogleToken) {
+          const pTok = String(window.__buddyPendingGoogleToken);
+          window.__buddyPendingGoogleToken = '';
+          completeAndroidGoogleToken(pTok);
+        }
 
         window.addEventListener('buddyTtsEnd', (ev) => {
           const uttId = String((ev && ev.detail && ev.detail.id) || '');

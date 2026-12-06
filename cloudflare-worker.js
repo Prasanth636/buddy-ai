@@ -29,6 +29,7 @@ const MODEL_FALLBACKS = {
 let searchGroundingDisabledUntil = 0;
 
 const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+const DEFAULT_GOOGLE_CLIENT_ID = '653984783912-1crt7lcot534pr9re0s0cvg2hj5qll3t.apps.googleusercontent.com';
 let schemaInitialized = false;
 
 const BUDDY_CORE_IDENTITY = [
@@ -492,6 +493,41 @@ function normalizeEmail(v) {
   return String(v || '').trim().toLowerCase();
 }
 
+function escapeHtmlBasic(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+async function findOrCreateGoogleSession(env, rawEmail, rawName, deviceLabel) {
+  const email = normalizeEmail(rawEmail);
+  if (!isValidEmail(email)) throw new Error('Invalid Google email.');
+  let userRow = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+  if (!userRow) {
+    const userId = 'usr_' + randomTokenHex(12);
+    const saltBytes = new Uint8Array(16);
+    crypto.getRandomValues(saltBytes);
+    const passSalt = bytesToB64(saltBytes);
+    const passHash = await pbkdf2Hash(randomTokenHex(24), saltBytes);
+    const now = Date.now();
+    const displayName = String(rawName || email.split('@')[0] || 'User').trim().slice(0, 60) || 'User';
+    await env.DB
+      .prepare(
+        'INSERT INTO users (id, email, name, bio, avatar_color, password_salt, password_hash, pin_enabled, pin_length, pin_salt, pin_hash, auto_lock_min, lock_on_reopen, created_at, updated_at) ' +
+        'VALUES (?, ?, ?, \'\', \'#0ea5e9\', ?, ?, 0, 4, \'\', \'\', 5, 0, ?, ?)'
+      )
+      .bind(userId, email, displayName, passSalt, passHash, now, now)
+      .run();
+    const initWorkspace = { chats: [], activeChatId: '', tasks: [], reminders: [], memories: [], notes: [], prefs: {} };
+    await env.DB
+      .prepare('INSERT INTO workspaces (user_id, data_json, updated_at) VALUES (?, ?, ?)')
+      .bind(userId, JSON.stringify(initWorkspace), now)
+      .run();
+    userRow = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(userId).first();
+  }
+  const token = await createSession(env.DB, userRow.id, deviceLabel || 'Google Sign-In');
+  const workspace = await readWorkspace(env.DB, userRow.id);
+  return { token, user: sanitizeUser(userRow), workspace };
+}
+
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 160;
 }
@@ -529,7 +565,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '2.7'
+          version: '2.8'
         },
         200,
         headers
@@ -650,6 +686,119 @@ export default {
         const token = await createSession(env.DB, userRow.id, body.deviceLabel);
         const workspace = await readWorkspace(env.DB, userRow.id);
         return jsonRes({ token, user: sanitizeUser(userRow), workspace }, 200, headers);
+      }
+
+      if (request.method === 'GET' && path === '/api/auth/google/start') {
+        const clientId = env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID;
+        const redirectUri = url.origin + '/api/auth/google/callback';
+        const stateParam = 'android_' + randomTokenHex(8);
+        const authUrl =
+          'https://accounts.google.com/o/oauth2/v2/auth' +
+          '?client_id=' + encodeURIComponent(clientId) +
+          '&redirect_uri=' + encodeURIComponent(redirectUri) +
+          '&response_type=code' +
+          '&scope=' + encodeURIComponent('openid email profile') +
+          '&prompt=select_account' +
+          '&state=' + encodeURIComponent(stateParam);
+        return Response.redirect(authUrl, 302);
+      }
+
+      if (request.method === 'GET' && path === '/api/auth/google/callback') {
+        const code = url.searchParams.get('code') || '';
+        const oauthErr = url.searchParams.get('error') || '';
+        const htmlReply = (title, bodyHtml) => new Response(
+          '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+          '<title>' + escapeHtmlBasic(title) + '</title>' +
+          '<style>body{margin:0;background:#08090b;color:#f8fafc;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:24px;text-align:center;}' +
+          '.card{max-width:400px;background:#11151d;border:1px solid rgba(148,163,184,.25);border-radius:16px;padding:24px;}' +
+          'a.btn{display:inline-block;margin-top:14px;padding:12px 20px;border-radius:999px;background:#0ea5e9;color:#fff;text-decoration:none;font-weight:600;}</style></head>' +
+          '<body><div class="card">' + bodyHtml + '</div></body></html>',
+          { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
+        );
+        if (oauthErr || !code) {
+          return htmlReply('Sign-In Cancelled', '<h2>Google Sign-In Cancelled</h2><p>You can close this tab and return to Buddy 2.0.</p>');
+        }
+        if (!env.GOOGLE_CLIENT_SECRET) {
+          return htmlReply('Setup Incomplete', '<h2>Almost Ready</h2><p>Please add GOOGLE_CLIENT_SECRET to Cloudflare Worker Secrets to finish Android Google Sign-In.</p>');
+        }
+        try {
+          const clientId = env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID;
+          const redirectUri = url.origin + '/api/auth/google/callback';
+          const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body:
+              'code=' + encodeURIComponent(code) +
+              '&client_id=' + encodeURIComponent(clientId) +
+              '&client_secret=' + encodeURIComponent(env.GOOGLE_CLIENT_SECRET) +
+              '&redirect_uri=' + encodeURIComponent(redirectUri) +
+              '&grant_type=authorization_code'
+          });
+          const tokenData = await tokenRes.json();
+          if (!tokenRes.ok || !tokenData.access_token) {
+            return htmlReply('Sign-In Error', '<h2>Could Not Verify Google Account</h2><p>Please close this tab and try again.</p>');
+          }
+          const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: { 'Authorization': 'Bearer ' + tokenData.access_token }
+          });
+          const profile = await userInfoRes.json();
+          if (!userInfoRes.ok || !profile.email || profile.email_verified === false) {
+            return htmlReply('Sign-In Error', '<h2>Email Not Verified</h2><p>Please use a verified Google account.</p>');
+          }
+          const authSession = await findOrCreateGoogleSession(env, profile.email, profile.name, 'Android Google Sign-In');
+          const appDeepLink = 'com.buddyai.assistant://auth?token=' + encodeURIComponent(authSession.token);
+          return htmlReply(
+            'Returning to Buddy 2.0',
+            '<h2>Signed In!</h2><p>Returning to Buddy 2.0...</p>' +
+            '<a class="btn" href="' + escapeHtmlBasic(appDeepLink) + '">Open Buddy 2.0</a>' +
+            '<script>window.location.replace(' + JSON.stringify(appDeepLink) + ');</script>'
+          );
+        } catch (ex) {
+          return htmlReply('Sign-In Error', '<h2>Sign-In Error</h2><p>Could not complete Google Sign-In. Please try again.</p>');
+        }
+      }
+
+      if (request.method === 'POST' && path === '/api/auth/google') {
+        const rl = await checkRateLimit(env.DB, 'auth_google_' + clientIp, 15, 5 * 60 * 1000);
+        if (!rl.allowed) {
+          return jsonRes({ error: { message: 'Too many requests. Try again in ' + rl.retryAfter + 's.' } }, 429, headers);
+        }
+        const expectedClientId = env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID;
+        const idToken = String(body.idToken || '').trim();
+        const accessToken = String(body.accessToken || '').trim();
+        let verifiedEmail = '';
+        let verifiedName = '';
+
+        if (idToken) {
+          const infoRes = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken));
+          const info = await infoRes.json();
+          if (!infoRes.ok || info.aud !== expectedClientId || !(info.email_verified === 'true' || info.email_verified === true)) {
+            return jsonRes({ error: { message: 'Invalid Google sign-in token.' } }, 401, headers);
+          }
+          verifiedEmail = info.email || '';
+          verifiedName = info.name || '';
+        } else if (accessToken) {
+          const tRes = await fetch('https://www.googleapis.com/oauth2/v1/tokeninfo?access_token=' + encodeURIComponent(accessToken));
+          const tInfo = await tRes.json();
+          const audMatch = tInfo && (tInfo.issued_to === expectedClientId || tInfo.audience === expectedClientId);
+          if (!tRes.ok || !audMatch) {
+            return jsonRes({ error: { message: 'Invalid Google access token.' } }, 401, headers);
+          }
+          const uRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: { 'Authorization': 'Bearer ' + accessToken }
+          });
+          const profile = await uRes.json();
+          if (!uRes.ok || !profile.email || profile.email_verified === false) {
+            return jsonRes({ error: { message: 'Verified Google email is required.' } }, 401, headers);
+          }
+          verifiedEmail = profile.email || '';
+          verifiedName = profile.name || '';
+        } else {
+          return jsonRes({ error: { message: 'Missing Google sign-in token.' } }, 400, headers);
+        }
+
+        const result = await findOrCreateGoogleSession(env, verifiedEmail, verifiedName, body.deviceLabel || 'Web Google Sign-In');
+        return jsonRes(result, 200, headers);
       }
 
       const auth = await getSessionAuth(request, env.DB);
