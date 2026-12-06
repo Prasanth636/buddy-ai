@@ -1,7 +1,7 @@
 {
-  "versionName": "2.8.0",
-  "versionCode": 20800,
-  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.8.0/Buddy-2.0.apk",
+  "versionName": "2.8.1",
+  "versionCode": 20801,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.8.1/Buddy-2.0.apk",
   "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
   "notes": "Direct phone calling (ACTION_CALL), WhatsApp country-code contact resolution, normal mobile keyboard with native emojis & autocorrect, and new boot intro animation & sound."
 }

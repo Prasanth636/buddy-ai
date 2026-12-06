@@ -529,21 +529,45 @@ class BuddyNativePlugin : Plugin() {
                 }
                 "dial" -> {
                     val rawPhone = call.getString("phone", "")?.trim().orEmpty()
-                    val resolvedPhone = if (rawPhone.isNotEmpty() && rawPhone.any { it.isLetter() }) {
-                        findContactPhone(rawPhone)?.second ?: ""
-                    } else {
-                        rawPhone
+                    if (rawPhone.isNotEmpty() && getPermissionState("call") != PermissionState.GRANTED) {
+                        requestPermissionForAlias("call", call, "onDialCallPermResult")
+                        return
                     }
-                    val uri = if (resolvedPhone.isNotEmpty()) Uri.parse("tel:${Uri.encode(resolvedPhone)}") else Uri.parse("tel:")
-                    val hasCallPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
-                    val intentAction = if (hasCallPerm && resolvedPhone.isNotEmpty()) Intent.ACTION_CALL else Intent.ACTION_DIAL
-                    context.startActivity(Intent(intentAction, uri).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
-                    call.resolve(JSObject().put("ok", true).put("action", action).put("phone", resolvedPhone).put("placedDirectCall", intentAction == Intent.ACTION_CALL))
+                    executeDialOrCall(call, rawPhone)
                 }
                 else -> call.resolve(JSObject().put("ok", false).put("error", "Unsupported device action."))
             }
         } catch (ex: Exception) {
             call.resolve(JSObject().put("ok", false).put("error", ex.message ?: "Device action failed."))
+        }
+    }
+
+    @PermissionCallback
+    private fun onDialCallPermResult(call: PluginCall) {
+        val rawPhone = call.getString("phone", "")?.trim().orEmpty()
+        executeDialOrCall(call, rawPhone)
+    }
+
+    private fun executeDialOrCall(call: PluginCall, rawPhone: String) {
+        try {
+            val resolvedPhone = if (rawPhone.isNotEmpty() && rawPhone.any { it.isLetter() }) {
+                findContactPhone(rawPhone)?.second ?: ""
+            } else {
+                rawPhone
+            }
+            val uri = if (resolvedPhone.isNotEmpty()) Uri.parse("tel:${Uri.encode(resolvedPhone)}") else Uri.parse("tel:")
+            val hasCallPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+            val intentAction = if (hasCallPerm && resolvedPhone.isNotEmpty()) Intent.ACTION_CALL else Intent.ACTION_DIAL
+            context.startActivity(Intent(intentAction, uri).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            call.resolve(
+                JSObject()
+                    .put("ok", true)
+                    .put("action", "dial")
+                    .put("phone", resolvedPhone)
+                    .put("placedDirectCall", intentAction == Intent.ACTION_CALL)
+            )
+        } catch (ex: Exception) {
+            call.resolve(JSObject().put("ok", false).put("error", ex.message ?: "Call failed."))
         }
     }
 
