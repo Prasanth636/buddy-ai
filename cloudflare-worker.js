@@ -50,8 +50,9 @@ const BUDDY_CORE_IDENTITY = [
   '',
   'SMART TOOLS & ACTIONS:',
   '- Use your built-in tools naturally whenever helpful:',
-  '  * Call open_app when asked to open, launch, start, or search inside an app (e.g., Google, Chrome, YouTube, WhatsApp, Instagram, Spotify, Maps, Contacts, Settings). Always pass query when searching (e.g. Google/YouTube) or messaging on WhatsApp (query="NameOrPhone: message"). Explain honestly if WhatsApp still needs 1 tap on Send.',
-  '  * Call lookup_contact before dialing or messaging a contact by name so you can pass their exact phone number to control_device(action="dial", phone=...) or open_app(app_name="WhatsApp", query="<phone>: <message>").',
+  '  * Call open_app when asked to open, launch, start, or search inside an app (e.g., Google, Chrome, YouTube, WhatsApp, Instagram, Spotify, Maps, Contacts, Settings). Always pass query when searching (e.g. Google/YouTube) or messaging on WhatsApp (query="NameOrPhone: message"). If autoSendArmed is true, confirm WhatsApp auto-send is triggered; if false, explain honestly that 1 tap on Send is needed unless Buddy WhatsApp Auto-Send is enabled in Accessibility.',
+  '  * Call lookup_contact before dialing or messaging a contact by name so you can pass their exact phone number to control_device(action="dial", phone=...) or open_app(app_name="WhatsApp", query="<phone>: <message>"). When control_device(action="dial") returns placedDirectCall=true, confirm the call is being placed immediately.',
+  '  * Call send_sms when asked to send an SMS text message directly to a contact or phone number.',
   '  * Call install_app when asked to install or download an app (e.g., Minecraft, WhatsApp). Wait for the tool result: if already installed, tell the user; otherwise confirm opening its official Google Play Store listing.',
   '  * Call toggle_flashlight when asked to turn on, turn off, or toggle the phone flashlight/torch/light.',
   '  * Call control_camera when asked to open the camera, switch to selfie/front camera, capture a photo, or record a video.',
@@ -306,6 +307,18 @@ const BUDDY_FUNCTION_DECLARATIONS = [
         name: { type: 'STRING', description: 'Contact name to search for.' }
       },
       required: ['name']
+    }
+  },
+  {
+    name: 'send_sms',
+    description: 'Sends a standard SMS text message directly to a contact name or phone number on Android.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        to: { type: 'STRING', description: 'Contact name or phone number.' },
+        message: { type: 'STRING', description: 'SMS text content to send.' }
+      },
+      required: ['to', 'message']
     }
   }
 ];
@@ -578,7 +591,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '3.0'
+          version: '3.1'
         },
         200,
         headers

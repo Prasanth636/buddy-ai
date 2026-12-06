@@ -28,6 +28,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.telephony.SmsManager
 import android.util.Base64
 import android.view.KeyEvent
 import androidx.activity.result.ActivityResult
@@ -54,7 +55,8 @@ import java.util.Locale
         Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS]),
         Permission(alias = "camera", strings = [Manifest.permission.CAMERA]),
         Permission(alias = "contacts", strings = [Manifest.permission.READ_CONTACTS]),
-        Permission(alias = "call", strings = [Manifest.permission.CALL_PHONE])
+        Permission(alias = "call", strings = [Manifest.permission.CALL_PHONE]),
+        Permission(alias = "sms", strings = [Manifest.permission.SEND_SMS])
     ]
 )
 class BuddyNativePlugin : Plugin() {
@@ -189,7 +191,11 @@ class BuddyNativePlugin : Plugin() {
                     "https://api.whatsapp.com/send?text=$encoded"
                 }
                 if (launchExternalIntent(waUrl)) {
-                    result.put("opened", true).put("method", "whatsapp_prefill")
+                    val autoArmed = if (callMatch == null && BuddyAccessibilityService.isEnabled(context)) {
+                        BuddyAccessibilityService.armAutoSend(15000L)
+                        true
+                    } else false
+                    result.put("opened", true).put("method", "whatsapp_prefill").put("autoSendArmed", autoArmed)
                     call.resolve(result)
                     return
                 }
@@ -915,6 +921,71 @@ class BuddyNativePlugin : Plugin() {
                 .put("contacts", getPermissionState("contacts") == PermissionState.GRANTED)
                 .put("call", getPermissionState("call") == PermissionState.GRANTED)
         )
+    }
+
+    @PluginMethod
+    fun sendSms(call: PluginCall) {
+        val toRaw = call.getString("to", "")?.trim().orEmpty()
+        val message = call.getString("message", "")?.trim().orEmpty()
+        if (toRaw.isEmpty() || message.isEmpty()) {
+            call.resolve(JSObject().put("sent", false).put("error", "Missing recipient or message."))
+            return
+        }
+        if (getPermissionState("sms") != PermissionState.GRANTED) {
+            requestPermissionForAlias("sms", call, "onSmsPermResult")
+            return
+        }
+        executeSendSms(call, toRaw, message)
+    }
+
+    @PermissionCallback
+    private fun onSmsPermResult(call: PluginCall) {
+        if (getPermissionState("sms") != PermissionState.GRANTED) {
+            call.resolve(JSObject().put("sent", false).put("error", "SMS permission denied."))
+            return
+        }
+        val toRaw = call.getString("to", "")?.trim().orEmpty()
+        val message = call.getString("message", "")?.trim().orEmpty()
+        executeSendSms(call, toRaw, message)
+    }
+
+    private fun executeSendSms(call: PluginCall, toRaw: String, message: String) {
+        try {
+            val resolved = if (toRaw.any { it.isLetter() }) {
+                findContactPhone(toRaw)?.second ?: ""
+            } else {
+                toRaw
+            }
+            if (resolved.isEmpty()) {
+                call.resolve(JSObject().put("sent", false).put("error", "Contact phone number not found."))
+                return
+            }
+            val smsManager = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                context.getSystemService(SmsManager::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                SmsManager.getDefault()
+            }
+            if (message.length > 160) {
+                val parts = smsManager.divideMessage(message)
+                smsManager.sendMultipartTextMessage(resolved, null, parts, null, null)
+            } else {
+                smsManager.sendTextMessage(resolved, null, message, null, null)
+            }
+            call.resolve(JSObject().put("sent", true).put("to", resolved))
+        } catch (ex: Exception) {
+            call.resolve(JSObject().put("sent", false).put("error", ex.message ?: "Failed to send SMS."))
+        }
+    }
+
+    @PluginMethod
+    fun openAccessibilitySettings(call: PluginCall) {
+        try {
+            context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            call.resolve(JSObject().put("opened", true))
+        } catch (_: Exception) {
+            call.resolve(JSObject().put("opened", false))
+        }
     }
 
     @PluginMethod

@@ -1806,8 +1806,8 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
-      const APP_VERSION_NAME = '2.8.1';
-      const APP_VERSION_CODE = 20801;
+      const APP_VERSION_NAME = '2.9.0';
+      const APP_VERSION_CODE = 20900;
       const GOOGLE_CLIENT_ID = '653984783912-1crt7lcot534pr9re0s0cvg2hj5qll3t.apps.googleusercontent.com';
       const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
@@ -3247,7 +3247,7 @@
                 assistantMsg.autoBadges = assistantMsg.autoBadges || [];
                 assistantMsg.autoBadges.push('Opened ' + resolvedName);
               }
-              return { opened: true, method: 'native_app', appName: resolvedName };
+              return { opened: true, method: (res && res.method) || 'native_app', appName: resolvedName, autoSendArmed: Boolean(res && res.autoSendArmed) };
             }
             if (assistantMsg) {
               assistantMsg.actionCards = assistantMsg.actionCards || [];
@@ -3630,6 +3630,18 @@
             }
             const res = await bridge.lookupContact({ name });
             return res || { found: false };
+          }
+          case 'send_sms': {
+            const to = String(args.to || '').trim();
+            const msg = String(args.message || '').trim();
+            if (!to || !msg) return { sent: false, error: 'Missing recipient or message.' };
+            const bridge = getNativeBridge();
+            if (!bridge || typeof bridge.sendSms !== 'function') {
+              return { sent: false, error: 'Direct SMS requires the Buddy 2.0 Android app.' };
+            }
+            const res = await bridge.sendSms({ to, message: msg });
+            if (res && res.sent) assistantMsg.autoBadges.push('SMS Sent');
+            return res || { sent: false };
           }
           default:
             return { error: 'Unknown tool.' };
