@@ -898,7 +898,7 @@ class BuddyNativePlugin : Plugin() {
                     throw Exception("Server returned HTTP ${activeConn.responseCode}.")
                 }
                 val totalBytes = activeConn.contentLengthLong
-                val dlDir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.cacheDir
+                val dlDir = context.cacheDir
                 if (!dlDir.exists()) dlDir.mkdirs()
                 val outFile = File(dlDir, "Buddy-2.0-update.apk")
                 if (outFile.exists()) outFile.delete()
