@@ -1,0 +1,7 @@
+{
+  "versionName": "2.3.0",
+  "versionCode": 20300,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest/download/Buddy-2.0.apk",
+  "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
+  "notes": "In-app auto-updater with 1-tap install, PDF & Office/text document analysis, native mic & ChatGPT-style live voice orb, hardware controls, and 3x faster startup & 60fps streaming."
+}

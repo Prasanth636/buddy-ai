@@ -29,7 +29,11 @@ class MainActivity : BridgeActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
-        bridge?.webView?.settings?.mediaPlaybackRequiresUserGesture = false
+        bridge?.webView?.apply {
+            setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            settings.mediaPlaybackRequiresUserGesture = false
+            settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
+        }
         handleWakeIntent(intent)
     }
 

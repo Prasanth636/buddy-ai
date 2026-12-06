@@ -448,8 +448,10 @@
     .drop-box { padding: 36px 48px; border-radius: var(--radius-lg); border: 2px dashed var(--accent-primary-hover); background: var(--bg-surface); text-align: center; font-size: 1.05rem; font-weight: 600; }
 
     .chat-viewport { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
-    .chat-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-gutter: stable; padding: 22px 16px 26px; }
+    .chat-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; will-change: scroll-position; scrollbar-gutter: stable; padding: 22px 16px 26px; }
     .chat-container { width: 100%; max-width: var(--content-max-width); margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .update-progress-track { width: 100%; height: 6px; border-radius: 999px; background: var(--bg-surface-active); overflow: hidden; }
+    .update-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38BDF8, #818CF8); transition: width 160ms linear; }
 
     .empty-state {
       margin: auto; max-width: 640px; padding: 20px 8px;
@@ -928,7 +930,8 @@
       .app-shell.sidebar-collapsed .sidebar { margin-left: 0; }
       .chat-scroll { padding: 14px 12px 20px; }
       .chat-item-actions, .message-actions { opacity: 1; }
-      .message-row { gap: 8px; }
+      .top-header, .sidebar, .mobile-bottom-nav { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+      .message-row { gap: 8px; contain: layout style; }
       .message-row.user .message-col { max-width: 90%; }
       .avatar { width: 30px; height: 30px; border-radius: 9px; }
       .starter-grid { grid-template-columns: 1fr; }
@@ -1688,10 +1691,14 @@
             </svg>
           </div>
           <h3 style="margin:2px 0 0; font-size:1.26rem;" id="about-app-name" class="brand-metallic">Buddy 2.0</h3>
-          <span class="about-version" id="about-version-tap" title="App version">Version 2.0</span>
+          <span class="about-version" id="about-version-tap" title="App version">Version 2.3.0</span>
           <p class="field-help" style="max-width:340px; font-size:0.84rem; color:var(--text-secondary);">
             Intelligent personal AI companion built for productivity, clarity, and cross-device privacy.
           </p>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:4px;">
+            <button type="button" class="btn btn-secondary" id="check-update-btn" style="min-height:36px; padding:6px 14px; font-size:0.82rem;">Check for Updates</button>
+            <span class="field-help" id="about-update-status" style="font-size:0.76rem;"></span>
+          </div>
         </div>
 
         <div class="about-specs">
@@ -1785,6 +1792,34 @@
   </div>
 
   <!-- =======================================================================
+       IN-APP UPDATE MODAL
+       ======================================================================= -->
+  <div class="modal-backdrop" id="update-modal" role="dialog" aria-modal="true" aria-labelledby="update-modal-title">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="version-tag" id="update-version-badge">New Update</span>
+          <h2 id="update-modal-title">Update Available</h2>
+        </div>
+        <button class="icon-btn" id="update-close-btn" type="button" aria-label="Close update dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="gap: 12px;">
+        <p id="update-notes-text" class="field-help" style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;"></p>
+        <div id="update-progress-wrap" style="display:none; flex-direction:column; gap:6px;">
+          <div class="update-progress-track"><div class="update-progress-fill" id="update-progress-fill"></div></div>
+          <span id="update-progress-label" class="field-help" style="font-size: 0.78rem;">Preparing download…</span>
+        </div>
+      </div>
+      <div class="modal-footer settings-row" style="justify-content: flex-end;">
+        <button class="btn btn-secondary" id="update-later-btn" type="button">Later</button>
+        <button class="btn btn-primary" id="update-now-btn" type="button">Download &amp; Update</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
        EXECUTIVE COMMAND CENTER PALETTE
        ======================================================================= -->
   <div class="modal-backdrop" id="cmd-palette-modal" role="dialog" aria-modal="true" aria-labelledby="cmd-palette-title">
@@ -1815,6 +1850,9 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
+      const APP_VERSION_NAME = '2.3.0';
+      const APP_VERSION_CODE = 20300;
+      const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
       const GLOBAL_KEYS = {
         THEME: 'pai_theme',
@@ -1828,7 +1866,8 @@
         FOCUS_TIMER: 'pai_focus_timer_v1',
         SOUND_MODE: 'pai_sound_mode_v1',
         EXTENDED_INTRO: 'pai_ext_intro_v1',
-        BG_WAKE_ENABLED: 'pai_bg_wake_v1'
+        BG_WAKE_ENABLED: 'pai_bg_wake_v1',
+        DISMISSED_UPDATE_VER: 'pai_dismissed_update_v1'
       };
 
       const APP_REGISTRY = [
@@ -1948,6 +1987,11 @@
         lastMicReleaseAt: 0,
         activeMicConsumer: null,
         dictationBaseText: '',
+        nativeVersionCode: APP_VERSION_CODE,
+        nativeVersionName: APP_VERSION_NAME,
+        pendingUpdateInfo: null,
+        updateDownloading: false,
+        updateChecking: false,
         voiceLiveRms: 0,
         ttsFinishCb: null,
         activeNativeUttId: '',
@@ -2153,6 +2197,8 @@
         ownerBackendUrl: document.getElementById('owner-backend-url'),
         aboutAppName: document.getElementById('about-app-name'),
         aboutVersionTap: document.getElementById('about-version-tap'),
+        checkUpdateBtn: document.getElementById('check-update-btn'),
+        aboutUpdateStatus: document.getElementById('about-update-status'),
 
         pinSetupModal: document.getElementById('pin-setup-modal'),
         closePinSetupBtn: document.getElementById('close-pin-setup-btn'),
@@ -2172,6 +2218,15 @@
         closeConfirmBtn: document.getElementById('close-confirm-btn'),
         confirmCancelBtn: document.getElementById('confirm-cancel-btn'),
         confirmOkBtn: document.getElementById('confirm-ok-btn'),
+        updateModal: document.getElementById('update-modal'),
+        updateCloseBtn: document.getElementById('update-close-btn'),
+        updateVersionBadge: document.getElementById('update-version-badge'),
+        updateNotesText: document.getElementById('update-notes-text'),
+        updateProgressWrap: document.getElementById('update-progress-wrap'),
+        updateProgressFill: document.getElementById('update-progress-fill'),
+        updateProgressLabel: document.getElementById('update-progress-label'),
+        updateLaterBtn: document.getElementById('update-later-btn'),
+        updateNowBtn: document.getElementById('update-now-btn'),
         toastRegion: document.getElementById('toast-region')
       };
 
@@ -2516,19 +2571,19 @@
           if (el.bootProgressFill) el.bootProgressFill.style.width = '100%';
           return;
         }
-        state.bootMinUntil = performance.now() + 2000;
-        if (el.bootProgressFill) el.bootProgressFill.style.width = '28%';
+        state.bootMinUntil = performance.now() + 520;
+        if (el.bootProgressFill) el.bootProgressFill.style.width = '36%';
         setTimeout(() => {
           if (state.bootDismissed) return;
           if (el.bootStatusText) el.bootStatusText.textContent = 'SYNCING MEMORY & WORKSPACE';
-          if (el.bootProgressFill) el.bootProgressFill.style.width = '72%';
-        }, 560);
+          if (el.bootProgressFill) el.bootProgressFill.style.width = '78%';
+        }, 180);
         setTimeout(() => {
           if (state.bootDismissed) return;
           if (el.bootStatusText) el.bootStatusText.textContent = 'SYSTEMS ONLINE';
           if (el.bootProgressFill) el.bootProgressFill.style.width = '100%';
-        }, 1380);
-        setTimeout(() => { hideBootSplash(true); }, 3800);
+        }, 400);
+        setTimeout(() => { hideBootSplash(true); }, 1600);
         const bridge = getNativeBridge();
         if (bridge && state.soundMode === 'buddy' && !state.startupSoundPlayed) {
           state.startupSoundPlayed = true;
@@ -3832,8 +3887,17 @@
       function stripMarkdownForSpeech(md) {
         return String(md || '').replace(/```[\s\S]*?```/g, ' Code snippet omitted. ').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[#>*_~|]/g, ' ').replace(/\s+/g, ' ').trim();
       }
+      function syncSpeakingButtonStates() {
+        document.querySelectorAll('[data-speak-msg-id]').forEach((btn) => {
+          const isSpk = state.speakingMsgId === btn.getAttribute('data-speak-msg-id');
+          const lbl = btn.querySelector('span');
+          if (lbl) lbl.textContent = isSpk ? 'Stop' : 'Speak';
+          btn.classList.toggle('active', isSpk);
+        });
+      }
+
       function toggleSpeakMessage(msgId, text, onFinishCallback) {
-        if (state.speakingMsgId === msgId && !onFinishCallback) { stopSpeaking(); renderMessages(); return; }
+        if (state.speakingMsgId === msgId && !onFinishCallback) { stopSpeaking(); syncSpeakingButtonStates(); return; }
         stopSpeaking();
         const clean = stripMarkdownForSpeech(text);
         if (!clean) { if (onFinishCallback) onFinishCallback(); return; }
@@ -3844,14 +3908,14 @@
           state.speakingMsgId = msgId;
           state.activeNativeUttId = uttId;
           state.ttsFinishCb = onFinishCallback || null;
-          renderMessages();
+          syncSpeakingButtonStates();
           bridge.speakText({ id: uttId, text: clean }).catch(() => {
             if (state.activeNativeUttId === uttId) {
               const cb = state.ttsFinishCb;
               state.speakingMsgId = null;
               state.activeNativeUttId = '';
               state.ttsFinishCb = null;
-              renderMessages();
+              syncSpeakingButtonStates();
               if (cb) cb();
             }
           });
@@ -3868,16 +3932,16 @@
         state.speakingMsgId = msgId;
         utter.onend = () => {
           state.speakingMsgId = null;
-          renderMessages();
+          syncSpeakingButtonStates();
           if (onFinishCallback) onFinishCallback();
         };
         utter.onerror = () => {
           state.speakingMsgId = null;
-          renderMessages();
+          syncSpeakingButtonStates();
           if (onFinishCallback) onFinishCallback();
         };
         window.speechSynthesis.speak(utter);
-        renderMessages();
+        syncSpeakingButtonStates();
       }
 
       /* Hands-Free Continuous Voice Mode (Single-Session Android-Safe Mic Manager) */
@@ -4233,16 +4297,23 @@
         stopSpeaking(); state.isGenerating = true; state.autoScroll = true;
         updateComposerControls(); renderMessages(); scrollToBottom(false);
 
-        const updateLiveDOM = () => {
+        let liveRafId = 0;
+        const flushLiveDOM = () => {
+          liveRafId = 0;
           const bubbleEl = document.getElementById('msg-body-' + assistantMsg.id);
           if (bubbleEl) bubbleEl.innerHTML = renderMarkdown(assistantMsg.content, true) + '<span class="stream-cursor" aria-hidden="true"></span>';
           if (state.autoScroll) scrollToBottom(false);
+        };
+        const updateLiveDOM = () => {
+          if (!liveRafId) liveRafId = requestAnimationFrame(flushLiveDOM);
         };
 
         try {
           if (state.model === 'demo') await streamDemoReply(promptForDemo, assistantMsg, updateLiveDOM);
           else await streamLiveReply(chat, assistantMsg, updateLiveDOM);
+          if (liveRafId) { cancelAnimationFrame(liveRafId); flushLiveDOM(); }
         } catch (err) {
+          if (liveRafId) { cancelAnimationFrame(liveRafId); liveRafId = 0; }
           if (err && err.name === 'AbortError') {
             if (!assistantMsg.content.trim()) assistantMsg.content = '_Stopped._';
           } else {
@@ -4251,6 +4322,7 @@
             assistantMsg.content = (err && err.message) || 'Could not generate a response.';
           }
         } finally {
+          if (liveRafId) { cancelAnimationFrame(liveRafId); liveRafId = 0; }
           state.isGenerating = false; state.abortController = null; state.demoTimer = null;
           assistantMsg.streaming = false; chat.updatedAt = Date.now();
           saveChats(); updateComposerControls(); renderChatsList(); renderMessages();
@@ -4915,7 +4987,9 @@
 
             if (msg.role === 'assistant' && !msg.isError) {
               const speakBtn = document.createElement('button'); speakBtn.type = 'button'; speakBtn.className = 'msg-action-btn';
+              speakBtn.setAttribute('data-speak-msg-id', msg.id);
               const isSpk = state.speakingMsgId === msg.id;
+              if (isSpk) speakBtn.classList.add('active');
               speakBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg><span>' + (isSpk ? 'Stop' : 'Speak') + '</span>';
               speakBtn.addEventListener('click', () => toggleSpeakMessage(msg.id, msg.content));
               actions.appendChild(speakBtn);
@@ -5814,6 +5888,131 @@
       }
       function closeConfirm() { el.confirmModal.classList.remove('open'); state.confirmCallback = null; }
 
+      function compareSemver(a, b) {
+        const pa = String(a || '0').split('.').map(n => parseInt(n, 10) || 0);
+        const pb = String(b || '0').split('.').map(n => parseInt(n, 10) || 0);
+        for (let i = 0; i < 3; i++) {
+          if ((pa[i] || 0) > (pb[i] || 0)) return 1;
+          if ((pa[i] || 0) < (pb[i] || 0)) return -1;
+        }
+        return 0;
+      }
+
+      function openUpdateModal(info) {
+        if (!info || !el.updateModal) return;
+        state.pendingUpdateInfo = info;
+        el.updateVersionBadge.textContent = 'v' + (state.nativeVersionName || APP_VERSION_NAME) + ' -> v' + (info.versionName || '');
+        el.updateNotesText.textContent = info.notes || 'A newer version of Buddy 2.0 with fixes and performance upgrades is ready.';
+        el.updateProgressWrap.style.display = state.updateDownloading ? 'flex' : 'none';
+        if (!state.updateDownloading) {
+          el.updateProgressFill.style.width = '0%';
+          el.updateProgressLabel.textContent = 'Ready to update';
+          el.updateNowBtn.disabled = false;
+          el.updateNowBtn.textContent = getNativeBridge() ? 'Download & Install' : 'Update Now';
+        }
+        el.updateModal.classList.add('open');
+      }
+
+      function closeUpdateModal(rememberDismiss) {
+        if (el.updateModal) el.updateModal.classList.remove('open');
+        if (rememberDismiss && state.pendingUpdateInfo && !state.updateDownloading) {
+          safeWriteStorage(GLOBAL_KEYS.DISMISSED_UPDATE_VER, String(state.pendingUpdateInfo.versionCode || state.pendingUpdateInfo.versionName || ''));
+        }
+      }
+
+      async function checkForAppUpdate(manual) {
+        if (state.updateChecking) return;
+        state.updateChecking = true;
+        if (manual && el.aboutUpdateStatus) el.aboutUpdateStatus.textContent = 'Checking for updates…';
+        try {
+          const bridge = getNativeBridge();
+          if (bridge && typeof bridge.getAppInfo === 'function') {
+            try {
+              const appInfo = await bridge.getAppInfo();
+              if (appInfo && Number(appInfo.versionCode) > 0) state.nativeVersionCode = Number(appInfo.versionCode);
+              if (appInfo && appInfo.versionName) {
+                state.nativeVersionName = String(appInfo.versionName);
+                if (el.aboutVersionTap) el.aboutVersionTap.textContent = 'Version ' + state.nativeVersionName;
+              }
+            } catch (e) {}
+          }
+          const res = await fetch(UPDATE_MANIFEST_URL + '?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('Status ' + res.status);
+          const remote = await res.json();
+          if (!remote || !remote.versionName) throw new Error('Invalid manifest');
+          const remoteCode = Number(remote.versionCode) || 0;
+          const isNewer = bridge
+            ? (remoteCode > (state.nativeVersionCode || APP_VERSION_CODE) || compareSemver(remote.versionName, state.nativeVersionName || APP_VERSION_NAME) > 0)
+            : (compareSemver(remote.versionName, APP_VERSION_NAME) > 0);
+          if (isNewer) {
+            if (el.aboutUpdateStatus) el.aboutUpdateStatus.textContent = 'Update v' + remote.versionName + ' available!';
+            const dismissedKey = safeReadStorage(GLOBAL_KEYS.DISMISSED_UPDATE_VER, '');
+            const thisKey = String(remote.versionCode || remote.versionName);
+            if (manual || dismissedKey !== thisKey) openUpdateModal(remote);
+          } else if (manual) {
+            if (el.aboutUpdateStatus) el.aboutUpdateStatus.textContent = 'You are on the latest version (v' + (state.nativeVersionName || APP_VERSION_NAME) + ').';
+            showToast('Buddy 2.0 is up to date!');
+          }
+        } catch (err) {
+          if (manual) {
+            if (el.aboutUpdateStatus) el.aboutUpdateStatus.textContent = 'Could not check updates right now.';
+            showToast('Unable to check for updates right now.');
+          }
+        } finally {
+          state.updateChecking = false;
+        }
+      }
+
+      async function startAppUpdateInstall() {
+        const info = state.pendingUpdateInfo;
+        if (!info) return;
+        const bridge = getNativeBridge();
+        if (bridge && typeof bridge.downloadAndInstallUpdate === 'function' && info.apkUrl) {
+          state.updateDownloading = true;
+          el.updateProgressWrap.style.display = 'flex';
+          el.updateProgressFill.style.width = '5%';
+          el.updateProgressLabel.textContent = 'Connecting to update server…';
+          el.updateNowBtn.disabled = true;
+          el.updateNowBtn.textContent = 'Downloading…';
+          try {
+            const res = await bridge.downloadAndInstallUpdate({ url: info.apkUrl, versionName: info.versionName || '' });
+            if (res && res.needsInstallPermission) {
+              state.updateDownloading = false;
+              el.updateProgressWrap.style.display = 'none';
+              el.updateNowBtn.disabled = false;
+              el.updateNowBtn.textContent = 'Download & Install';
+              el.updateProgressLabel.textContent = 'Allow "Install unknown apps" permission, then tap Download & Install again.';
+              el.updateProgressWrap.style.display = 'flex';
+              showToast('Enable "Allow from this source", then tap Download & Install');
+              return;
+            }
+            if (res && !res.started) {
+              throw new Error(res.error || 'Could not start update.');
+            }
+          } catch (err) {
+            state.updateDownloading = false;
+            el.updateNowBtn.disabled = false;
+            el.updateNowBtn.textContent = 'Retry Download';
+            el.updateProgressLabel.textContent = (err && err.message) ? err.message : 'Download failed.';
+            if (info.apkUrl) openSafeExternalUrl(info.apkUrl);
+          }
+          return;
+        }
+
+        // Web / PWA refresh
+        try {
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+          }
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map(r => r.update().catch(() => {})));
+          }
+        } catch (e) {}
+        window.location.reload();
+      }
+
       async function handleSecurityPinToggleChange() {
         if (!state.activeUser || state.isGuest) {
           el.securityPinToggle.checked = false;
@@ -6171,6 +6370,12 @@
         el.confirmOkBtn.addEventListener('click', () => { if (typeof state.confirmCallback === 'function') state.confirmCallback(); });
         el.confirmPwInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && typeof state.confirmCallback === 'function') { e.preventDefault(); state.confirmCallback(); } });
 
+        if (el.checkUpdateBtn) el.checkUpdateBtn.addEventListener('click', () => checkForAppUpdate(true));
+        if (el.updateCloseBtn) el.updateCloseBtn.addEventListener('click', () => closeUpdateModal(true));
+        if (el.updateLaterBtn) el.updateLaterBtn.addEventListener('click', () => closeUpdateModal(true));
+        if (el.updateNowBtn) el.updateNowBtn.addEventListener('click', startAppUpdateInstall);
+        if (el.updateModal) el.updateModal.addEventListener('click', (e) => { if (e.target === el.updateModal) closeUpdateModal(true); });
+
         el.installPwaBtn.addEventListener('click', async () => { if (!state.deferredInstallPrompt) return; state.deferredInstallPrompt.prompt(); await state.deferredInstallPrompt.userChoice; state.deferredInstallPrompt = null; el.installPwaBtn.style.display = 'none'; });
 
         el.attachBtn.addEventListener('click', () => el.attachFileInput.click());
@@ -6246,6 +6451,7 @@
             else if (document.getElementById('buddy-doc-preview-modal')) document.getElementById('buddy-doc-preview-modal').remove();
             else if (el.imageLightbox.classList.contains('open')) el.imageLightbox.classList.remove('open');
             else if (el.confirmModal.classList.contains('open')) closeConfirm();
+            else if (el.updateModal && el.updateModal.classList.contains('open')) closeUpdateModal(true);
             else if (el.settingsModal.classList.contains('open')) closeSettings();
             else if (el.modeMenu.classList.contains('open')) closeModeMenu();
             else if (isMobileViewport() && el.appShell.classList.contains('sidebar-open-mobile')) { setMobileSidebarOpen(false); updateMobileBottomNav('chat'); }
@@ -6322,6 +6528,15 @@
 
         if (bridge) {
           if (el.androidNativeActions) el.androidNativeActions.style.display = 'flex';
+          if (typeof bridge.getAppInfo === 'function') {
+            bridge.getAppInfo().then((info) => {
+              if (info && Number(info.versionCode) > 0) state.nativeVersionCode = Number(info.versionCode);
+              if (info && info.versionName) {
+                state.nativeVersionName = String(info.versionName);
+                if (el.aboutVersionTap) el.aboutVersionTap.textContent = 'Version ' + state.nativeVersionName;
+              }
+            }).catch(() => {});
+          }
           if (el.bgAssistantStatus) {
             el.bgAssistantStatus.textContent = 'Runs an Android foreground notification service so "Hey Buddy" works when active, following OS microphone & battery policies.';
           }
@@ -6494,8 +6709,33 @@
             state.speakingMsgId = null;
             state.activeNativeUttId = '';
             state.ttsFinishCb = null;
-            renderMessages();
+            syncSpeakingButtonStates();
             if (cb) cb();
+          }
+        });
+
+        window.addEventListener('buddyUpdateProgress', (ev) => {
+          const detail = (ev && ev.detail) || {};
+          const st = String(detail.status || '');
+          const pct = Number(detail.percent);
+          if (st === 'downloading') {
+            el.updateProgressWrap.style.display = 'flex';
+            if (Number.isFinite(pct) && pct >= 0) {
+              el.updateProgressFill.style.width = Math.max(4, pct) + '%';
+              el.updateProgressLabel.textContent = 'Downloading Buddy 2.0 update… ' + pct + '%';
+            }
+          } else if (st === 'installing') {
+            state.updateDownloading = false;
+            el.updateProgressFill.style.width = '100%';
+            el.updateProgressLabel.textContent = 'Opening Android installer…';
+            el.updateNowBtn.disabled = false;
+            el.updateNowBtn.textContent = 'Install Now';
+          } else if (st === 'error') {
+            state.updateDownloading = false;
+            el.updateNowBtn.disabled = false;
+            el.updateNowBtn.textContent = 'Retry Download';
+            el.updateProgressLabel.textContent = detail.message || 'Could not download update.';
+            showToast(detail.message || 'Update download failed.');
           }
         });
 
@@ -6507,6 +6747,7 @@
             if (document.getElementById('buddy-doc-preview-modal')) { document.getElementById('buddy-doc-preview-modal').remove(); return; }
             if (el.imageLightbox.classList.contains('open')) { el.imageLightbox.classList.remove('open'); return; }
             if (el.confirmModal.classList.contains('open')) { closeConfirm(); return; }
+            if (el.updateModal && el.updateModal.classList.contains('open')) { closeUpdateModal(true); return; }
             if (el.pinSetupModal.classList.contains('open')) { closePinSetup(true); return; }
             if (el.settingsModal.classList.contains('open')) { closeSettings(); return; }
             if (el.modeMenu.classList.contains('open')) { closeModeMenu(); return; }
@@ -6528,6 +6769,7 @@
         initNativeAndroidIntegration();
         setInterval(checkDueReminders, 15000);
         bootstrapSession();
+        setTimeout(() => { checkForAppUpdate(false); }, 1800);
       }
 
       init();
