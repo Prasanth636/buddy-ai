@@ -1,7 +1,7 @@
 {
-  "versionName": "2.3.3",
-  "versionCode": 20303,
-  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.3.3/Buddy-2.0.apk",
+  "versionName": "2.4.0",
+  "versionCode": 20400,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.4.0/Buddy-2.0.apk",
   "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
-  "notes": "Clean Play-Protect-friendly build (removed in-app APK installer permission while keeping the in-app update popup + direct browser download), PDF & document analysis, native mic & live voice orb, hardware controls, and 60fps performance."
+  "notes": "Cleaner mobile UI, working Android notifications & reminder alerts, accurate phone Clock alarms and Google Maps navigation, plus clear 'No updates available' message."
 }

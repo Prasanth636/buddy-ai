@@ -1259,24 +1259,14 @@
         <div id="tasks-list" style="display:flex; flex-direction:column; gap:6px;"></div>
       </div>
 
-      <div class="sidebar-panel" id="panel-memory" aria-label="Persistent memory and notes">
+      <div class="sidebar-panel" id="panel-memory" aria-label="Persistent memory">
         <div class="panel-section-title"><span>Persistent Memory</span></div>
-        <p class="panel-note">Long-term personal context remembered across conversations and devices.</p>
+        <p class="panel-note">Personal context remembered across your chats.</p>
         <div class="quick-add-row">
           <input type="text" id="new-memory-input" class="quick-add-input" placeholder="Add fact to remember..." aria-label="New memory note" />
           <button type="button" id="add-memory-btn" class="btn btn-primary" style="min-height:36px; padding:6px 11px;">Save</button>
         </div>
         <div id="memory-list" style="display:flex; flex-direction:column; gap:6px; margin-top:2px;"></div>
-
-        <div class="panel-section-title" style="margin-top:8px;"><span>Saved Notes</span></div>
-        <div class="quick-add-col">
-          <input type="text" id="new-note-title" class="quick-add-input" placeholder="Note title..." aria-label="New note title" />
-          <div class="quick-add-row" style="padding:0;">
-            <input type="text" id="new-note-content" class="quick-add-input" placeholder="Note details..." aria-label="New note content" />
-            <button type="button" id="add-note-btn" class="btn btn-primary" style="min-height:36px; padding:6px 11px;">Save</button>
-          </div>
-        </div>
-        <div id="notes-list" style="display:flex; flex-direction:column; gap:6px;"></div>
       </div>
 
       <div class="sidebar-footer">
@@ -1322,17 +1312,9 @@
             </button>
             <div class="mode-menu" id="mode-menu" role="listbox" aria-label="Choose assistant mode"></div>
           </div>
-
-          <button type="button" class="focus-timer-pill" id="focus-timer-pill" title="Active Focus Timer — click to cancel" style="display:none;">
-            <span class="focus-dot" aria-hidden="true"></span>
-            <span id="focus-timer-label">25:00</span>
-          </button>
         </div>
 
         <div class="header-right">
-          <button class="icon-btn" id="open-cmd-btn" type="button" aria-label="Command Center" title="Command Center (Ctrl+J)">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
-          </button>
           <button class="icon-btn" id="header-lock-btn" type="button" aria-label="App Lock" title="Lock app with PIN">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           </button>
@@ -1392,8 +1374,7 @@
           <footer class="app-footer">
             <div class="footer-left">
               <span class="version-tag">Buddy 2.0</span>
-              <span>Cloud-synced workspace · Smart actions enabled.</span>
-              <button type="button" class="footer-link" id="footer-about-btn">About Us</button>
+              <span>Cloud-synced personal assistant</span>
             </div>
             <span class="footer-hint">Press Enter to send</span>
           </footer>
@@ -1599,23 +1580,13 @@
         </div>
 
         <div class="settings-group">
-          <span class="settings-group-title">Appearance &amp; Intro</span>
+          <span class="settings-group-title">Appearance</span>
           <div class="settings-row">
             <span class="field-label">Theme</span>
             <div class="segmented">
               <button type="button" class="seg-btn" id="seg-theme-dark">Dark</button>
               <button type="button" class="seg-btn" id="seg-theme-light">Light</button>
             </div>
-          </div>
-          <div class="settings-row">
-            <div style="flex:1; min-width:170px;">
-              <div class="field-label">Extended Startup Animation</div>
-              <p class="field-help">Show the 1.4s Buddy 2.0 core calibration sequence on launch.</p>
-            </div>
-            <label class="switch" aria-label="Extended startup animation">
-              <input type="checkbox" id="ext-intro-toggle" checked />
-              <span class="switch-slider"></span>
-            </label>
           </div>
         </div>
 
@@ -1691,7 +1662,7 @@
             </svg>
           </div>
           <h3 style="margin:2px 0 0; font-size:1.26rem;" id="about-app-name" class="brand-metallic">Buddy 2.0</h3>
-          <span class="about-version" id="about-version-tap" title="App version">Version 2.3.3</span>
+          <span class="about-version" id="about-version-tap" title="App version">Version 2.4.0</span>
           <p class="field-help" style="max-width:340px; font-size:0.84rem; color:var(--text-secondary);">
             Intelligent personal AI companion built for productivity, clarity, and cross-device privacy.
           </p>
@@ -1815,27 +1786,6 @@
     </div>
   </div>
 
-  <!-- =======================================================================
-       EXECUTIVE COMMAND CENTER PALETTE
-       ======================================================================= -->
-  <div class="modal-backdrop" id="cmd-palette-modal" role="dialog" aria-modal="true" aria-labelledby="cmd-palette-title">
-    <div class="modal-card" style="max-width: 500px;">
-      <div class="modal-header">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span class="version-tag">Command</span>
-          <h2 id="cmd-palette-title">Buddy 2.0 Protocols</h2>
-        </div>
-        <button class="icon-btn" id="cmd-close-btn" type="button" aria-label="Close commands">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
-        </button>
-      </div>
-      <div class="modal-body" style="gap:10px;">
-        <input type="search" id="cmd-search-input" class="text-input" placeholder="Search commands, timers, briefings..." autocomplete="off" />
-        <div class="cmd-list" id="cmd-list"></div>
-      </div>
-    </div>
-  </div>
-
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 
   <script>
@@ -1846,8 +1796,8 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
-      const APP_VERSION_NAME = '2.3.3';
-      const APP_VERSION_CODE = 20303;
+      const APP_VERSION_NAME = '2.4.0';
+      const APP_VERSION_CODE = 20400;
       const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
       const GLOBAL_KEYS = {
@@ -1859,9 +1809,7 @@
         LOCKOUT_UNTIL: 'pai_pin_lockout_until',
         FAILED_ATTEMPTS: 'pai_pin_failed_attempts',
         SIDEBAR_COLLAPSED: 'pai_sidebar_collapsed',
-        FOCUS_TIMER: 'pai_focus_timer_v1',
         SOUND_MODE: 'pai_sound_mode_v1',
-        EXTENDED_INTRO: 'pai_ext_intro_v1',
         BG_WAKE_ENABLED: 'pai_bg_wake_v1',
         DISMISSED_UPDATE_VER: 'pai_dismissed_update_v1'
       };
@@ -1918,10 +1866,10 @@
       ];
 
       const STARTER_PROMPTS = [
-        { title: 'Executive Briefing', sub: 'Prioritize open tasks, reminders & today goals', prompt: 'Give me a concise executive briefing based on my open tasks, upcoming reminders, and memories, and suggest my top 3 priorities right now.' },
-        { title: '25m Focus Protocol', sub: 'Start live focus countdown & sprint plan', prompt: 'Create a 25 minute Deep Focus timer reminder and help me break my top task into clear steps.' },
-        { title: 'Draft & Schedule', sub: 'Compose an email & calendar invite', prompt: 'Help me draft a polite, concise follow-up email and prepare a calendar invite for tomorrow.' },
-        { title: 'System & Code Review', sub: 'Architecture, debugging & technical strategy', prompt: 'Act as a senior engineer and help me design, review, or debug my next project.' }
+        { title: 'Analyze a PDF or Doc', sub: 'Summarize files, tables & key takeaways', prompt: 'Explain what kinds of PDFs, Word docs, Excel sheets, and photos I can attach for you to analyze.' },
+        { title: 'Set Phone Alarm', sub: 'Open & set real Android Clock alarms by voice', prompt: 'Set an alarm for 7:00 AM labeled Wake Up' },
+        { title: 'Navigate Somewhere', sub: 'Launch turn-by-turn Google Maps directions', prompt: 'Navigate to the nearest airport' },
+        { title: 'Reminders & Tasks', sub: 'Schedule real alerts & organize your day', prompt: 'Remind me in 15 minutes to drink water and check my open tasks.' }
       ];
 
       /* =======================================================================
@@ -1947,8 +1895,8 @@
         model: 'fast',
         autoSpeak: false,
         soundMode: safeReadStorage(GLOBAL_KEYS.SOUND_MODE, 'buddy'),
-        extendedIntro: safeReadStorage(GLOBAL_KEYS.EXTENDED_INTRO, 'true') !== 'false',
         bgWakeEnabled: safeReadStorage(GLOBAL_KEYS.BG_WAKE_ENABLED, 'false') === 'true',
+        nativeNotifGranted: false,
         startupSoundPlayed: false,
         syncStatus: 'synced',
         syncTimer: null,
@@ -1995,9 +1943,6 @@
         voiceAnalyser: null,
         voiceStream: null,
         voiceRafId: null,
-        focusEndAt: 0,
-        focusLabel: '',
-        focusTicker: null,
         bootDismissed: false,
         bootMinUntil: 0,
         deferredInstallPrompt: null,
@@ -2092,10 +2037,6 @@
         newMemoryInput: document.getElementById('new-memory-input'),
         addMemoryBtn: document.getElementById('add-memory-btn'),
         memoryList: document.getElementById('memory-list'),
-        newNoteTitle: document.getElementById('new-note-title'),
-        newNoteContent: document.getElementById('new-note-content'),
-        addNoteBtn: document.getElementById('add-note-btn'),
-        notesList: document.getElementById('notes-list'),
         themeToggleBtn: document.getElementById('theme-toggle-btn'),
         headerThemeBtn: document.getElementById('header-theme-btn'),
         themeIcon: document.getElementById('theme-icon'),
@@ -2105,13 +2046,6 @@
         headerSettingsBtn: document.getElementById('header-settings-btn'),
         headerNewChatBtn: document.getElementById('header-new-chat-btn'),
         headerLockBtn: document.getElementById('header-lock-btn'),
-        focusTimerPill: document.getElementById('focus-timer-pill'),
-        focusTimerLabel: document.getElementById('focus-timer-label'),
-        openCmdBtn: document.getElementById('open-cmd-btn'),
-        cmdPaletteModal: document.getElementById('cmd-palette-modal'),
-        cmdCloseBtn: document.getElementById('cmd-close-btn'),
-        cmdSearchInput: document.getElementById('cmd-search-input'),
-        cmdList: document.getElementById('cmd-list'),
         modeDropdown: document.getElementById('mode-dropdown'),
         modeTriggerBtn: document.getElementById('mode-trigger-btn'),
         headerStatusDot: document.getElementById('header-status-dot'),
@@ -2128,7 +2062,6 @@
         composerInput: document.getElementById('composer-input'),
         micBtn: document.getElementById('mic-btn'),
         sendStopBtn: document.getElementById('send-stop-btn'),
-        footerAboutBtn: document.getElementById('footer-about-btn'),
 
         settingsModal: document.getElementById('settings-modal'),
         closeSettingsBtn: document.getElementById('close-settings-btn'),
@@ -2175,7 +2108,6 @@
         systemPromptInput: document.getElementById('system-prompt-input'),
         segThemeDark: document.getElementById('seg-theme-dark'),
         segThemeLight: document.getElementById('seg-theme-light'),
-        extIntroToggle: document.getElementById('ext-intro-toggle'),
         soundModeSelect: document.getElementById('sound-mode-select'),
         testSoundBtn: document.getElementById('test-sound-btn'),
         bgWakewordToggle: document.getElementById('bg-wakeword-toggle'),
@@ -2216,6 +2148,7 @@
         confirmOkBtn: document.getElementById('confirm-ok-btn'),
         updateModal: document.getElementById('update-modal'),
         updateCloseBtn: document.getElementById('update-close-btn'),
+        updateModalTitle: document.getElementById('update-modal-title'),
         updateVersionBadge: document.getElementById('update-version-badge'),
         updateNotesText: document.getElementById('update-notes-text'),
         updateLaterBtn: document.getElementById('update-later-btn'),
@@ -2359,7 +2292,7 @@
         const prefs = {
           buddyName: state.buddyName, buddyTone: state.buddyTone,
           systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak,
-          soundMode: state.soundMode, extendedIntro: state.extendedIntro
+          soundMode: state.soundMode
         };
         let payload = {
           chats: buildChatsForStorage(750000), activeChatId: state.activeChatId || '',
@@ -2424,7 +2357,6 @@
         state.model = prefs.model || 'fast';
         state.autoSpeak = Boolean(prefs.autoSpeak);
         if (prefs.soundMode) { state.soundMode = prefs.soundMode; safeWriteStorage(GLOBAL_KEYS.SOUND_MODE, state.soundMode); }
-        if (typeof prefs.extendedIntro === 'boolean') { state.extendedIntro = prefs.extendedIntro; safeWriteStorage(GLOBAL_KEYS.EXTENDED_INTRO, String(state.extendedIntro)); }
         state.activeChatId = (ws && ws.activeChatId) || '';
 
         if (state.chats.length === 0) {
@@ -2450,7 +2382,7 @@
         safeWriteStorage(userKey(id, 'prefs'), JSON.stringify({
           buddyName: state.buddyName, buddyTone: state.buddyTone,
           systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak,
-          soundMode: state.soundMode, extendedIntro: state.extendedIntro
+          soundMode: state.soundMode
         }));
         if (syncTs) safeWriteStorage(userKey(id, 'sync_ts'), String(syncTs));
       }
@@ -2469,7 +2401,6 @@
         state.model = prefs.model || 'fast';
         state.autoSpeak = Boolean(prefs.autoSpeak);
         if (prefs.soundMode) state.soundMode = prefs.soundMode;
-        if (typeof prefs.extendedIntro === 'boolean') state.extendedIntro = prefs.extendedIntro;
         state.activeChatId = safeReadStorage(userKey(userId, 'active_chat'), '');
 
         if (state.chats.length === 0) {
@@ -2514,17 +2445,15 @@
         if (!state.activeUser) return;
         safeWriteStorage(userKey(state.activeUser.id, 'notes'), JSON.stringify(state.notes));
         safeWriteStorage(userKey(state.activeUser.id, 'sync_ts'), String(Date.now()));
-        renderNotes();
         scheduleCloudSync();
       }
       function saveUserPrefs() {
         if (!state.activeUser) return;
         safeWriteStorage(GLOBAL_KEYS.SOUND_MODE, state.soundMode);
-        safeWriteStorage(GLOBAL_KEYS.EXTENDED_INTRO, String(state.extendedIntro));
         safeWriteStorage(userKey(state.activeUser.id, 'prefs'), JSON.stringify({
           buddyName: state.buddyName, buddyTone: state.buddyTone,
           systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak,
-          soundMode: state.soundMode, extendedIntro: state.extendedIntro
+          soundMode: state.soundMode
         }));
         safeWriteStorage(userKey(state.activeUser.id, 'sync_ts'), String(Date.now()));
         scheduleCloudSync();
@@ -2559,7 +2488,7 @@
          ======================================================================= */
       function startBootIntro() {
         const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduceMotion || !state.extendedIntro) {
+        if (reduceMotion) {
           state.bootMinUntil = 0;
           if (el.bootProgressFill) el.bootProgressFill.style.width = '100%';
           return;
@@ -3354,6 +3283,13 @@
         const bridge = getNativeBridge();
         if (!bridge || !rem || !rem.dueAt || rem.dueAt <= Date.now()) return;
         try {
+          if (!state.nativeNotifGranted && typeof bridge.requestNotificationPermission === 'function') {
+            const p = await bridge.requestNotificationPermission();
+            if (p && typeof p.granted === 'boolean') {
+              state.nativeNotifGranted = p.granted;
+              renderTasksAndReminders();
+            }
+          }
           await bridge.scheduleNotification({
             id: String(rem.id),
             title: 'Buddy 2.0 Reminder',
@@ -3367,13 +3303,20 @@
         if (!state.activeUser || state.reminders.length === 0) return;
         const now = Date.now();
         let changed = false;
+        const bridge = getNativeBridge();
         state.reminders.forEach((r) => {
           if (!r.done && !r.triggered && r.dueAt && r.dueAt <= now) {
             r.triggered = true;
             changed = true;
             playSubtleChime();
             showToast('Reminder: ' + r.title);
-            if ('Notification' in window && Notification.permission === 'granted') {
+            if (bridge && typeof bridge.showNotificationNow === 'function') {
+              bridge.showNotificationNow({
+                id: String(r.id),
+                title: 'Buddy 2.0 Reminder',
+                body: String(r.title || 'Scheduled reminder')
+              }).catch(() => {});
+            } else if ('Notification' in window && Notification.permission === 'granted') {
               try { new Notification('Buddy 2.0 Reminder', { body: r.title, icon: 'icon-192.png' }); } catch (e) {}
             }
           }
@@ -3504,10 +3447,7 @@
             state.reminders.unshift(remObj);
             saveReminders();
             syncNativeReminderAlarm(remObj);
-            if (mins > 0 && mins <= 180 && /timer|focus|pomodoro|break|countdown|sprint/i.test(title)) {
-              startFocusTimer(mins, title);
-            }
-            if ('Notification' in window && Notification.permission === 'default') {
+            if (!getNativeBridge() && 'Notification' in window && Notification.permission === 'default') {
               Notification.requestPermission().catch(() => {});
             }
             assistantMsg.autoBadges.push('Reminder Set');
@@ -3584,15 +3524,32 @@
             if (!bridge || typeof bridge.controlDevice !== 'function') {
               return { ok: false, error: 'Device hardware controls require the Buddy 2.0 Android app.' };
             }
+            const parsedHour = Number(args.hour);
+            const parsedMin = Number(args.minute);
             const res = await bridge.controlDevice({
               action,
-              hour: Number(args.hour) || 7,
-              minute: Number(args.minute) || 0,
+              hour: Number.isFinite(parsedHour) ? parsedHour : 7,
+              minute: Number.isFinite(parsedMin) ? parsedMin : 0,
               label: String(args.label || 'Buddy 2.0 Alarm'),
               phone: String(args.phone || '')
             });
-            if (res && res.ok) assistantMsg.autoBadges.push('Device Action');
+            if (res && res.ok) assistantMsg.autoBadges.push(action === 'set_alarm' ? 'Phone Alarm' : 'Device Action');
             return res || { ok: false };
+          }
+          case 'navigate_to': {
+            const dest = String(args.destination || args.place || '').trim();
+            if (!dest) return { ok: false, error: 'Please specify a destination.' };
+            const bridge = getNativeBridge();
+            if (bridge && typeof bridge.navigateToLocation === 'function') {
+              const res = await bridge.navigateToLocation({ destination: dest });
+              if (res && res.ok) assistantMsg.autoBadges.push('Navigation');
+              return res || { ok: false };
+            }
+            const mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(dest);
+            assistantMsg.actionCards.push({ id: uid(), type: 'website', url: mapsUrl, label: 'Navigate to ' + dest });
+            openSafeExternalUrl(mapsUrl);
+            assistantMsg.autoBadges.push('Navigation');
+            return { ok: true, destination: dest, url: mapsUrl };
           }
           default:
             return { error: 'Unknown tool.' };
@@ -3613,30 +3570,82 @@
         return 'Online in **Offline Mode**' + namePart + '! Notice I\'m running locally right now, so web search and smart tools are paused until you switch back to Fast or Smart mode.';
       }
 
-      async function streamDemoReply(promptText, assistantMsg, onChunk) {
-        let fullText = '';
-        const cleaned = String(promptText || '').replace(/^(?:hey\s+buddy[,\s]+|buddy[,\s]+)/i, '').trim();
-        const flashMatch = cleaned.match(/(?:turn\s+(on|off)|switch\s+(on|off)|toggle)\s+(?:the\s+|my\s+)?(?:flash\s*light|torch|light)\b|(?:flash\s*light|torch|light)\s+(on|off)/i);
-        const camMatch = cleaned.match(/\b(?:open|start|launch)\s+(?:the\s+)?(?:(selfie|front)\s+)?camera\b|\b(?:take\s+a\s+photo|capture\s+photo|record\s+a\s+video)\b/i);
-        const volMatch = cleaned.match(/\b(?:volume\s+(up|down|max)|mute\s+(?:phone|audio|volume)|unmute|(?:open|show)\s+(?:wi-?fi|bluetooth|brightness|display|battery|dnd)|(play|pause|next|previous|skip)\s+(?:music|song|track))\b/i);
-        const openMatch = cleaned.match(/^(?:open|launch|start|take\s+me\s+to)\s+(.+)/i);
-        const installMatch = cleaned.match(/^(?:install|download)\s+(.+)/i);
+      function parseAlarmCommand(cleaned) {
+        const relMatch = cleaned.match(/^(?:please\s+)?(?:set|create|add)?\s*(?:an?\s+)?alarm\s+(?:in|after)\s+(\d{1,3})\s*(?:min|mins|minute|minutes|hr|hrs|hour|hours)\b(?:\s+(?:for|called|labeled)\s+(.+))?/i);
+        if (relMatch) {
+          const amount = Math.max(1, Number(relMatch[1]) || 1);
+          const isHours = /\b(?:hr|hrs|hour|hours)\b/i.test(relMatch[0]);
+          const target = new Date(Date.now() + amount * (isHours ? 3600000 : 60000));
+          return {
+            hour: target.getHours(),
+            minute: target.getMinutes(),
+            label: (relMatch[2] || 'Buddy 2.0 Alarm').trim()
+          };
+        }
+        const m = cleaned.match(/^(?:please\s+)?(?:(?:set|create|add|put)\s+(?:an?\s+)?alarm|wake\s+me(?:\s+up)?)\s*(?:for|at|to)?\s*(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?:\s+(?:for|called|labeled)\s+(.+))?/i);
+        if (!m) return null;
+        let hour = parseInt(m[1], 10);
+        const minute = m[2] ? parseInt(m[2], 10) : 0;
+        if (!Number.isFinite(hour) || hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+        const mer = (m[3] || '').replace(/\./g, '').toLowerCase();
+        if (mer === 'pm' && hour < 12) hour += 12;
+        else if (mer === 'am' && hour === 12) hour = 0;
+        const label = (m[4] || 'Buddy 2.0 Alarm').trim();
+        return { hour, minute, label };
+      }
 
+      async function tryDirectDeviceCommand(promptText, assistantMsg) {
+        const cleaned = String(promptText || '').replace(/^(?:hey\s+buddy[,\s]+|buddy[,\s]+)/i, '').trim();
+        if (!cleaned) return null;
+
+        const alarm = parseAlarmCommand(cleaned);
+        if (alarm) {
+          const res = await executeBuddyTool({
+            name: 'control_device',
+            args: { action: 'set_alarm', hour: alarm.hour, minute: alarm.minute, label: alarm.label }
+          }, assistantMsg);
+          const h12 = (alarm.hour % 12) || 12;
+          const ampm = alarm.hour >= 12 ? 'PM' : 'AM';
+          const mm = String(alarm.minute).padStart(2, '0');
+          return res && res.ok
+            ? ('Opening your phone Clock to set the alarm for **' + h12 + ':' + mm + ' ' + ampm + '**' + (alarm.label && alarm.label !== 'Buddy 2.0 Alarm' ? ' (' + alarm.label + ')' : '') + '.')
+            : (res && res.error ? res.error : 'Could not set alarm on this device.');
+        }
+
+        const navMatch = cleaned.match(/^(?:please\s+)?(?:navigate|directions|route|drive|map|how\s+to\s+(?:go|get|reach)|take\s+me)\s+(?:to\s+)?(.+)/i);
+        if (navMatch && navMatch[1]) {
+          const dest = navMatch[1].trim();
+          const matchedApp = APP_REGISTRY.some(a => a.aliases.some(al => al === dest.toLowerCase()));
+          if (!matchedApp) {
+            const res = await executeBuddyTool({ name: 'navigate_to', args: { destination: dest } }, assistantMsg);
+            return res && res.ok
+              ? ('Starting navigation to **' + dest + '** in Google Maps.')
+              : (res && res.error ? res.error : 'Could not open Maps navigation.');
+          }
+        }
+
+        const flashMatch = cleaned.match(/^(?:please\s+)?(?:(?:turn\s+(on|off)|switch\s+(on|off)|toggle)\s+(?:the\s+|my\s+)?(?:flash\s*light|torch|light)\b|(?:flash\s*light|torch|light)\s+(on|off))$/i);
         if (flashMatch) {
           const stateStr = (flashMatch[1] || flashMatch[2] || flashMatch[3] || 'toggle').toLowerCase();
           const res = await executeBuddyTool({ name: 'toggle_flashlight', args: { state: stateStr } }, assistantMsg);
-          fullText = res && res.ok
+          return res && res.ok
             ? ('Done! Flashlight is now **' + res.state.toUpperCase() + '**.')
             : (res && res.error ? res.error : 'Could not toggle flashlight.');
-        } else if (camMatch) {
+        }
+
+        const camMatch = cleaned.match(/^(?:please\s+)?(?:(?:open|start|launch)\s+(?:the\s+)?(?:(selfie|front)\s+)?camera\b|(?:take\s+a\s+photo|capture\s+photo|record\s+a\s+video))$/i);
+        if (camMatch) {
           const qLower = cleaned.toLowerCase();
           const mode = qLower.includes('selfie') || qLower.includes('front') ? 'selfie'
             : (qLower.includes('video') ? 'video' : (qLower.includes('capture') || qLower.includes('take a photo') ? 'capture_chat' : 'open'));
           const res = await executeBuddyTool({ name: 'control_camera', args: { mode } }, assistantMsg);
-          fullText = res && res.ok
+          return res && res.ok
             ? (res.capturedToComposer ? 'Photo captured and attached! Ask me what you want to know about it.' : 'On it! Opening the **camera**.')
             : (res && res.error ? res.error : 'Could not open camera.');
-        } else if (volMatch) {
+        }
+
+        const volMatch = cleaned.match(/^(?:please\s+)?(?:volume\s+(up|down|max)|mute\s+(?:phone|audio|volume)|unmute|(?:open|show)\s+(?:wi-?fi|bluetooth|brightness|display|battery|dnd)|(?:play|pause|next|previous|skip)\s+(?:music|song|track))$/i);
+        if (volMatch) {
           const qLower = cleaned.toLowerCase();
           let action = 'volume_up';
           if (qLower.includes('down')) action = 'volume_down';
@@ -3651,7 +3660,21 @@
           else if (qLower.includes('prev')) action = 'media_prev';
           else if (qLower.includes('play') || qLower.includes('pause')) action = 'media_play_pause';
           const res = await executeBuddyTool({ name: 'control_device', args: { action } }, assistantMsg);
-          fullText = res && res.ok ? 'Done!' : (res && res.error ? res.error : 'Could not run device action.');
+          return res && res.ok ? 'Done!' : (res && res.error ? res.error : 'Could not run device action.');
+        }
+
+        return null;
+      }
+
+      async function streamDemoReply(promptText, assistantMsg, onChunk) {
+        let fullText = '';
+        const cleaned = String(promptText || '').replace(/^(?:hey\s+buddy[,\s]+|buddy[,\s]+)/i, '').trim();
+        const directReply = await tryDirectDeviceCommand(promptText, assistantMsg);
+        const openMatch = cleaned.match(/^(?:open|launch|start)\s+(.+)/i);
+        const installMatch = cleaned.match(/^(?:install|download)\s+(.+)/i);
+
+        if (directReply) {
+          fullText = directReply;
         } else if (openMatch && openMatch[1]) {
           const res = await launchApplication(openMatch[1].trim(), '', assistantMsg);
           if (res && res.opened) {
@@ -3719,11 +3742,6 @@
         if (openTasks.length > 0) parts.push('Open To-Do Tasks:\n- ' + openTasks.map(t => t.text).join('\n- '));
         const activeRem = state.reminders.filter(r => !r.done);
         if (activeRem.length > 0) parts.push('Scheduled Reminders:\n- ' + activeRem.map(r => r.title + ' (Due: ' + formatDueTime(r.dueAt) + ')').join('\n- '));
-        if (state.focusEndAt && state.focusEndAt > Date.now()) {
-          const minsLeft = Math.max(1, Math.ceil((state.focusEndAt - Date.now()) / 60000));
-          parts.push('Active Focus Timer: ' + (state.focusLabel || 'Deep Focus') + ' (' + minsLeft + ' min remaining)');
-        }
-        parts.push('When the user requests an executive briefing or status summary, deliver a sharp, structured executive overview of priorities while staying strictly in the Buddy 2.0 identity.');
         return parts.join('\n\n');
       }
 
@@ -4302,8 +4320,17 @@
         };
 
         try {
-          if (state.model === 'demo') await streamDemoReply(promptForDemo, assistantMsg, updateLiveDOM);
-          else await streamLiveReply(chat, assistantMsg, updateLiveDOM);
+          const prevUser = chat && Array.isArray(chat.messages) ? chat.messages[chat.messages.length - 2] : null;
+          const hasAttached = Boolean(prevUser && Array.isArray(prevUser.files) && prevUser.files.length > 0);
+          const directActionReply = !hasAttached ? await tryDirectDeviceCommand(promptForDemo, assistantMsg) : null;
+          if (directActionReply) {
+            assistantMsg.content = directActionReply;
+            flushLiveDOM();
+          } else if (state.model === 'demo') {
+            await streamDemoReply(promptForDemo, assistantMsg, updateLiveDOM);
+          } else {
+            await streamLiveReply(chat, assistantMsg, updateLiveDOM);
+          }
           if (liveRafId) { cancelAnimationFrame(liveRafId); flushLiveDOM(); }
         } catch (err) {
           if (liveRafId) { cancelAnimationFrame(liveRafId); liveRafId = 0; }
@@ -4347,17 +4374,6 @@
         if (text === '/lock') {
           if (overrideText === undefined) el.composerInput.value = '';
           el.headerLockBtn.click();
-          return;
-        }
-        if (/^\/briefing$/i.test(text)) {
-          if (overrideText === undefined) el.composerInput.value = '';
-          runDailyBriefing();
-          return;
-        }
-        const timerCmd = text.match(/^\/(?:timer|focus)\s+(\d{1,3})(?:m|min|mins)?(?:\s+(.+))?$/i);
-        if (timerCmd) {
-          if (overrideText === undefined) el.composerInput.value = '';
-          startFocusTimer(Number(timerCmd[1]), (timerCmd[2] || '').trim() || 'Deep Focus');
           return;
         }
 
@@ -4414,6 +4430,9 @@
         el.appShell.classList.toggle('sidebar-open-mobile', open);
         el.sidebarBackdrop.classList.toggle('open', open);
         el.sidebarBackdrop.setAttribute('aria-hidden', String(!open));
+        if (isMobileViewport()) {
+          updateMobileBottomNav(open && (state.activeTab === 'tasks' || state.activeTab === 'memory') ? state.activeTab : 'chat');
+        }
       }
 
       function switchSidebarTab(tab) {
@@ -4523,7 +4542,6 @@
         renderChatsList();
         renderTasksAndReminders();
         renderMemories();
-        renderNotes();
         renderMessages();
         updateComposerControls();
         scrollToBottom(false);
@@ -4577,7 +4595,10 @@
         el.tasksCountBadge.textContent = String(totalOpen); el.mobTasksBadge.textContent = String(totalOpen);
         el.mobTasksBadge.classList.toggle('visible', totalOpen > 0);
         if (el.enableNotifBtn) {
-          el.enableNotifBtn.style.display = ('Notification' in window && Notification.permission === 'granted') ? 'none' : 'inline';
+          const granted = getNativeBridge()
+            ? Boolean(state.nativeNotifGranted)
+            : ('Notification' in window && Notification.permission === 'granted');
+          el.enableNotifBtn.style.display = granted ? 'none' : 'inline';
         }
 
         el.remindersList.innerHTML = '';
@@ -4648,36 +4669,6 @@
           del.addEventListener('click', () => { state.memories = state.memories.filter(m => m.id !== mem.id); saveMemories(); });
           acts.append(editBtn, del);
           row.append(body, acts); el.memoryList.appendChild(row);
-        });
-      }
-
-      function renderNotes() {
-        if (!el.notesList) return;
-        el.notesList.innerHTML = '';
-        if (state.notes.length === 0) {
-          el.notesList.innerHTML = '<div class="panel-note">No saved notes yet.</div>';
-          return;
-        }
-        state.notes.forEach((note) => {
-          const row = document.createElement('div'); row.className = 'mini-item';
-          const body = document.createElement('div'); body.className = 'mini-item-body';
-          if (note.title) {
-            const titleEl = document.createElement('span'); titleEl.className = 'mini-item-sub'; titleEl.style.fontWeight = '600';
-            titleEl.textContent = note.title;
-            body.appendChild(titleEl);
-          }
-          const txt = document.createElement('span'); txt.className = 'mini-item-text'; txt.textContent = note.content || '';
-          body.appendChild(txt);
-          const del = document.createElement('button'); del.type = 'button'; del.className = 'icon-btn danger'; del.style.width = '28px'; del.style.height = '28px'; del.setAttribute('aria-label', 'Delete note');
-          del.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>';
-          del.addEventListener('click', () => {
-            openConfirm('Delete Note?', 'Delete "' + (note.title || 'this note') + '"?', () => {
-              closeConfirm();
-              state.notes = state.notes.filter(n => n.id !== note.id);
-              saveNotes();
-            });
-          });
-          row.append(body, del); el.notesList.appendChild(row);
         });
       }
 
@@ -4817,41 +4808,7 @@
             '<div class="ai-orb-wrap"><div class="ai-orb-ring" aria-hidden="true"></div><div class="ai-orb-ring-inner" aria-hidden="true"></div><div class="ai-orb-glow" aria-hidden="true"></div>' +
             '<div class="empty-hero-icon logo-tile" aria-hidden="true">' + buddyLogoSvg(38) + '</div></div>' +
             '<h1>' + escapeHtml(getGreeting()) + ' I\'m <span class="brand-metallic">' + escapeHtml(state.buddyName) + '</span>.</h1>' +
-            '<p>Online, synchronized, and ready whenever you need an executive briefing, a smart action, or a quick answer.</p>';
-
-          const openTasksCount = state.tasks.filter(t => !t.done).length;
-          const activeRemCount = state.reminders.filter(r => !r.done && !r.triggered).length;
-          const memCount = state.memories.length;
-          const syncLabel = state.isGuest ? 'Device Only' : (state.syncStatus === 'offline' ? 'Offline' : 'Cloud Synced');
-          const clockLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-          const hudBar = document.createElement('div'); hudBar.className = 'hud-telemetry-bar';
-          hudBar.innerHTML =
-            '<span class="hud-pill"><span class="hud-pill-dot" aria-hidden="true"></span>' + escapeHtml(syncLabel) + '</span>' +
-            '<button type="button" class="hud-pill" data-hud-nav="tasks">' + openTasksCount + ' Open Task' + (openTasksCount === 1 ? '' : 's') + '</button>' +
-            '<button type="button" class="hud-pill" data-hud-nav="tasks">' + activeRemCount + ' Reminder' + (activeRemCount === 1 ? '' : 's') + '</button>' +
-            '<button type="button" class="hud-pill" data-hud-nav="memory">' + memCount + ' Memor' + (memCount === 1 ? 'y' : 'ies') + '</button>' +
-            '<button type="button" class="hud-pill" data-hud-cmd="1">' + escapeHtml(clockLabel) + ' · Protocols ⌘</button>';
-          hudBar.querySelectorAll('[data-hud-nav]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              const targetTab = btn.getAttribute('data-hud-nav');
-              if (isMobileViewport()) setMobileSidebarOpen(true);
-              else el.appShell.classList.remove('sidebar-collapsed');
-              switchSidebarTab(targetTab);
-            });
-          });
-          const cmdPill = hudBar.querySelector('[data-hud-cmd]');
-          if (cmdPill) cmdPill.addEventListener('click', openCommandPalette);
-          empty.appendChild(hudBar);
-
-          const toneBar = document.createElement('div'); toneBar.className = 'tone-bar';
-          [{ id: 'friendly', label: 'Witty & Friendly' }, { id: 'concise', label: 'Concise' }, { id: 'coder', label: 'Developer' }, { id: 'coach', label: 'Planner' }].forEach((t) => {
-            const chip = document.createElement('button'); chip.type = 'button';
-            chip.className = 'tone-chip' + (state.buddyTone === t.id ? ' active' : ''); chip.textContent = t.label;
-            chip.addEventListener('click', () => { state.buddyTone = t.id; saveUserPrefs(); renderMessages(); showToast('Mode: ' + t.label); });
-            toneBar.appendChild(chip);
-          });
-          empty.appendChild(toneBar);
+            '<p>Ready whenever you need an answer, PDF/document review, reminder, phone alarm, or quick navigation.</p>';
 
           const grid = document.createElement('div'); grid.className = 'starter-grid';
           STARTER_PROMPTS.forEach(sp => {
@@ -5601,223 +5558,6 @@
         el.settingsFooter.style.display = (key === 'profile' || key === 'prefs') ? 'flex' : 'none';
       }
 
-      function formatCountdown(ms) {
-        const totalSec = Math.max(0, Math.ceil(ms / 1000));
-        const h = Math.floor(totalSec / 3600);
-        const m = Math.floor((totalSec % 3600) / 60);
-        const s = totalSec % 60;
-        const mm = String(m).padStart(2, '0');
-        const ss = String(s).padStart(2, '0');
-        return h > 0 ? (h + ':' + mm + ':' + ss) : (mm + ':' + ss);
-      }
-
-      function tickFocusTimer() {
-        if (!state.focusEndAt) {
-          if (el.focusTimerPill) el.focusTimerPill.style.display = 'none';
-          return;
-        }
-        const remMs = state.focusEndAt - Date.now();
-        if (remMs <= 0) {
-          const finishedLabel = state.focusLabel || 'Focus Session';
-          stopFocusTimer(true);
-          playSubtleChime();
-          showToast(finishedLabel + ' complete!');
-          if ('Notification' in window && Notification.permission === 'granted') {
-            try { new Notification('Buddy 2.0 Focus Complete', { body: finishedLabel + ' finished.', icon: 'icon-192.png' }); } catch (e) {}
-          }
-          if ((state.autoSpeak || state.voiceModeActive) && 'speechSynthesis' in window) {
-            try { window.speechSynthesis.speak(new SpeechSynthesisUtterance(finishedLabel + ' complete.')); } catch (e) {}
-          }
-          return;
-        }
-        if (el.focusTimerPill && el.focusTimerLabel) {
-          el.focusTimerPill.style.display = 'inline-flex';
-          el.focusTimerLabel.textContent = formatCountdown(remMs) + (state.focusLabel ? ' · ' + state.focusLabel.slice(0, 14) : '');
-        }
-      }
-
-      function startFocusTimer(minutes, label) {
-        const mins = Math.max(1, Math.min(180, Number(minutes) || 25));
-        state.focusEndAt = Date.now() + mins * 60000;
-        state.focusLabel = String(label || 'Deep Focus').trim().slice(0, 28);
-        safeWriteStorage(GLOBAL_KEYS.FOCUS_TIMER, JSON.stringify({ endAt: state.focusEndAt, label: state.focusLabel }));
-        clearInterval(state.focusTicker);
-        tickFocusTimer();
-        state.focusTicker = setInterval(tickFocusTimer, 1000);
-        if ('Notification' in window && Notification.permission === 'default') {
-          Notification.requestPermission().catch(() => {});
-        }
-        showToast('Started ' + mins + 'm timer: ' + state.focusLabel);
-      }
-
-      function stopFocusTimer(silent) {
-        clearInterval(state.focusTicker);
-        state.focusTicker = null;
-        state.focusEndAt = 0;
-        state.focusLabel = '';
-        safeRemoveStorage(GLOBAL_KEYS.FOCUS_TIMER);
-        if (el.focusTimerPill) el.focusTimerPill.style.display = 'none';
-        if (!silent) showToast('Focus timer stopped.');
-      }
-
-      function restoreFocusTimer() {
-        try {
-          const saved = JSON.parse(safeReadStorage(GLOBAL_KEYS.FOCUS_TIMER, 'null'));
-          if (saved && saved.endAt && saved.endAt > Date.now()) {
-            state.focusEndAt = saved.endAt;
-            state.focusLabel = saved.label || 'Deep Focus';
-            tickFocusTimer();
-            clearInterval(state.focusTicker);
-            state.focusTicker = setInterval(tickFocusTimer, 1000);
-          } else {
-            safeRemoveStorage(GLOBAL_KEYS.FOCUS_TIMER);
-          }
-        } catch (e) {}
-      }
-
-      function runDailyBriefing() {
-        const openCount = state.tasks.filter(t => !t.done).length;
-        const remCount = state.reminders.filter(r => !r.done && !r.triggered).length;
-        createNewChat();
-        sendMessage(
-          'Run my Executive Daily Briefing right now. Summarize my ' + openCount + ' open task(s), ' +
-          remCount + ' upcoming reminder(s), and stored memories, and give me a crisp top-3 action plan.'
-        );
-      }
-
-      function getCommandProtocols() {
-        const cmds = [
-          {
-            title: 'Executive Daily Briefing',
-            desc: 'Analyze open tasks, upcoming reminders, and memories into a priority plan',
-            kbd: 'BRIEFING',
-            run: () => runDailyBriefing()
-          },
-          {
-            title: 'Start 25m Deep Focus Timer',
-            desc: 'Launch live header countdown with chime & alert',
-            kbd: '25 MIN',
-            run: () => startFocusTimer(25, 'Deep Focus')
-          },
-          {
-            title: 'Start 5m Quick Break Timer',
-            desc: 'Short recovery countdown in header HUD',
-            kbd: '5 MIN',
-            run: () => startFocusTimer(5, 'Quick Break')
-          },
-          {
-            title: 'Open Hands-Free Voice Conversation',
-            desc: 'Speak directly with Buddy 2.0 live overlay',
-            kbd: 'VOICE',
-            run: () => openVoiceMode()
-          },
-          {
-            title: 'Toggle Phone Flashlight',
-            desc: 'Turn mobile torch/light on or off',
-            kbd: 'TORCH',
-            run: async () => {
-              const b = getNativeBridge();
-              if (!b || !b.toggleFlashlight) { showToast('Flashlight requires the Android app.'); return; }
-              const r = await b.toggleFlashlight({ state: 'toggle' });
-              if (r && r.ok) showToast('Flashlight ' + String(r.state || '').toUpperCase());
-              else showToast((r && r.error) || 'Flashlight unavailable.');
-            }
-          },
-          {
-            title: 'Open Camera',
-            desc: 'Launch device camera directly',
-            kbd: 'CAMERA',
-            run: async () => {
-              const b = getNativeBridge();
-              if (!b || !b.controlCamera) { showToast('Camera hardware requires the Android app.'); return; }
-              const r = await b.controlCamera({ mode: 'open' });
-              if (!r || !r.ok) showToast((r && r.error) || 'Could not open camera.');
-            }
-          },
-          {
-            title: 'New Conversation',
-            desc: 'Open a fresh Buddy 2.0 command thread',
-            kbd: 'NEW',
-            run: () => { createNewChat(); el.composerInput.focus(); }
-          },
-          {
-            title: state.autoSpeak ? 'Disable Voice Auto-Read' : 'Enable Voice Auto-Read',
-            desc: 'Automatically read new Buddy replies aloud',
-            kbd: 'AUDIO',
-            run: () => { el.autoSpeakBtn.click(); }
-          },
-          {
-            title: 'Switch Theme (' + (state.theme === 'dark' ? 'Light' : 'Dark') + ')',
-            desc: 'Toggle obsidian dark or crisp light theme',
-            kbd: 'THEME',
-            run: () => toggleTheme()
-          },
-          {
-            title: 'Search Chats',
-            desc: 'Jump to conversation search',
-            kbd: 'Ctrl+K',
-            run: () => {
-              if (isMobileViewport()) setMobileSidebarOpen(true); else el.appShell.classList.remove('sidebar-collapsed');
-              switchSidebarTab('chats'); el.searchInput.focus();
-            }
-          },
-          {
-            title: 'Export Workspace Backup',
-            desc: 'Download all chats, tasks, reminders & memories as JSON',
-            kbd: 'BACKUP',
-            run: () => exportAllData()
-          }
-        ];
-        if (state.focusEndAt && state.focusEndAt > Date.now()) {
-          cmds.unshift({
-            title: 'Stop Active Focus Timer',
-            desc: 'Cancel "' + (state.focusLabel || 'Deep Focus') + '" countdown',
-            kbd: 'STOP',
-            run: () => stopFocusTimer(false)
-          });
-        }
-        if (state.activeUser && state.activeUser.pinEnabled) {
-          cmds.push({
-            title: 'Lock Workspace (App Lock PIN)',
-            desc: 'Immediately engage banking-style PIN lock',
-            kbd: 'LOCK',
-            run: () => showAppLockScreen()
-          });
-        }
-        return cmds;
-      }
-
-      function renderCommandList(query) {
-        if (!el.cmdList) return;
-        const q = String(query || '').trim().toLowerCase();
-        const items = getCommandProtocols().filter((c) => !q || c.title.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q));
-        el.cmdList.innerHTML = '';
-        if (items.length === 0) {
-          el.cmdList.innerHTML = '<div class="chat-list-empty">No matching protocols found.</div>';
-          return;
-        }
-        items.forEach((item) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'cmd-item';
-          btn.innerHTML = '<span><span class="cmd-item-title">' + escapeHtml(item.title) + '</span><span class="cmd-item-desc">' + escapeHtml(item.desc) + '</span></span><span class="cmd-kbd">' + escapeHtml(item.kbd) + '</span>';
-          btn.addEventListener('click', () => { closeCommandPalette(); item.run(); });
-          el.cmdList.appendChild(btn);
-        });
-      }
-
-      function openCommandPalette() {
-        if (!el.cmdPaletteModal) return;
-        el.cmdSearchInput.value = '';
-        renderCommandList('');
-        el.cmdPaletteModal.classList.add('open');
-        setTimeout(() => { if (el.cmdSearchInput) el.cmdSearchInput.focus(); }, 40);
-      }
-
-      function closeCommandPalette() {
-        if (el.cmdPaletteModal) el.cmdPaletteModal.classList.remove('open');
-      }
-
       function openSettings(defaultTab) {
         if (!state.activeUser) return;
         state.selectedAvatarColor = state.activeUser.avatarColor || '#0ea5e9';
@@ -5826,7 +5566,6 @@
         el.buddyNameInput.value = state.buddyName;
         el.settingsModelSelect.value = state.model;
         el.systemPromptInput.value = state.systemPrompt;
-        if (el.extIntroToggle) el.extIntroToggle.checked = Boolean(state.extendedIntro);
         if (el.soundModeSelect) el.soundModeSelect.value = state.soundMode || 'buddy';
         if (el.bgWakewordToggle) el.bgWakewordToggle.checked = Boolean(state.bgWakeEnabled);
         el.ownerBackendUrl.value = state.backendUrl;
@@ -5851,7 +5590,6 @@
         state.buddyName = el.buddyNameInput.value.trim() || 'Buddy 2.0';
         state.systemPrompt = el.systemPromptInput.value.trim();
         state.model = el.settingsModelSelect.value;
-        if (el.extIntroToggle) state.extendedIntro = el.extIntroToggle.checked;
         if (el.soundModeSelect) state.soundMode = el.soundModeSelect.value || 'buddy';
 
         if (el.ownerBackendGroup.style.display !== 'none') {
@@ -5891,11 +5629,26 @@
         return 0;
       }
 
-      function openUpdateModal(info) {
-        if (!info || !el.updateModal) return;
+      function openUpdateModal(info, noUpdateMode) {
+        if (!el.updateModal) return;
+        if (noUpdateMode) {
+          state.pendingUpdateInfo = null;
+          const ver = state.nativeVersionName || APP_VERSION_NAME;
+          el.updateVersionBadge.textContent = 'v' + ver;
+          if (el.updateModalTitle) el.updateModalTitle.textContent = 'No Updates Available';
+          el.updateNotesText.textContent = 'No updates available right now. You are already running the latest version of Buddy 2.0 (v' + ver + ').';
+          el.updateLaterBtn.style.display = 'none';
+          el.updateNowBtn.disabled = false;
+          el.updateNowBtn.textContent = 'OK';
+          el.updateModal.classList.add('open');
+          return;
+        }
+        if (!info) return;
         state.pendingUpdateInfo = info;
         el.updateVersionBadge.textContent = 'v' + (state.nativeVersionName || APP_VERSION_NAME) + ' -> v' + (info.versionName || '');
+        if (el.updateModalTitle) el.updateModalTitle.textContent = 'Update Available';
         el.updateNotesText.textContent = info.notes || 'A newer version of Buddy 2.0 with fixes and performance upgrades is ready.';
+        el.updateLaterBtn.style.display = 'inline-flex';
         el.updateNowBtn.disabled = false;
         el.updateNowBtn.textContent = getNativeBridge() ? 'Download Update' : 'Update Now';
         el.updateModal.classList.add('open');
@@ -5937,10 +5690,11 @@
             if (el.aboutUpdateStatus) el.aboutUpdateStatus.textContent = 'Update v' + remote.versionName + ' available!';
             const dismissedKey = safeReadStorage(GLOBAL_KEYS.DISMISSED_UPDATE_VER, '');
             const thisKey = String(remote.versionCode || remote.versionName);
-            if (manual || dismissedKey !== thisKey) openUpdateModal(remote);
+            if (manual || dismissedKey !== thisKey) openUpdateModal(remote, false);
           } else if (manual) {
-            if (el.aboutUpdateStatus) el.aboutUpdateStatus.textContent = 'You are on the latest version (v' + (state.nativeVersionName || APP_VERSION_NAME) + ').';
-            showToast('Buddy 2.0 is up to date!');
+            const cur = state.nativeVersionName || APP_VERSION_NAME;
+            if (el.aboutUpdateStatus) el.aboutUpdateStatus.textContent = 'No updates available (v' + cur + ').';
+            openUpdateModal(null, true);
           }
         } catch (err) {
           if (manual) {
@@ -5954,7 +5708,10 @@
 
       async function startAppUpdateInstall() {
         const info = state.pendingUpdateInfo;
-        if (!info) return;
+        if (!info) {
+          closeUpdateModal(false);
+          return;
+        }
         const bridge = getNativeBridge();
         if (bridge && info.apkUrl) {
           closeUpdateModal(false);
@@ -6094,17 +5851,6 @@
         el.closePinSetupBtn.addEventListener('click', () => closePinSetup(true));
         el.pinSetupModal.addEventListener('click', (e) => { if (e.target === el.pinSetupModal) closePinSetup(true); });
 
-        // Command Center, Focus Timer & Boot Intro Skip
-        el.openCmdBtn.addEventListener('click', openCommandPalette);
-        el.cmdCloseBtn.addEventListener('click', closeCommandPalette);
-        el.cmdPaletteModal.addEventListener('click', (e) => { if (e.target === el.cmdPaletteModal) closeCommandPalette(); });
-        el.cmdSearchInput.addEventListener('input', () => renderCommandList(el.cmdSearchInput.value));
-        el.focusTimerPill.addEventListener('click', () => {
-          openConfirm('Stop Focus Timer?', 'Cancel the active "' + (state.focusLabel || 'Deep Focus') + '" countdown?', () => {
-            closeConfirm();
-            stopFocusTimer(false);
-          });
-        });
         if (el.bootSplash) {
           el.bootSplash.addEventListener('click', () => hideBootSplash(true));
           el.bootSplash.addEventListener('keydown', (e) => {
@@ -6225,6 +5971,7 @@
         document.querySelectorAll('[data-mob-nav]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const target = btn.getAttribute('data-mob-nav');
+            if (target !== 'settings' && el.settingsModal.classList.contains('open')) el.settingsModal.classList.remove('open');
             if (target === 'chat') { setMobileSidebarOpen(false); updateMobileBottomNav('chat'); }
             else if (target === 'tasks' || target === 'memory') { switchSidebarTab(target); setMobileSidebarOpen(true); updateMobileBottomNav(target); }
             else if (target === 'settings') { setMobileSidebarOpen(false); updateMobileBottomNav('settings'); openSettings('profile'); }
@@ -6238,11 +5985,24 @@
 
         el.enableNotifBtn.addEventListener('click', async () => {
           const b = getNativeBridge();
+          if (b && typeof b.requestNotificationPermission === 'function') {
+            try {
+              const res = await b.requestNotificationPermission();
+              state.nativeNotifGranted = Boolean(res && res.granted);
+              renderTasksAndReminders();
+              showToast(state.nativeNotifGranted ? 'Android notifications enabled!' : 'Please allow Notifications in Android app settings');
+              if (state.nativeNotifGranted && typeof b.showNotificationNow === 'function') {
+                b.showNotificationNow({ id: 'buddy_test_alert', title: 'Buddy 2.0 Alerts Active', body: 'Reminders and alerts will notify you on time.' }).catch(() => {});
+              }
+            } catch (e) {}
+            return;
+          }
           if (b && typeof b.requestAssistantPermissions === 'function') {
             try {
               const res = await b.requestAssistantPermissions();
-              showToast(res && res.notifications ? 'Android reminder alerts enabled!' : 'Please allow Notifications in Android settings');
-              if (res && res.notifications) el.enableNotifBtn.style.display = 'none';
+              state.nativeNotifGranted = Boolean(res && res.notifications);
+              renderTasksAndReminders();
+              showToast(state.nativeNotifGranted ? 'Android reminder alerts enabled!' : 'Please allow Notifications in Android settings');
             } catch (e) {}
             return;
           }
@@ -6256,9 +6016,11 @@
           const timeVal = el.newReminderTime.value;
           let dueAt = timeVal ? Date.parse(timeVal) : (Date.now() + 30 * 60000);
           if (!Number.isFinite(dueAt)) dueAt = Date.now() + 30 * 60000;
-          state.reminders.unshift({ id: uid(), title, dueAt, done: false, triggered: false, createdAt: Date.now() });
+          const remObj = { id: uid(), title, dueAt, done: false, triggered: false, createdAt: Date.now() };
+          state.reminders.unshift(remObj);
           el.newReminderInput.value = ''; el.newReminderTime.value = '';
           saveReminders();
+          syncNativeReminderAlarm(remObj);
           showToast('Reminder set for ' + formatDueTime(dueAt));
         };
         el.addReminderBtn.addEventListener('click', addReminderManual);
@@ -6271,17 +6033,6 @@
         const addMemory = () => { const v = el.newMemoryInput.value.trim(); if (!v) return; state.memories.unshift({ id: uid(), text: v.slice(0, 180), createdAt: Date.now() }); el.newMemoryInput.value = ''; saveMemories(); };
         el.addMemoryBtn.addEventListener('click', addMemory);
         el.newMemoryInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addMemory(); } });
-
-        const addNote = () => {
-          const title = el.newNoteTitle.value.trim().slice(0, 90);
-          const content = el.newNoteContent.value.trim().slice(0, 1000);
-          if (!title && !content) return;
-          state.notes.unshift({ id: uid(), title: title || 'Note', content, createdAt: Date.now() });
-          el.newNoteTitle.value = ''; el.newNoteContent.value = '';
-          saveNotes();
-        };
-        if (el.addNoteBtn) el.addNoteBtn.addEventListener('click', addNote);
-        if (el.newNoteContent) el.newNoteContent.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addNote(); } });
 
         if (el.testSoundBtn) {
           el.testSoundBtn.addEventListener('click', () => {
@@ -6306,7 +6057,6 @@
 
         el.openSettingsBtn.addEventListener('click', () => openSettings('prefs'));
         el.headerSettingsBtn.addEventListener('click', () => openSettings('profile'));
-        el.footerAboutBtn.addEventListener('click', () => openSettings('about'));
         el.closeSettingsBtn.addEventListener('click', closeSettings);
         el.cancelSettingsBtn.addEventListener('click', closeSettings);
         el.saveSettingsBtn.addEventListener('click', saveSettings);
@@ -6413,7 +6163,6 @@
           }
           if (e.key === 'Escape') {
             if (el.bootSplash && !el.bootSplash.classList.contains('hidden')) hideBootSplash(true);
-            else if (el.cmdPaletteModal.classList.contains('open')) closeCommandPalette();
             else if (el.voiceOverlay.classList.contains('open')) closeVoiceMode();
             else if (document.getElementById('buddy-doc-preview-modal')) document.getElementById('buddy-doc-preview-modal').remove();
             else if (el.imageLightbox.classList.contains('open')) el.imageLightbox.classList.remove('open');
@@ -6422,11 +6171,6 @@
             else if (el.settingsModal.classList.contains('open')) closeSettings();
             else if (el.modeMenu.classList.contains('open')) closeModeMenu();
             else if (isMobileViewport() && el.appShell.classList.contains('sidebar-open-mobile')) { setMobileSidebarOpen(false); updateMobileBottomNav('chat'); }
-          }
-          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
-            e.preventDefault();
-            if (el.cmdPaletteModal.classList.contains('open')) closeCommandPalette();
-            else openCommandPalette();
           }
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
             e.preventDefault();
@@ -6514,6 +6258,10 @@
               state.bgWakeEnabled = status.running;
               safeWriteStorage(GLOBAL_KEYS.BG_WAKE_ENABLED, String(status.running));
               if (el.bgWakewordToggle) el.bgWakewordToggle.checked = status.running;
+            }
+            if (status && typeof status.notifications === 'boolean') {
+              state.nativeNotifGranted = status.notifications;
+              renderTasksAndReminders();
             }
           } catch (e) {}
         } else {
@@ -6684,7 +6432,6 @@
         if (capApp && typeof capApp.addListener === 'function') {
           capApp.addListener('backButton', ({ canGoBack }) => {
             if (el.bootSplash && !el.bootSplash.classList.contains('hidden')) { hideBootSplash(true); return; }
-            if (el.cmdPaletteModal.classList.contains('open')) { closeCommandPalette(); return; }
             if (el.voiceOverlay.classList.contains('open')) { closeVoiceMode(); return; }
             if (document.getElementById('buddy-doc-preview-modal')) { document.getElementById('buddy-doc-preview-modal').remove(); return; }
             if (el.imageLightbox.classList.contains('open')) { el.imageLightbox.classList.remove('open'); return; }
@@ -6705,7 +6452,6 @@
       function init() {
         applyTheme(state.theme);
         startBootIntro();
-        restoreFocusTimer();
         initPWA();
         bindEvents();
         initNativeAndroidIntegration();

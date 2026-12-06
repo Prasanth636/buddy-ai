@@ -26,40 +26,11 @@ class BuddyReminderReceiver : BroadcastReceiver() {
         val body = intent.getStringExtra(EXTRA_BODY) ?: "Scheduled reminder"
 
         removePersistedReminder(context, remId)
-        ensureReminderChannel(context)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) return
-        }
-
-        val launchIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val tapPending = PendingIntent.getActivity(
-            context,
-            remId.hashCode(),
-            launchIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
-            .setSmallIcon(R.drawable.ic_stat_buddy)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(tapPending)
-            .build()
-
-        NotificationManagerCompat.from(context).notify(remId.hashCode(), notification)
+        showInstantNotification(context, remId, title, body)
     }
 
     companion object {
-        const val CHANNEL_REMINDERS = "buddy_reminders_v1"
+        const val CHANNEL_REMINDERS = "buddy_reminders_v2"
         const val EXTRA_REMINDER_ID = "rem_id"
         const val EXTRA_TITLE = "rem_title"
         const val EXTRA_BODY = "rem_body"
@@ -79,14 +50,50 @@ class BuddyReminderReceiver : BroadcastReceiver() {
 
             val channel = NotificationChannel(
                 CHANNEL_REMINDERS,
-                "Buddy 2.0 Reminders & Timers",
+                "Buddy 2.0 Reminders & Alerts",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Scheduled reminders and focus timer alerts from Buddy 2.0"
+                description = "Scheduled reminders and alerts from Buddy 2.0"
                 setSound(soundUri, attrs)
                 enableVibration(true)
+                enableLights(true)
             }
             mgr.createNotificationChannel(channel)
+        }
+
+        fun showInstantNotification(context: Context, id: String, title: String, body: String): Boolean {
+            ensureReminderChannel(context)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val granted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!granted) return false
+            }
+
+            val launchIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            val tapPending = PendingIntent.getActivity(
+                context,
+                id.hashCode(),
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+                .setSmallIcon(R.drawable.ic_stat_buddy)
+                .setContentTitle(title.ifBlank { "Buddy 2.0 Reminder" })
+                .setContentText(body.ifBlank { "Scheduled reminder" })
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setDefaults(NotificationCompat.DEFAULT_VIBRATE or NotificationCompat.DEFAULT_LIGHTS)
+                .setAutoCancel(true)
+                .setContentIntent(tapPending)
+                .build()
+
+            NotificationManagerCompat.from(context).notify(id.hashCode(), notification)
+            return true
         }
 
         fun scheduleAlarm(context: Context, id: String, title: String, body: String, triggerAtMs: Long, persist: Boolean = true) {

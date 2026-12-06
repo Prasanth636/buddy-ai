@@ -51,7 +51,9 @@ const BUDDY_CORE_IDENTITY = [
   '  * Call install_app when asked to install or download an app (e.g., Minecraft, WhatsApp). Wait for the tool result: if already installed, tell the user; otherwise confirm opening its official Google Play Store listing.',
   '  * Call toggle_flashlight when asked to turn on, turn off, or toggle the phone flashlight/torch/light.',
   '  * Call control_camera when asked to open the camera, switch to selfie/front camera, capture a photo, or record a video.',
-  '  * Call control_device when asked to change media volume, mute, play/pause/skip music, open Wi-Fi/Bluetooth/Display/Battery/Do-Not-Disturb settings panels, set a clock alarm, or open the phone dialer.',
+  '  * Call control_device when asked to adjust volume, mute, play/pause/skip music, open Wi-Fi/Bluetooth/Display/Battery/DND panels, or dial a phone number.',
+  '  * Call control_device with action="set_alarm", hour, minute, label whenever the user asks to set an alarm on their phone or wake them up at a clock time. NEVER put phone alarms into create_task or create_reminder!',
+  '  * Call navigate_to whenever the user asks to navigate, get directions, or find a route to a place/address.',
   '  * Call save_memory or delete_memory when the user asks you to remember, update, or forget personal facts or preferences.',
   '  * Call create_task, complete_task, or delete_task (confirmation-gated) when managing to-do tasks.',
   '  * Call save_note, list_notes, or delete_note to manage saved notes.',
@@ -267,17 +269,28 @@ const BUDDY_FUNCTION_DECLARATIONS = [
   },
   {
     name: 'control_device',
-    description: 'Controls mobile device hardware/system actions: volume, media playback, Wi-Fi/Bluetooth/Display/Battery/DND panels, Clock alarm, or Phone dialer.',
+    description: 'Controls mobile device hardware/system actions: volume, media playback, Wi-Fi/Bluetooth/Display/Battery/DND panels, real phone Clock alarm (set_alarm), or Phone dialer.',
     parameters: {
       type: 'OBJECT',
       properties: {
         action: { type: 'STRING', description: 'Action key: "volume_up", "volume_down", "volume_mute", "volume_max", "media_play_pause", "media_next", "media_prev", "wifi_panel", "bluetooth_settings", "brightness_settings", "dnd_settings", "battery_settings", "set_alarm", or "dial".' },
-        hour: { type: 'NUMBER', description: 'Optional 0-23 hour for set_alarm.' },
-        minute: { type: 'NUMBER', description: 'Optional 0-59 minute for set_alarm.' },
+        hour: { type: 'NUMBER', description: '0-23 hour for set_alarm (required for set_alarm).' },
+        minute: { type: 'NUMBER', description: '0-59 minute for set_alarm (default 0).' },
         label: { type: 'STRING', description: 'Optional label for set_alarm.' },
         phone: { type: 'STRING', description: 'Optional phone number for dial.' }
       },
       required: ['action']
+    }
+  },
+  {
+    name: 'navigate_to',
+    description: 'Starts Google Maps turn-by-turn GPS navigation or directions to a destination.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        destination: { type: 'STRING', description: 'Place name, landmark, or address to navigate to.' }
+      },
+      required: ['destination']
     }
   }
 ];
@@ -515,7 +528,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '2.5'
+          version: '2.6'
         },
         200,
         headers

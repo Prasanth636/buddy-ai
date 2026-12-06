@@ -401,8 +401,14 @@ class BuddyNativePlugin : Plugin() {
                         putExtra(AlarmClock.EXTRA_SKIP_UI, false)
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
-                    context.startActivity(alarmIntent)
-                    call.resolve(JSObject().put("ok", true).put("action", action))
+                    try {
+                        context.startActivity(alarmIntent)
+                        call.resolve(JSObject().put("ok", true).put("action", action))
+                    } catch (_: Exception) {
+                        val showAlarms = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                        context.startActivity(showAlarms)
+                        call.resolve(JSObject().put("ok", true).put("action", action).put("fallback", true))
+                    }
                 }
                 "dial" -> {
                     val phone = call.getString("phone", "")?.trim().orEmpty()
@@ -715,6 +721,73 @@ class BuddyNativePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun showNotificationNow(call: PluginCall) {
+        val id = call.getString("id", "notif_${System.currentTimeMillis()}") ?: "notif"
+        val title = call.getString("title", "Buddy 2.0 Reminder") ?: "Buddy 2.0 Reminder"
+        val body = call.getString("body", "Scheduled reminder") ?: "Scheduled reminder"
+        val shown = BuddyReminderReceiver.showInstantNotification(context, id, title, body)
+        call.resolve(JSObject().put("shown", shown))
+    }
+
+    @PluginMethod
+    fun requestNotificationPermission(call: PluginCall) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            getPermissionState("notifications") != PermissionState.GRANTED
+        ) {
+            requestPermissionForAlias("notifications", call, "onNotificationPermResult")
+            return
+        }
+        val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else true
+        call.resolve(JSObject().put("granted", granted))
+    }
+
+    @PermissionCallback
+    private fun onNotificationPermResult(call: PluginCall) {
+        val granted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else true
+        call.resolve(JSObject().put("granted", granted))
+    }
+
+    @PluginMethod
+    fun navigateToLocation(call: PluginCall) {
+        val dest = call.getString("destination", "")?.trim().orEmpty()
+        if (dest.isEmpty()) {
+            call.resolve(JSObject().put("ok", false).put("error", "Missing destination."))
+            return
+        }
+        val encoded = Uri.encode(dest)
+        val navIntent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$encoded")).apply {
+            setPackage("com.google.android.apps.maps")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (tryStartActivity(navIntent)) {
+            call.resolve(JSObject().put("ok", true).put("destination", dest).put("method", "google_maps_nav"))
+            return
+        }
+        val geoIntent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=$encoded")).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (tryStartActivity(geoIntent)) {
+            call.resolve(JSObject().put("ok", true).put("destination", dest).put("method", "geo_maps"))
+            return
+        }
+        val webOk = launchExternalIntent("https://www.google.com/maps/dir/?api=1&destination=$encoded")
+        call.resolve(JSObject().put("ok", webOk).put("destination", dest).put("method", "web_maps"))
+    }
+
+    private fun tryStartActivity(intent: Intent): Boolean {
+        return try {
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    @PluginMethod
     fun startBackgroundAssistant(call: PluginCall) {
         val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (!hasMic) {
@@ -825,12 +898,12 @@ class BuddyNativePlugin : Plugin() {
             val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pInfo.longVersionCode else @Suppress("DEPRECATION") pInfo.versionCode.toLong()
             call.resolve(
                 JSObject()
-                    .put("versionName", pInfo.versionName ?: "2.3.3")
+                    .put("versionName", pInfo.versionName ?: "2.4.0")
                     .put("versionCode", code)
                     .put("packageName", context.packageName)
             )
         } catch (ex: Exception) {
-            call.resolve(JSObject().put("versionName", "2.3.3").put("versionCode", 20303))
+            call.resolve(JSObject().put("versionName", "2.4.0").put("versionCode", 20400))
         }
     }
 
