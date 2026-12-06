@@ -1,7 +1,7 @@
 {
-  "versionName": "2.6.0",
-  "versionCode": 20600,
-  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.6.0/Buddy-2.0.apk",
+  "versionName": "2.7.0",
+  "versionCode": 20700,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.7.0/Buddy-2.0.apk",
   "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
-  "notes": "Upgraded Google & YouTube search, WhatsApp message pre-fill, Contacts, exact reminder notifications, and Hey Buddy background wake."
+  "notes": "Upgraded Buddy 2.0 co-pilot personality, Contacts lookup for WhatsApp & calls, auto-saving phone alarms, direct APK DownloadManager, and emoji keyboard support."
 }

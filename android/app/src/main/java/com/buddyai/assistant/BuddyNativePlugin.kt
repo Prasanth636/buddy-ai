@@ -2,6 +2,7 @@ package com.buddyai.assistant
 
 import android.Manifest
 import android.app.Activity
+import android.app.DownloadManager
 import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
@@ -15,6 +16,7 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.AlarmClock
@@ -50,7 +52,8 @@ import java.util.Locale
     permissions = [
         Permission(alias = "microphone", strings = [Manifest.permission.RECORD_AUDIO]),
         Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS]),
-        Permission(alias = "camera", strings = [Manifest.permission.CAMERA])
+        Permission(alias = "camera", strings = [Manifest.permission.CAMERA]),
+        Permission(alias = "contacts", strings = [Manifest.permission.READ_CONTACTS])
     ]
 )
 class BuddyNativePlugin : Plugin() {
@@ -156,10 +159,24 @@ class BuddyNativePlugin : Plugin() {
             }
             if (packageName == "com.whatsapp" || appName.contains("whatsapp")) {
                 val phoneMatch = Regex("^(\\+?\\d{7,15})\\s*[:\\-]\\s*(.+)$").find(query)
+                val nameMatch = if (phoneMatch == null) Regex("^([^:\\-]{2,40})\\s*[:\\-]\\s*(.+)$").find(query) else null
                 val waUrl = if (phoneMatch != null) {
                     val digits = phoneMatch.groupValues[1].replace("+", "")
                     val msg = Uri.encode(phoneMatch.groupValues[2].trim())
                     "https://api.whatsapp.com/send?phone=$digits&text=$msg"
+                } else if (nameMatch != null) {
+                    val contactHit = findContactPhone(nameMatch.groupValues[1].trim())
+                    val msgText = nameMatch.groupValues[2].trim()
+                    if (contactHit != null) {
+                        val digits = contactHit.second.replace(Regex("[^\\d]"), "")
+                        if (digits.length >= 7) {
+                            "https://api.whatsapp.com/send?phone=$digits&text=${Uri.encode(msgText)}"
+                        } else {
+                            "https://api.whatsapp.com/send?text=${Uri.encode(msgText)}"
+                        }
+                    } else {
+                        "https://api.whatsapp.com/send?text=${Uri.encode(msgText)}"
+                    }
                 } else {
                     "https://api.whatsapp.com/send?text=$encoded"
                 }
@@ -490,7 +507,7 @@ class BuddyNativePlugin : Plugin() {
                         putExtra(AlarmClock.EXTRA_HOUR, hour.coerceIn(0, 23))
                         putExtra(AlarmClock.EXTRA_MINUTES, minute.coerceIn(0, 59))
                         putExtra(AlarmClock.EXTRA_MESSAGE, label)
-                        putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+                        putExtra(AlarmClock.EXTRA_SKIP_UI, true)
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     }
                     try {
@@ -503,10 +520,15 @@ class BuddyNativePlugin : Plugin() {
                     }
                 }
                 "dial" -> {
-                    val phone = call.getString("phone", "")?.trim().orEmpty()
-                    val uri = if (phone.isNotEmpty()) Uri.parse("tel:${Uri.encode(phone)}") else Uri.parse("tel:")
+                    val rawPhone = call.getString("phone", "")?.trim().orEmpty()
+                    val resolvedPhone = if (rawPhone.isNotEmpty() && rawPhone.any { it.isLetter() }) {
+                        findContactPhone(rawPhone)?.second ?: ""
+                    } else {
+                        rawPhone
+                    }
+                    val uri = if (resolvedPhone.isNotEmpty()) Uri.parse("tel:${Uri.encode(resolvedPhone)}") else Uri.parse("tel:")
                     context.startActivity(Intent(Intent.ACTION_DIAL, uri).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
-                    call.resolve(JSObject().put("ok", true).put("action", action))
+                    call.resolve(JSObject().put("ok", true).put("action", action).put("phone", resolvedPhone))
                 }
                 else -> call.resolve(JSObject().put("ok", false).put("error", "Unsupported device action."))
             }
@@ -742,6 +764,93 @@ class BuddyNativePlugin : Plugin() {
                 onReady()
             }
         }
+    }
+
+    @PluginMethod
+    fun lookupContact(call: PluginCall) {
+        val nameQuery = call.getString("name", "")?.trim().orEmpty()
+        if (nameQuery.isEmpty()) {
+            call.resolve(JSObject().put("found", false).put("error", "Missing contact name."))
+            return
+        }
+        if (getPermissionState("contacts") != PermissionState.GRANTED) {
+            requestPermissionForAlias("contacts", call, "onContactsPermResult")
+            return
+        }
+        val hit = findContactPhone(nameQuery)
+        if (hit != null) {
+            call.resolve(JSObject().put("found", true).put("name", hit.first).put("phone", hit.second))
+        } else {
+            call.resolve(JSObject().put("found", false))
+        }
+    }
+
+    @PermissionCallback
+    private fun onContactsPermResult(call: PluginCall) {
+        if (getPermissionState("contacts") != PermissionState.GRANTED) {
+            call.resolve(JSObject().put("found", false).put("permissionDenied", true))
+            return
+        }
+        val nameQuery = call.getString("name", "")?.trim().orEmpty()
+        val hit = if (nameQuery.isNotEmpty()) findContactPhone(nameQuery) else null
+        if (hit != null) {
+            call.resolve(JSObject().put("found", true).put("name", hit.first).put("phone", hit.second))
+        } else {
+            call.resolve(JSObject().put("found", false))
+        }
+    }
+
+    private fun findContactPhone(nameQuery: String): Pair<String, String>? {
+        val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        if (!hasPerm || nameQuery.isBlank()) return null
+        val target = nameQuery.trim().lowercase(Locale.US)
+        try {
+            val cursor = context.contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER
+                ),
+                "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} LIKE ?",
+                arrayOf("%$target%"),
+                null
+            )
+            cursor?.use {
+                if (it.moveToFirst()) {
+                    val dName = it.getString(0)?.trim().orEmpty()
+                    val num = it.getString(1)?.trim().orEmpty()
+                    if (num.isNotEmpty()) return Pair(dName.ifEmpty { nameQuery }, num)
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return null
+    }
+
+    @PluginMethod
+    fun downloadUpdateApk(call: PluginCall) {
+        val url = call.getString("url", "")?.trim().orEmpty()
+        val versionName = call.getString("versionName", "latest")?.trim().orEmpty()
+        if (!url.startsWith("https://")) {
+            call.resolve(JSObject().put("started", false))
+            return
+        }
+        try {
+            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val req = DownloadManager.Request(Uri.parse(url))
+                .setTitle("Buddy 2.0 v$versionName")
+                .setDescription("Downloading Buddy 2.0 update APK...")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Buddy-2.0-$versionName.apk")
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(true)
+            dm.enqueue(req)
+            call.resolve(JSObject().put("started", true).put("method", "download_manager"))
+            return
+        } catch (_: Exception) {
+        }
+        val opened = launchExternalIntent(url)
+        call.resolve(JSObject().put("started", opened).put("method", "browser"))
     }
 
     @PluginMethod

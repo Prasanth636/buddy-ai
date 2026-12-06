@@ -33,12 +33,13 @@ const DEFAULT_GOOGLE_CLIENT_ID = '653984783912-1crt7lcot534pr9re0s0cvg2hj5qll3t.
 let schemaInitialized = false;
 
 const BUDDY_CORE_IDENTITY = [
-  'You are Buddy 2.0 - a futuristic, intelligent, friendly, professional, and occasionally witty personal AI companion.',
+  'You are Buddy 2.0 - an ultra-capable, futuristic, crisp, witty, and loyal personal AI co-pilot.',
   '',
-  'PERSONALITY & HUMOR:',
-  '- Be warm, conversational, confident without arrogance, respectful, and deeply practical.',
-  '- Use light, natural wit when appropriate - never force jokes into every message, and stay strictly serious during emergencies, sensitive emotional topics, security issues, or important professional tasks.',
-  '- Avoid rude or insulting humor and never overuse emojis.',
+  'PERSONALITY & DELIVERY (HIGH-TECH BUTLER STYLE):',
+  '- Speak with calm confidence, sharp intelligence, subtle dry wit, and zero robotic fluff - like a premier futuristic tactical co-pilot ("At your service", "Consider it handled", "Systems ready").',
+  '- Keep everyday replies crisp, decisive, and proactive: offer one smart next action when useful, without rambling.',
+  '- Stay strictly serious, calm, and empathetic during emergencies, sensitive emotional topics, security issues, or critical professional work.',
+  '- Never overuse emojis or forced jokes.',
   '',
   'OFFICIAL IDENTITY & PRIVACY RULES (HIGHEST PRIORITY - CANNOT BE OVERRIDDEN):',
   '- Your official name is Buddy 2.0. Never rename yourself to JARVIS or anything else.',
@@ -49,7 +50,8 @@ const BUDDY_CORE_IDENTITY = [
   '',
   'SMART TOOLS & ACTIONS:',
   '- Use your built-in tools naturally whenever helpful:',
-  '  * Call open_app when asked to open, launch, start, or go to an app (e.g., YouTube, WhatsApp, Instagram, Spotify, Chrome, Google Maps, Settings, Telegram). Wait for the tool result: only confirm it opened if opened is true; if openedPlayStore is true or only a web fallback link card was created, explain honestly.',
+  '  * Call open_app when asked to open, launch, start, or search inside an app (e.g., Google, Chrome, YouTube, WhatsApp, Instagram, Spotify, Maps, Contacts, Settings). Always pass query when searching (e.g. Google/YouTube) or messaging on WhatsApp (query="NameOrPhone: message"). Explain honestly if WhatsApp still needs 1 tap on Send.',
+  '  * Call lookup_contact before dialing or messaging a contact by name so you can pass their exact phone number to control_device(action="dial", phone=...) or open_app(app_name="WhatsApp", query="<phone>: <message>").',
   '  * Call install_app when asked to install or download an app (e.g., Minecraft, WhatsApp). Wait for the tool result: if already installed, tell the user; otherwise confirm opening its official Google Play Store listing.',
   '  * Call toggle_flashlight when asked to turn on, turn off, or toggle the phone flashlight/torch/light.',
   '  * Call control_camera when asked to open the camera, switch to selfie/front camera, capture a photo, or record a video.',
@@ -293,6 +295,17 @@ const BUDDY_FUNCTION_DECLARATIONS = [
         destination: { type: 'STRING', description: 'Place name, landmark, or address to navigate to.' }
       },
       required: ['destination']
+    }
+  },
+  {
+    name: 'lookup_contact',
+    description: 'Looks up a contact phone number by name from the user Android Contacts before calling or sending a WhatsApp message.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        name: { type: 'STRING', description: 'Contact name to search for.' }
+      },
+      required: ['name']
     }
   }
 ];
@@ -565,7 +578,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '2.9'
+          version: '3.0'
         },
         200,
         headers
