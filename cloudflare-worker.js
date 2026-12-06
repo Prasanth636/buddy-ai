@@ -4,9 +4,8 @@
  */
 
 const ALLOWED_ORIGINS = [
-  'https://vorqen-buddy.pages.dev',
-  'https://buddy-ai.pages.dev',
   'https://prasanth636.github.io',
+  'https://vorqen-buddy.pages.dev',
   'https://localhost',
   'http://localhost',
   'https://127.0.0.1',
