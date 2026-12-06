@@ -1,0 +1,20 @@
+{
+  "name": "buddy-2-assistant",
+  "version": "2.2.0",
+  "description": "Buddy 2.0 — Intelligent personal AI assistant for Web, PWA, and Android",
+  "private": true,
+  "scripts": {
+    "prepare:www": "node scripts/prepare-www.mjs",
+    "cap:sync": "npm run prepare:www && npx cap sync android",
+    "android:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug",
+    "android:aab": "npm run cap:sync && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0"
+  }
+}

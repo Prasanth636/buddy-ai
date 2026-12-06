@@ -1,0 +1,16 @@
+{
+  "appId": "com.buddyai.assistant",
+  "appName": "Buddy 2.0",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "backgroundColor": "#08090B",
+  "android": {
+    "backgroundColor": "#08090B",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

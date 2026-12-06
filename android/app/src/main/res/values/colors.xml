@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="buddy_bg">#08090B</color>
+    <color name="buddy_surface">#111318</color>
+    <color name="buddy_cyan">#38BDF8</color>
+</resources>

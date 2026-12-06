@@ -934,6 +934,13 @@
       .pad-key { width: 68px; height: 68px; }
       .toast-region { top: auto; bottom: calc(var(--mobile-nav-height) + 74px + env(safe-area-inset-bottom)); left: 16px; right: 16px; align-items: center; }
       .toast { max-width: 100%; text-align: center; border-radius: var(--radius-full); padding: 9px 18px; }
+      .message-actions { gap: 2px; }
+      .msg-action-btn { padding: 5px 8px; font-size: 0.74rem; min-height: 32px; }
+      .voice-controls { flex-wrap: wrap; justify-content: center; }
+      .voice-orb-stage { width: 146px; height: 146px; }
+      .voice-orb-inner { width: 100px; height: 100px; }
+      .hud-telemetry-bar { gap: 5px; }
+      .hud-pill { font-size: 0.71rem; padding: 4px 9px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1229,13 +1236,24 @@
         <div id="tasks-list" style="display:flex; flex-direction:column; gap:6px;"></div>
       </div>
 
-      <div class="sidebar-panel" id="panel-memory" aria-label="Persistent memory">
+      <div class="sidebar-panel" id="panel-memory" aria-label="Persistent memory and notes">
+        <div class="panel-section-title"><span>Persistent Memory</span></div>
         <p class="panel-note">Long-term personal context remembered across conversations and devices.</p>
         <div class="quick-add-row">
           <input type="text" id="new-memory-input" class="quick-add-input" placeholder="Add fact to remember..." aria-label="New memory note" />
           <button type="button" id="add-memory-btn" class="btn btn-primary" style="min-height:36px; padding:6px 11px;">Save</button>
         </div>
         <div id="memory-list" style="display:flex; flex-direction:column; gap:6px; margin-top:2px;"></div>
+
+        <div class="panel-section-title" style="margin-top:8px;"><span>Saved Notes</span></div>
+        <div class="quick-add-col">
+          <input type="text" id="new-note-title" class="quick-add-input" placeholder="Note title..." aria-label="New note title" />
+          <div class="quick-add-row" style="padding:0;">
+            <input type="text" id="new-note-content" class="quick-add-input" placeholder="Note details..." aria-label="New note content" />
+            <button type="button" id="add-note-btn" class="btn btn-primary" style="min-height:36px; padding:6px 11px;">Save</button>
+          </div>
+        </div>
+        <div id="notes-list" style="display:flex; flex-direction:column; gap:6px;"></div>
       </div>
 
       <div class="sidebar-footer">
@@ -1558,13 +1576,56 @@
         </div>
 
         <div class="settings-group">
-          <span class="settings-group-title">Appearance</span>
+          <span class="settings-group-title">Appearance &amp; Intro</span>
           <div class="settings-row">
             <span class="field-label">Theme</span>
             <div class="segmented">
               <button type="button" class="seg-btn" id="seg-theme-dark">Dark</button>
               <button type="button" class="seg-btn" id="seg-theme-light">Light</button>
             </div>
+          </div>
+          <div class="settings-row">
+            <div style="flex:1; min-width:170px;">
+              <div class="field-label">Extended Startup Animation</div>
+              <p class="field-help">Show the 1.4s Buddy 2.0 core calibration sequence on launch.</p>
+            </div>
+            <label class="switch" aria-label="Extended startup animation">
+              <input type="checkbox" id="ext-intro-toggle" checked />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <span class="settings-group-title">Sounds &amp; Alerts</span>
+          <div class="settings-row">
+            <label class="field-label" for="sound-mode-select">Notification &amp; Startup Sound</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select id="sound-mode-select" class="text-input" style="width:auto; min-height:34px; padding:4px 10px;">
+                <option value="buddy">Buddy 2.0 Chime</option>
+                <option value="system">System Default</option>
+                <option value="muted">Muted</option>
+              </select>
+              <button type="button" class="btn btn-secondary" id="test-sound-btn" style="min-height:34px; padding:4px 10px; font-size:0.78rem;">Test</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-group" id="android-assistant-group">
+          <span class="settings-group-title">Wake Word &amp; Background Assistant</span>
+          <div class="settings-row">
+            <div style="flex:1; min-width:190px;">
+              <div class="field-label">"Hey Buddy" Background Listener</div>
+              <p class="field-help" id="bg-assistant-status">Requires the Android app with foreground microphone notification. Stops automatically if disabled.</p>
+            </div>
+            <label class="switch" aria-label="Enable Hey Buddy background listener">
+              <input type="checkbox" id="bg-wakeword-toggle" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="settings-row" id="android-native-actions" style="display:none;">
+            <button type="button" class="btn btn-secondary" id="android-mic-perm-btn" style="min-height:34px; padding:5px 10px; font-size:0.78rem;">Mic &amp; Alert Permissions</button>
+            <button type="button" class="btn btn-secondary" id="android-battery-btn" style="min-height:34px; padding:5px 10px; font-size:0.78rem;">Battery Settings</button>
           </div>
         </div>
 
@@ -1744,8 +1805,48 @@
         LOCKOUT_UNTIL: 'pai_pin_lockout_until',
         FAILED_ATTEMPTS: 'pai_pin_failed_attempts',
         SIDEBAR_COLLAPSED: 'pai_sidebar_collapsed',
-        FOCUS_TIMER: 'pai_focus_timer_v1'
+        FOCUS_TIMER: 'pai_focus_timer_v1',
+        SOUND_MODE: 'pai_sound_mode_v1',
+        EXTENDED_INTRO: 'pai_ext_intro_v1',
+        BG_WAKE_ENABLED: 'pai_bg_wake_v1'
       };
+
+      const APP_REGISTRY = [
+        { id: 'youtube', name: 'YouTube', aliases: ['youtube', 'yt'], pkg: 'com.google.android.youtube', webUrl: 'https://www.youtube.com' },
+        { id: 'instagram', name: 'Instagram', aliases: ['instagram', 'insta', 'ig'], pkg: 'com.instagram.android', webUrl: 'https://www.instagram.com' },
+        { id: 'whatsapp', name: 'WhatsApp', aliases: ['whatsapp', 'wa', 'whats app'], pkg: 'com.whatsapp', webUrl: 'https://web.whatsapp.com' },
+        { id: 'spotify', name: 'Spotify', aliases: ['spotify'], pkg: 'com.spotify.music', webUrl: 'https://open.spotify.com' },
+        { id: 'chrome', name: 'Chrome', aliases: ['chrome', 'google chrome', 'browser'], pkg: 'com.android.chrome', webUrl: 'https://www.google.com' },
+        { id: 'camera', name: 'Camera', aliases: ['camera', 'cam'], pkg: 'com.android.camera', action: 'android.media.action.IMAGE_CAPTURE', webUrl: '' },
+        { id: 'maps', name: 'Google Maps', aliases: ['google maps', 'maps', 'navigation'], pkg: 'com.google.android.apps.maps', webUrl: 'https://maps.google.com' },
+        { id: 'settings', name: 'Settings', aliases: ['settings', 'system settings', 'phone settings'], pkg: 'com.android.settings', action: 'android.settings.SETTINGS', webUrl: '' },
+        { id: 'telegram', name: 'Telegram', aliases: ['telegram', 'tg'], pkg: 'org.telegram.messenger', webUrl: 'https://web.telegram.org' },
+        { id: 'facebook', name: 'Facebook', aliases: ['facebook', 'fb'], pkg: 'com.facebook.katana', webUrl: 'https://www.facebook.com' },
+        { id: 'gmail', name: 'Gmail', aliases: ['gmail', 'email', 'mail'], pkg: 'com.google.android.gm', webUrl: 'https://mail.google.com' },
+        { id: 'discord', name: 'Discord', aliases: ['discord'], pkg: 'com.discord', webUrl: 'https://discord.com/app' },
+        { id: 'x', name: 'X', aliases: ['x', 'twitter'], pkg: 'com.twitter.android', webUrl: 'https://x.com' },
+        { id: 'netflix', name: 'Netflix', aliases: ['netflix'], pkg: 'com.netflix.mediaclient', webUrl: 'https://www.netflix.com' },
+        { id: 'linkedin', name: 'LinkedIn', aliases: ['linkedin'], pkg: 'com.linkedin.android', webUrl: 'https://www.linkedin.com' },
+        { id: 'github', name: 'GitHub', aliases: ['github'], pkg: 'com.github.android', webUrl: 'https://github.com' },
+        { id: 'reddit', name: 'Reddit', aliases: ['reddit'], pkg: 'com.reddit.frontpage', webUrl: 'https://www.reddit.com' },
+        { id: 'playstore', name: 'Google Play Store', aliases: ['play store', 'google play', 'playstore'], pkg: 'com.android.vending', webUrl: 'https://play.google.com/store' },
+        { id: 'calendar', name: 'Google Calendar', aliases: ['calendar', 'google calendar'], pkg: 'com.google.android.calendar', webUrl: 'https://calendar.google.com' },
+        { id: 'clock', name: 'Clock', aliases: ['clock', 'alarm'], pkg: 'com.google.android.deskclock', action: 'android.intent.action.SHOW_ALARMS', webUrl: '' },
+        { id: 'calculator', name: 'Calculator', aliases: ['calculator', 'calc'], pkg: 'com.google.android.calculator', webUrl: '' },
+        { id: 'files', name: 'Files', aliases: ['files', 'file manager'], pkg: 'com.google.android.apps.nbu.files', webUrl: '' },
+        { id: 'phone', name: 'Phone', aliases: ['phone', 'dialer'], pkg: 'com.google.android.dialer', action: 'android.intent.action.DIAL', webUrl: '' },
+        { id: 'messages', name: 'Messages', aliases: ['messages', 'sms'], pkg: 'com.google.android.apps.messaging', webUrl: 'https://messages.google.com/web' },
+        { id: 'photos', name: 'Google Photos', aliases: ['photos', 'google photos', 'gallery'], pkg: 'com.google.android.apps.photos', webUrl: 'https://photos.google.com' },
+        { id: 'drive', name: 'Google Drive', aliases: ['drive', 'google drive'], pkg: 'com.google.android.apps.docs', webUrl: 'https://drive.google.com' },
+        { id: 'docs', name: 'Google Docs', aliases: ['docs', 'google docs'], pkg: 'com.google.android.apps.docs.editors.docs', webUrl: 'https://docs.google.com' },
+        { id: 'zoom', name: 'Zoom', aliases: ['zoom'], pkg: 'us.zoom.videomeetings', webUrl: 'https://zoom.us' },
+        { id: 'uber', name: 'Uber', aliases: ['uber'], pkg: 'com.ubercab', webUrl: 'https://m.uber.com' },
+        { id: 'amazon', name: 'Amazon', aliases: ['amazon', 'amazon shopping'], pkg: 'com.amazon.mShop.android.shopping', webUrl: 'https://www.amazon.com' },
+        { id: 'snapchat', name: 'Snapchat', aliases: ['snapchat', 'snap'], pkg: 'com.snapchat.android', webUrl: 'https://web.snapchat.com' },
+        { id: 'tiktok', name: 'TikTok', aliases: ['tiktok'], pkg: 'com.zhiliaoapp.musically', webUrl: 'https://www.tiktok.com' },
+        { id: 'minecraft', name: 'Minecraft', aliases: ['minecraft'], pkg: 'com.mojang.minecraftpe', webUrl: 'https://www.minecraft.net' },
+        { id: 'subwaysurfers', name: 'Subway Surfers', aliases: ['subway surfers'], pkg: 'com.kiloo.subwaysurf', webUrl: '' }
+      ];
 
       const TONE_PROMPTS = {
         friendly: 'Be warm, supportive, smart, and lightly witty when appropriate—like an intelligent friend.',
@@ -1783,12 +1884,17 @@
         tasks: [],
         reminders: [],
         memories: [],
+        notes: [],
         theme: document.documentElement.getAttribute('data-theme') || 'dark',
         buddyName: 'Buddy 2.0',
         buddyTone: 'friendly',
         systemPrompt: '',
         model: 'fast',
         autoSpeak: false,
+        soundMode: safeReadStorage(GLOBAL_KEYS.SOUND_MODE, 'buddy'),
+        extendedIntro: safeReadStorage(GLOBAL_KEYS.EXTENDED_INTRO, 'true') !== 'false',
+        bgWakeEnabled: safeReadStorage(GLOBAL_KEYS.BG_WAKE_ENABLED, 'false') === 'true',
+        startupSoundPlayed: false,
         syncStatus: 'synced',
         syncTimer: null,
         syncDirty: false,
@@ -1921,6 +2027,10 @@
         newMemoryInput: document.getElementById('new-memory-input'),
         addMemoryBtn: document.getElementById('add-memory-btn'),
         memoryList: document.getElementById('memory-list'),
+        newNoteTitle: document.getElementById('new-note-title'),
+        newNoteContent: document.getElementById('new-note-content'),
+        addNoteBtn: document.getElementById('add-note-btn'),
+        notesList: document.getElementById('notes-list'),
         themeToggleBtn: document.getElementById('theme-toggle-btn'),
         headerThemeBtn: document.getElementById('header-theme-btn'),
         themeIcon: document.getElementById('theme-icon'),
@@ -2000,6 +2110,14 @@
         systemPromptInput: document.getElementById('system-prompt-input'),
         segThemeDark: document.getElementById('seg-theme-dark'),
         segThemeLight: document.getElementById('seg-theme-light'),
+        extIntroToggle: document.getElementById('ext-intro-toggle'),
+        soundModeSelect: document.getElementById('sound-mode-select'),
+        testSoundBtn: document.getElementById('test-sound-btn'),
+        bgWakewordToggle: document.getElementById('bg-wakeword-toggle'),
+        bgAssistantStatus: document.getElementById('bg-assistant-status'),
+        androidNativeActions: document.getElementById('android-native-actions'),
+        androidMicPermBtn: document.getElementById('android-mic-perm-btn'),
+        androidBatteryBtn: document.getElementById('android-battery-btn'),
         pwaStatusText: document.getElementById('pwa-status-text'),
         exportChatBtn: document.getElementById('export-chat-btn'),
         exportAllBtn: document.getElementById('export-all-btn'),
@@ -2141,11 +2259,12 @@
       function buildWorkspacePayloadForCloud() {
         const prefs = {
           buddyName: state.buddyName, buddyTone: state.buddyTone,
-          systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak
+          systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak,
+          soundMode: state.soundMode, extendedIntro: state.extendedIntro
         };
         let payload = {
           chats: state.chats, activeChatId: state.activeChatId || '',
-          tasks: state.tasks, reminders: state.reminders, memories: state.memories, prefs
+          tasks: state.tasks, reminders: state.reminders, memories: state.memories, notes: state.notes, prefs
         };
         if (JSON.stringify(payload).length > 820000) {
           const slimChats = state.chats.map((c, idx) => ({
@@ -2198,12 +2317,15 @@
         state.tasks = Array.isArray(ws && ws.tasks) ? ws.tasks : [];
         state.reminders = Array.isArray(ws && ws.reminders) ? ws.reminders : [];
         state.memories = Array.isArray(ws && ws.memories) ? ws.memories : [];
+        state.notes = Array.isArray(ws && ws.notes) ? ws.notes : [];
         const prefs = (ws && ws.prefs && typeof ws.prefs === 'object') ? ws.prefs : {};
         state.buddyName = (!prefs.buddyName || prefs.buddyName === 'Buddy') ? 'Buddy 2.0' : prefs.buddyName;
         state.buddyTone = prefs.buddyTone || 'friendly';
         state.systemPrompt = prefs.systemPrompt || '';
         state.model = prefs.model || 'fast';
         state.autoSpeak = Boolean(prefs.autoSpeak);
+        if (prefs.soundMode) { state.soundMode = prefs.soundMode; safeWriteStorage(GLOBAL_KEYS.SOUND_MODE, state.soundMode); }
+        if (typeof prefs.extendedIntro === 'boolean') { state.extendedIntro = prefs.extendedIntro; safeWriteStorage(GLOBAL_KEYS.EXTENDED_INTRO, String(state.extendedIntro)); }
         state.activeChatId = (ws && ws.activeChatId) || '';
 
         if (state.chats.length === 0) {
@@ -2225,9 +2347,11 @@
         safeWriteStorage(userKey(id, 'tasks'), JSON.stringify(state.tasks));
         safeWriteStorage(userKey(id, 'reminders'), JSON.stringify(state.reminders));
         safeWriteStorage(userKey(id, 'memories'), JSON.stringify(state.memories));
+        safeWriteStorage(userKey(id, 'notes'), JSON.stringify(state.notes));
         safeWriteStorage(userKey(id, 'prefs'), JSON.stringify({
           buddyName: state.buddyName, buddyTone: state.buddyTone,
-          systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak
+          systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak,
+          soundMode: state.soundMode, extendedIntro: state.extendedIntro
         }));
         if (syncTs) safeWriteStorage(userKey(id, 'sync_ts'), String(syncTs));
       }
@@ -2237,6 +2361,7 @@
         try { const t = JSON.parse(safeReadStorage(userKey(userId, 'tasks'), '[]')); state.tasks = Array.isArray(t) ? t : []; } catch (e) { state.tasks = []; }
         try { const r = JSON.parse(safeReadStorage(userKey(userId, 'reminders'), '[]')); state.reminders = Array.isArray(r) ? r : []; } catch (e) { state.reminders = []; }
         try { const m = JSON.parse(safeReadStorage(userKey(userId, 'memories'), '[]')); state.memories = Array.isArray(m) ? m : []; } catch (e) { state.memories = []; }
+        try { const n = JSON.parse(safeReadStorage(userKey(userId, 'notes'), '[]')); state.notes = Array.isArray(n) ? n : []; } catch (e) { state.notes = []; }
         let prefs = {};
         try { prefs = JSON.parse(safeReadStorage(userKey(userId, 'prefs'), '{}')) || {}; } catch (e) {}
         state.buddyName = (!prefs.buddyName || prefs.buddyName === 'Buddy') ? 'Buddy 2.0' : prefs.buddyName;
@@ -2244,6 +2369,8 @@
         state.systemPrompt = prefs.systemPrompt || '';
         state.model = prefs.model || 'fast';
         state.autoSpeak = Boolean(prefs.autoSpeak);
+        if (prefs.soundMode) state.soundMode = prefs.soundMode;
+        if (typeof prefs.extendedIntro === 'boolean') state.extendedIntro = prefs.extendedIntro;
         state.activeChatId = safeReadStorage(userKey(userId, 'active_chat'), '');
 
         if (state.chats.length === 0) {
@@ -2284,11 +2411,21 @@
         renderMemories();
         scheduleCloudSync();
       }
+      function saveNotes() {
+        if (!state.activeUser) return;
+        safeWriteStorage(userKey(state.activeUser.id, 'notes'), JSON.stringify(state.notes));
+        safeWriteStorage(userKey(state.activeUser.id, 'sync_ts'), String(Date.now()));
+        renderNotes();
+        scheduleCloudSync();
+      }
       function saveUserPrefs() {
         if (!state.activeUser) return;
+        safeWriteStorage(GLOBAL_KEYS.SOUND_MODE, state.soundMode);
+        safeWriteStorage(GLOBAL_KEYS.EXTENDED_INTRO, String(state.extendedIntro));
         safeWriteStorage(userKey(state.activeUser.id, 'prefs'), JSON.stringify({
           buddyName: state.buddyName, buddyTone: state.buddyTone,
-          systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak
+          systemPrompt: state.systemPrompt, model: state.model, autoSpeak: state.autoSpeak,
+          soundMode: state.soundMode, extendedIntro: state.extendedIntro
         }));
         safeWriteStorage(userKey(state.activeUser.id, 'sync_ts'), String(Date.now()));
         scheduleCloudSync();
@@ -2323,24 +2460,29 @@
          ======================================================================= */
       function startBootIntro() {
         const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduceMotion) {
+        if (reduceMotion || !state.extendedIntro) {
           state.bootMinUntil = 0;
           if (el.bootProgressFill) el.bootProgressFill.style.width = '100%';
           return;
         }
-        state.bootMinUntil = performance.now() + 1350;
+        state.bootMinUntil = performance.now() + 2000;
         if (el.bootProgressFill) el.bootProgressFill.style.width = '28%';
         setTimeout(() => {
           if (state.bootDismissed) return;
           if (el.bootStatusText) el.bootStatusText.textContent = 'SYNCING MEMORY & WORKSPACE';
-          if (el.bootProgressFill) el.bootProgressFill.style.width = '68%';
-        }, 420);
+          if (el.bootProgressFill) el.bootProgressFill.style.width = '72%';
+        }, 560);
         setTimeout(() => {
           if (state.bootDismissed) return;
           if (el.bootStatusText) el.bootStatusText.textContent = 'SYSTEMS ONLINE';
           if (el.bootProgressFill) el.bootProgressFill.style.width = '100%';
-        }, 980);
+        }, 1380);
         setTimeout(() => { hideBootSplash(true); }, 3800);
+        const bridge = getNativeBridge();
+        if (bridge && state.soundMode === 'buddy' && !state.startupSoundPlayed) {
+          state.startupSoundPlayed = true;
+          try { bridge.playStartupChime().catch(() => {}); } catch (e) {}
+        }
       }
 
       function hideBootSplash(forceImmediate) {
@@ -2833,20 +2975,227 @@
         return '';
       }
 
-      function playSubtleChime() {
+      function getNativeBridge() {
+        return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BuddyNative) || null;
+      }
+
+      function getCapAppPlugin() {
+        return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) || null;
+      }
+
+      function playStartupSound(forcePreview) {
+        if (state.soundMode === 'muted' && !forcePreview) return;
+        const bridge = getNativeBridge();
+        if (bridge && state.soundMode === 'buddy') {
+          try { bridge.playStartupChime().catch(() => {}); } catch (e) {}
+          return;
+        }
         try {
           const Ctx = window.AudioContext || window.webkitAudioContext;
           if (!Ctx) return;
           const ctx = new Ctx();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.14);
-          gain.gain.setValueAtTime(0.08, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-          osc.connect(gain); gain.connect(ctx.destination);
-          osc.start(); osc.stop(ctx.currentTime + 0.36);
+          const notes = [[0, 392, 0.05], [0.1, 587.33, 0.06], [0.21, 783.99, 0.065], [0.32, 987.77, 0.05]];
+          notes.forEach(([delay, freq, peak]) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+            gain.gain.setValueAtTime(0.0001, ctx.currentTime + delay);
+            gain.gain.linearRampToValueAtTime(peak, ctx.currentTime + delay + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + 0.38);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + delay);
+            osc.stop(ctx.currentTime + delay + 0.4);
+          });
+        } catch (e) {}
+      }
+
+      function playBuddyNotificationSound(forcePreview) {
+        if (state.soundMode === 'muted' && !forcePreview) return;
+        const bridge = getNativeBridge();
+        if (bridge && state.soundMode === 'buddy') {
+          try { bridge.playNotificationChime().catch(() => {}); } catch (e) {}
+          return;
+        }
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          const ctx = new Ctx();
+          const notes = state.soundMode === 'system' ? [[0, 587.33, 0.05]] : [[0, 659.25, 0.07], [0.1, 987.77, 0.08]];
+          notes.forEach(([delay, freq, peak]) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+            gain.gain.setValueAtTime(0.0001, ctx.currentTime + delay);
+            gain.gain.linearRampToValueAtTime(peak, ctx.currentTime + delay + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + 0.28);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + delay);
+            osc.stop(ctx.currentTime + delay + 0.3);
+          });
+        } catch (e) {}
+      }
+
+      function playSubtleChime() {
+        playBuddyNotificationSound(false);
+      }
+
+      function lookupAppRegistry(rawName) {
+        const clean = String(rawName || '').trim().toLowerCase().replace(/\s+app$/i, '').trim();
+        if (!clean) return null;
+        return APP_REGISTRY.find((entry) =>
+          entry.id === clean ||
+          entry.name.toLowerCase() === clean ||
+          entry.aliases.some((a) => a === clean)
+        ) || APP_REGISTRY.find((entry) =>
+          entry.name.toLowerCase().includes(clean) ||
+          entry.aliases.some((a) => clean.includes(a))
+        ) || null;
+      }
+
+      function buildPlayStoreUrl(appEntry, fallbackName) {
+        if (appEntry && appEntry.pkg) {
+          return 'https://play.google.com/store/apps/details?id=' + encodeURIComponent(appEntry.pkg);
+        }
+        return 'https://play.google.com/store/search?q=' + encodeURIComponent(fallbackName || 'app') + '&c=apps';
+      }
+
+      async function launchApplication(appName, query, assistantMsg) {
+        const displayName = String(appName || '').trim() || 'App';
+        const entry = lookupAppRegistry(displayName);
+        const resolvedName = entry ? entry.name : displayName;
+        const playUrl = buildPlayStoreUrl(entry, displayName);
+        const webUrl = entry && entry.webUrl ? entry.webUrl : ('https://www.google.com/search?q=' + encodeURIComponent(displayName));
+        const bridge = getNativeBridge();
+
+        if (bridge) {
+          try {
+            const res = await bridge.openApp({
+              appName: resolvedName,
+              packageName: entry ? entry.pkg : '',
+              action: (entry && entry.action) || '',
+              webUrl: entry ? (entry.webUrl || '') : '',
+              playStoreUrl: playUrl,
+              query: String(query || '')
+            });
+            if (res && res.opened) {
+              if (assistantMsg) {
+                assistantMsg.autoBadges = assistantMsg.autoBadges || [];
+                assistantMsg.autoBadges.push('Opened ' + resolvedName);
+              }
+              return { opened: true, method: 'native_app', appName: resolvedName };
+            }
+            if (assistantMsg) {
+              assistantMsg.actionCards = assistantMsg.actionCards || [];
+              assistantMsg.actionCards.push({
+                id: uid(), type: 'app', appName: resolvedName,
+                webUrl: (entry && entry.webUrl) || '', playStoreUrl: playUrl,
+                notInstalled: true
+              });
+            }
+            return {
+              opened: false,
+              openedPlayStore: Boolean(res && res.openedPlayStore),
+              appName: resolvedName,
+              playStoreUrl: playUrl,
+              message: (res && res.openedPlayStore)
+                ? (resolvedName + ' is not installed on this device, so I opened its Google Play Store listing.')
+                : (resolvedName + ' could not be launched directly.')
+            };
+          } catch (e) {}
+        }
+
+        // Browser / Desktop fallback: open official web URL if registered, never claim native app opened
+        let openedWeb = false;
+        if (entry && entry.webUrl) {
+          try {
+            const w = window.open(entry.webUrl, '_blank', 'noopener,noreferrer');
+            openedWeb = Boolean(w);
+          } catch (e) {}
+        }
+        if (assistantMsg) {
+          assistantMsg.actionCards = assistantMsg.actionCards || [];
+          assistantMsg.actionCards.push({
+            id: uid(), type: 'app', appName: resolvedName,
+            webUrl: (entry && entry.webUrl) || webUrl, playStoreUrl: playUrl,
+            notInstalled: false
+          });
+        }
+        return {
+          opened: openedWeb,
+          method: openedWeb ? 'web_app' : 'link_card',
+          appName: resolvedName,
+          webUrl: (entry && entry.webUrl) || webUrl,
+          playStoreUrl: playUrl,
+          note: openedWeb
+            ? ('Opened ' + resolvedName + ' in browser tab.')
+            : ('Browser cannot detect installed device apps automatically; prepared web and Play Store links for ' + resolvedName + '.')
+        };
+      }
+
+      async function installApplication(appName, assistantMsg) {
+        const displayName = String(appName || '').trim() || 'App';
+        const entry = lookupAppRegistry(displayName);
+        const resolvedName = entry ? entry.name : displayName;
+        const playUrl = buildPlayStoreUrl(entry, displayName);
+        const bridge = getNativeBridge();
+
+        if (bridge) {
+          try {
+            const res = await bridge.openPlayStore({
+              appName: resolvedName,
+              packageName: entry ? entry.pkg : '',
+              playStoreUrl: playUrl
+            });
+            if (res && res.alreadyInstalled) {
+              if (assistantMsg) {
+                assistantMsg.actionCards = assistantMsg.actionCards || [];
+                assistantMsg.actionCards.push({
+                  id: uid(), type: 'app', appName: resolvedName,
+                  pkg: entry ? entry.pkg : '', action: (entry && entry.action) || '',
+                  webUrl: (entry && entry.webUrl) || '', playStoreUrl: playUrl,
+                  alreadyInstalled: true
+                });
+              }
+              return { alreadyInstalled: true, appName: resolvedName, playStoreUrl: playUrl };
+            }
+            if (assistantMsg) {
+              assistantMsg.actionCards = assistantMsg.actionCards || [];
+              assistantMsg.actionCards.push({
+                id: uid(), type: 'app', appName: resolvedName,
+                webUrl: '', playStoreUrl: playUrl, isInstallListing: true
+              });
+            }
+            return { openedPlayStore: Boolean(res && res.openedPlayStore), appName: resolvedName, playStoreUrl: playUrl };
+          } catch (e) {}
+        }
+
+        let openedTab = false;
+        try {
+          const w = window.open(playUrl, '_blank', 'noopener,noreferrer');
+          openedTab = Boolean(w);
+        } catch (e) {}
+        if (assistantMsg) {
+          assistantMsg.actionCards = assistantMsg.actionCards || [];
+          assistantMsg.actionCards.push({
+            id: uid(), type: 'app', appName: resolvedName,
+            webUrl: '', playStoreUrl: playUrl, isInstallListing: true
+          });
+        }
+        return { openedPlayStore: openedTab, appName: resolvedName, playStoreUrl: playUrl };
+      }
+
+      async function syncNativeReminderAlarm(rem) {
+        const bridge = getNativeBridge();
+        if (!bridge || !rem || !rem.dueAt || rem.dueAt <= Date.now()) return;
+        try {
+          await bridge.scheduleNotification({
+            id: String(rem.id),
+            title: 'Buddy 2.0 Reminder',
+            body: String(rem.title || 'Scheduled reminder'),
+            triggerAtMs: Number(rem.dueAt)
+          });
         } catch (e) {}
       }
 
@@ -2897,12 +3246,18 @@
           (card.description ? '&details=' + encodeURIComponent(card.description) : '');
       }
 
-      function executeBuddyTool(call, assistantMsg) {
+      async function executeBuddyTool(call, assistantMsg) {
         const args = (call && call.args) || {};
         assistantMsg.autoBadges = assistantMsg.autoBadges || [];
         assistantMsg.actionCards = assistantMsg.actionCards || [];
 
         switch (call.name) {
+          case 'open_app': {
+            return await launchApplication(args.app_name, args.query, assistantMsg);
+          }
+          case 'install_app': {
+            return await installApplication(args.app_name, assistantMsg);
+          }
           case 'save_memory': {
             const fact = String(args.fact || '').trim().slice(0, 180);
             if (!fact) return { saved: false, error: 'Empty memory fact.' };
@@ -2941,6 +3296,38 @@
             assistantMsg.autoBadges.push('Task Completed');
             return { completed: true, title: match.text };
           }
+          case 'delete_task': {
+            const q = String(args.title || '').trim().toLowerCase();
+            const match = state.tasks.find(t => t.text.toLowerCase().includes(q));
+            if (!match) return { found: false, message: 'No matching task found.' };
+            assistantMsg.actionCards.push({
+              id: uid(), type: 'confirm_delete_task', taskId: match.id, title: match.text, confirmed: false
+            });
+            return { awaitingUserConfirmation: true, taskTitle: match.text };
+          }
+          case 'save_note': {
+            const title = String(args.title || 'Quick Note').trim().slice(0, 90);
+            const content = String(args.content || '').trim().slice(0, 1000);
+            if (!content && !title) return { saved: false, error: 'Empty note.' };
+            state.notes.unshift({ id: uid(), title, content, createdAt: Date.now() });
+            saveNotes();
+            assistantMsg.autoBadges.push('Note Saved');
+            return { saved: true, title };
+          }
+          case 'list_notes': {
+            const q = String(args.query || '').trim().toLowerCase();
+            const matched = state.notes.filter(n => !q || n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q));
+            return { count: matched.length, notes: matched.map(n => ({ title: n.title, content: n.content })) };
+          }
+          case 'delete_note': {
+            const q = String(args.query || '').trim().toLowerCase();
+            const match = state.notes.find(n => n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q));
+            if (!match) return { found: false, message: 'No matching note found.' };
+            assistantMsg.actionCards.push({
+              id: uid(), type: 'confirm_delete_note', noteId: match.id, title: match.title, content: match.content, confirmed: false
+            });
+            return { awaitingUserConfirmation: true, noteTitle: match.title };
+          }
           case 'create_reminder': {
             const title = String(args.title || '').trim().slice(0, 140);
             if (!title) return { scheduled: false, error: 'Missing reminder title.' };
@@ -2953,8 +3340,10 @@
               if (Number.isFinite(parsed)) dueAt = parsed;
             }
             if (!dueAt) dueAt = Date.now() + 15 * 60000;
-            state.reminders.unshift({ id: uid(), title, dueAt, done: false, triggered: false, createdAt: Date.now() });
+            const remObj = { id: uid(), title, dueAt, done: false, triggered: false, createdAt: Date.now() };
+            state.reminders.unshift(remObj);
             saveReminders();
+            syncNativeReminderAlarm(remObj);
             if (mins > 0 && mins <= 180 && /timer|focus|pomodoro|break|countdown|sprint/i.test(title)) {
               startFocusTimer(mins, title);
             }
@@ -2970,7 +3359,7 @@
               .filter(r => inc || (!r.done && !r.triggered))
               .map(r => ({ title: r.title, due: formatDueTime(r.dueAt), done: Boolean(r.done) }));
             const openTasks = state.tasks.filter(t => inc || !t.done).map(t => ({ title: t.text, done: Boolean(t.done) }));
-            return { reminders: rems, tasks: openTasks };
+            return { reminders: rems, tasks: openTasks, notesCount: state.notes.length };
           }
           case 'draft_email': {
             const card = {
@@ -3021,10 +3410,34 @@
       }
 
       async function streamDemoReply(promptText, assistantMsg, onChunk) {
-        const fullText = buildDemoReply(promptText);
+        let fullText = '';
+        const cleaned = String(promptText || '').replace(/^(?:hey\s+buddy[,\s]+|buddy[,\s]+)/i, '').trim();
+        const openMatch = cleaned.match(/^(?:open|launch|start|take\s+me\s+to)\s+(.+)/i);
+        const installMatch = cleaned.match(/^(?:install|download)\s+(.+)/i);
+
+        if (openMatch && openMatch[1]) {
+          const res = await launchApplication(openMatch[1].trim(), '', assistantMsg);
+          if (res && res.opened) {
+            fullText = 'On it! Opening **' + res.appName + '**.';
+          } else if (res && res.openedPlayStore) {
+            fullText = '**' + res.appName + '** isn\'t installed on this device, so I opened its Google Play Store listing.';
+          } else {
+            fullText = res && res.note ? res.note : ('Prepared links for **' + openMatch[1].trim() + '** below.');
+          }
+        } else if (installMatch && installMatch[1]) {
+          const res = await installApplication(installMatch[1].trim(), assistantMsg);
+          if (res && res.alreadyInstalled) {
+            fullText = '**' + res.appName + '** is already installed on this device — tap **Open** below if you\'d like to launch it.';
+          } else {
+            fullText = 'Opening the official Google Play Store listing for **' + (res ? res.appName : installMatch[1].trim()) + '**. You can review and install it safely there.';
+          }
+        } else {
+          fullText = buildDemoReply(promptText);
+        }
+
         const tokens = fullText.match(/\S+\s*/g) || [fullText];
         await new Promise((resolve, reject) => {
-          const t = setTimeout(resolve, 300);
+          const t = setTimeout(resolve, 220);
           state.demoTimer = { cancel: () => { clearTimeout(t); reject(new DOMException('Aborted', 'AbortError')); } };
         });
         for (let i = 0; i < tokens.length; i++) {
@@ -3046,6 +3459,7 @@
         if (state.activeUser && state.activeUser.name) parts.push('User name: ' + state.activeUser.name);
         if (state.activeUser && state.activeUser.bio) parts.push('User bio/role: ' + state.activeUser.bio);
         if (state.memories.length > 0) parts.push('Persistent User Memories:\n- ' + state.memories.map(m => m.text).join('\n- '));
+        if (state.notes.length > 0) parts.push('Saved Notes:\n- ' + state.notes.slice(0, 15).map(n => (n.title ? n.title + ': ' : '') + n.content).join('\n- '));
         const openTasks = state.tasks.filter(t => !t.done);
         if (openTasks.length > 0) parts.push('Open To-Do Tasks:\n- ' + openTasks.map(t => t.text).join('\n- '));
         const activeRem = state.reminders.filter(r => !r.done);
@@ -3171,12 +3585,12 @@
 
           if (state.voiceModeActive) setVoiceState('thinking', 'Running smart action…');
           apiContents.push({ role: 'model', parts: modelRawParts });
-          const respParts = functionCalls.map((fc) => ({
+          const respParts = await Promise.all(functionCalls.map(async (fc) => ({
             functionResponse: {
               name: fc.name,
-              response: executeBuddyTool(fc, assistantMsg)
+              response: await executeBuddyTool(fc, assistantMsg)
             }
-          }));
+          })));
           apiContents.push({ role: 'user', parts: respParts });
         }
 
@@ -3759,6 +4173,7 @@
         renderChatsList();
         renderTasksAndReminders();
         renderMemories();
+        renderNotes();
         renderMessages();
         updateComposerControls();
         scrollToBottom(false);
@@ -3886,6 +4301,36 @@
         });
       }
 
+      function renderNotes() {
+        if (!el.notesList) return;
+        el.notesList.innerHTML = '';
+        if (state.notes.length === 0) {
+          el.notesList.innerHTML = '<div class="panel-note">No saved notes yet.</div>';
+          return;
+        }
+        state.notes.forEach((note) => {
+          const row = document.createElement('div'); row.className = 'mini-item';
+          const body = document.createElement('div'); body.className = 'mini-item-body';
+          if (note.title) {
+            const titleEl = document.createElement('span'); titleEl.className = 'mini-item-sub'; titleEl.style.fontWeight = '600';
+            titleEl.textContent = note.title;
+            body.appendChild(titleEl);
+          }
+          const txt = document.createElement('span'); txt.className = 'mini-item-text'; txt.textContent = note.content || '';
+          body.appendChild(txt);
+          const del = document.createElement('button'); del.type = 'button'; del.className = 'icon-btn danger'; del.style.width = '28px'; del.style.height = '28px'; del.setAttribute('aria-label', 'Delete note');
+          del.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>';
+          del.addEventListener('click', () => {
+            openConfirm('Delete Note?', 'Delete "' + (note.title || 'this note') + '"?', () => {
+              closeConfirm();
+              state.notes = state.notes.filter(n => n.id !== note.id);
+              saveNotes();
+            });
+          });
+          row.append(body, del); el.notesList.appendChild(row);
+        });
+      }
+
       function renderActionCardsForMessage(cards) {
         if (!Array.isArray(cards) || cards.length === 0) return null;
         const stack = document.createElement('div'); stack.className = 'action-cards-stack';
@@ -3942,6 +4387,70 @@
             openLink.href = safe; openLink.target = '_blank'; openLink.rel = 'noopener noreferrer';
             openLink.textContent = 'Open Website';
             acts.appendChild(openLink); elCard.appendChild(acts);
+          } else if (card.type === 'app') {
+            const label = card.isInstallListing ? 'Play Store Listing' : (card.alreadyInstalled ? 'Installed App' : 'App Action');
+            const badgeText = card.alreadyInstalled ? 'Installed' : (card.notInstalled ? 'Install Required' : 'Ready');
+            elCard.innerHTML =
+              '<div class="smart-card-head"><span>' + label + '</span><span>' + badgeText + '</span></div>' +
+              '<div class="smart-card-title">' + escapeHtml(card.appName || 'Application') + '</div>';
+            const acts = document.createElement('div'); acts.className = 'smart-card-actions';
+            if (card.alreadyInstalled) {
+              const launchBtn = document.createElement('button'); launchBtn.type = 'button'; launchBtn.className = 'btn btn-primary';
+              launchBtn.style.minHeight = '32px'; launchBtn.style.padding = '5px 12px'; launchBtn.style.fontSize = '0.78rem';
+              launchBtn.textContent = 'Open ' + card.appName;
+              launchBtn.addEventListener('click', () => launchApplication(card.appName, '', null));
+              acts.appendChild(launchBtn);
+            }
+            if (card.webUrl && sanitizeSafeHttpUrl(card.webUrl)) {
+              const webBtn = document.createElement('a'); webBtn.className = 'btn btn-primary';
+              webBtn.style.minHeight = '32px'; webBtn.style.padding = '5px 12px'; webBtn.style.fontSize = '0.78rem'; webBtn.style.textDecoration = 'none';
+              webBtn.href = sanitizeSafeHttpUrl(card.webUrl); webBtn.target = '_blank'; webBtn.rel = 'noopener noreferrer';
+              webBtn.textContent = 'Open Web App';
+              acts.appendChild(webBtn);
+            }
+            if (card.playStoreUrl && sanitizeSafeHttpUrl(card.playStoreUrl)) {
+              const psBtn = document.createElement('a'); psBtn.className = card.isInstallListing ? 'btn btn-primary' : 'btn btn-secondary';
+              psBtn.style.minHeight = '32px'; psBtn.style.padding = '5px 12px'; psBtn.style.fontSize = '0.78rem'; psBtn.style.textDecoration = 'none';
+              psBtn.href = sanitizeSafeHttpUrl(card.playStoreUrl); psBtn.target = '_blank'; psBtn.rel = 'noopener noreferrer';
+              psBtn.textContent = card.isInstallListing ? 'Open Play Store' : 'Play Store';
+              acts.appendChild(psBtn);
+            }
+            elCard.appendChild(acts);
+          } else if (card.type === 'confirm_delete_task') {
+            elCard.innerHTML =
+              '<div class="smart-card-head"><span>Confirm Delete</span><span>' + (card.confirmed ? 'Deleted' : 'Pending') + '</span></div>' +
+              '<div class="smart-card-title">' + escapeHtml(card.title || 'Task') + '</div>';
+            if (!card.confirmed) {
+              const acts = document.createElement('div'); acts.className = 'smart-card-actions';
+              const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'btn btn-danger';
+              delBtn.style.minHeight = '32px'; delBtn.style.padding = '5px 12px'; delBtn.style.fontSize = '0.78rem';
+              delBtn.textContent = 'Confirm Delete Task';
+              delBtn.addEventListener('click', () => {
+                state.tasks = state.tasks.filter(t => t.id !== card.taskId);
+                card.confirmed = true;
+                saveTasks(); saveChats(); renderMessages();
+                showToast('Task deleted');
+              });
+              acts.appendChild(delBtn); elCard.appendChild(acts);
+            }
+          } else if (card.type === 'confirm_delete_note') {
+            elCard.innerHTML =
+              '<div class="smart-card-head"><span>Confirm Delete Note</span><span>' + (card.confirmed ? 'Deleted' : 'Pending') + '</span></div>' +
+              '<div class="smart-card-title">' + escapeHtml(card.title || 'Note') + '</div>' +
+              (card.content ? '<div class="smart-card-body">' + escapeHtml(card.content) + '</div>' : '');
+            if (!card.confirmed) {
+              const acts = document.createElement('div'); acts.className = 'smart-card-actions';
+              const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'btn btn-danger';
+              delBtn.style.minHeight = '32px'; delBtn.style.padding = '5px 12px'; delBtn.style.fontSize = '0.78rem';
+              delBtn.textContent = 'Confirm Delete Note';
+              delBtn.addEventListener('click', () => {
+                state.notes = state.notes.filter(n => n.id !== card.noteId);
+                card.confirmed = true;
+                saveNotes(); saveChats(); renderMessages();
+                showToast('Note deleted');
+              });
+              acts.appendChild(delBtn); elCard.appendChild(acts);
+            }
           }
           stack.appendChild(elCard);
         });
@@ -4265,7 +4774,7 @@
           exportedAt: new Date().toISOString(),
           userName: state.activeUser ? state.activeUser.name : '',
           buddyName: state.buddyName, buddyTone: state.buddyTone,
-          systemPrompt: state.systemPrompt, tasks: state.tasks, reminders: state.reminders, memories: state.memories, chats: state.chats
+          systemPrompt: state.systemPrompt, tasks: state.tasks, reminders: state.reminders, memories: state.memories, notes: state.notes, chats: state.chats
         });
         showToast('Backup exported');
       }
@@ -4279,9 +4788,10 @@
           if (Array.isArray(parsed.tasks)) state.tasks = parsed.tasks;
           if (Array.isArray(parsed.reminders)) state.reminders = parsed.reminders;
           if (Array.isArray(parsed.memories)) state.memories = parsed.memories;
+          if (Array.isArray(parsed.notes)) state.notes = parsed.notes;
           if (typeof parsed.buddyName === 'string' && parsed.buddyName.trim()) state.buddyName = parsed.buddyName.trim();
           if (state.chats.length > 0) state.activeChatId = state.chats[0].id;
-          saveChats(); saveTasks(); saveReminders(); saveMemories(); saveUserPrefs();
+          saveChats(); saveTasks(); saveReminders(); saveMemories(); saveNotes(); saveUserPrefs();
           refreshWorkspaceUI(); closeSettings();
           showToast('Backup imported!');
         } catch (e) { showToast('Invalid backup file.'); }
@@ -4565,6 +5075,9 @@
         el.buddyNameInput.value = state.buddyName;
         el.settingsModelSelect.value = state.model;
         el.systemPromptInput.value = state.systemPrompt;
+        if (el.extIntroToggle) el.extIntroToggle.checked = Boolean(state.extendedIntro);
+        if (el.soundModeSelect) el.soundModeSelect.value = state.soundMode || 'buddy';
+        if (el.bgWakewordToggle) el.bgWakewordToggle.checked = Boolean(state.bgWakeEnabled);
         el.ownerBackendUrl.value = state.backendUrl;
         el.secCurrPw.value = ''; el.secNewPw.value = ''; el.secConfirmPw.value = ''; el.secPwMsg.textContent = '';
         updateProfileAndSecurityUI();
@@ -4587,6 +5100,8 @@
         state.buddyName = el.buddyNameInput.value.trim() || 'Buddy 2.0';
         state.systemPrompt = el.systemPromptInput.value.trim();
         state.model = el.settingsModelSelect.value;
+        if (el.extIntroToggle) state.extendedIntro = el.extIntroToggle.checked;
+        if (el.soundModeSelect) state.soundMode = el.soundModeSelect.value || 'buddy';
 
         if (el.ownerBackendGroup.style.display !== 'none') {
           state.backendUrl = el.ownerBackendUrl.value.trim();
@@ -4896,6 +5411,26 @@
         el.addMemoryBtn.addEventListener('click', addMemory);
         el.newMemoryInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addMemory(); } });
 
+        const addNote = () => {
+          const title = el.newNoteTitle.value.trim().slice(0, 90);
+          const content = el.newNoteContent.value.trim().slice(0, 1000);
+          if (!title && !content) return;
+          state.notes.unshift({ id: uid(), title: title || 'Note', content, createdAt: Date.now() });
+          el.newNoteTitle.value = ''; el.newNoteContent.value = '';
+          saveNotes();
+        };
+        if (el.addNoteBtn) el.addNoteBtn.addEventListener('click', addNote);
+        if (el.newNoteContent) el.newNoteContent.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addNote(); } });
+
+        if (el.testSoundBtn) {
+          el.testSoundBtn.addEventListener('click', () => {
+            const prevMode = state.soundMode;
+            if (el.soundModeSelect) state.soundMode = el.soundModeSelect.value;
+            playBuddyNotificationSound(true);
+            state.soundMode = prevMode;
+          });
+        }
+
         const toggleTheme = () => applyTheme(state.theme === 'dark' ? 'light' : 'dark');
         el.themeToggleBtn.addEventListener('click', toggleTheme);
         el.headerThemeBtn.addEventListener('click', toggleTheme);
@@ -5069,12 +5604,118 @@
         showAuthScreen();
       }
 
+      async function initNativeAndroidIntegration() {
+        const bridge = getNativeBridge();
+        const capApp = getCapAppPlugin();
+
+        if (bridge) {
+          if (el.androidNativeActions) el.androidNativeActions.style.display = 'flex';
+          if (el.bgAssistantStatus) {
+            el.bgAssistantStatus.textContent = 'Runs an Android foreground notification service so "Hey Buddy" works when active, following OS microphone & battery policies.';
+          }
+          if (el.pwaStatusText) el.pwaStatusText.textContent = 'Running natively inside Buddy 2.0 Android app.';
+          try {
+            const status = await bridge.getAssistantStatus();
+            if (status && typeof status.running === 'boolean') {
+              state.bgWakeEnabled = status.running;
+              safeWriteStorage(GLOBAL_KEYS.BG_WAKE_ENABLED, String(status.running));
+              if (el.bgWakewordToggle) el.bgWakewordToggle.checked = status.running;
+            }
+          } catch (e) {}
+        } else {
+          if (el.bgWakewordToggle) el.bgWakewordToggle.disabled = true;
+        }
+
+        if (el.bgWakewordToggle) {
+          el.bgWakewordToggle.addEventListener('change', async () => {
+            const b = getNativeBridge();
+            if (!b) {
+              el.bgWakewordToggle.checked = false;
+              showToast('Background wake-word requires the Android app.');
+              return;
+            }
+            const enable = el.bgWakewordToggle.checked;
+            try {
+              if (enable) {
+                const perms = await b.requestAssistantPermissions();
+                if (!perms || !perms.microphone) {
+                  el.bgWakewordToggle.checked = false;
+                  showToast('Microphone permission is required for "Hey Buddy".');
+                  return;
+                }
+                await b.startBackgroundAssistant({ wakeWord: 'hey buddy' });
+                state.bgWakeEnabled = true;
+                safeWriteStorage(GLOBAL_KEYS.BG_WAKE_ENABLED, 'true');
+                showToast('Background "Hey Buddy" listener started');
+              } else {
+                await b.stopBackgroundAssistant();
+                state.bgWakeEnabled = false;
+                safeWriteStorage(GLOBAL_KEYS.BG_WAKE_ENABLED, 'false');
+                showToast('Background listener stopped');
+              }
+            } catch (err) {
+              el.bgWakewordToggle.checked = false;
+              state.bgWakeEnabled = false;
+              showToast('Could not update background listener.');
+            }
+          });
+        }
+
+        if (el.androidMicPermBtn) {
+          el.androidMicPermBtn.addEventListener('click', async () => {
+            const b = getNativeBridge();
+            if (!b) return;
+            try {
+              const p = await b.requestAssistantPermissions();
+              showToast(p && p.microphone ? 'Permissions granted' : 'Please allow Microphone & Notifications in Android settings');
+            } catch (e) {}
+          });
+        }
+
+        if (el.androidBatteryBtn) {
+          el.androidBatteryBtn.addEventListener('click', async () => {
+            const b = getNativeBridge();
+            if (!b) return;
+            try { await b.openBatteryOptimizationSettings(); } catch (e) {}
+          });
+        }
+
+        window.addEventListener('buddyWakeCommand', (ev) => {
+          const cmd = String((ev && ev.detail && ev.detail.command) || '').trim();
+          if (!cmd) {
+            openVoiceMode();
+            return;
+          }
+          if (!state.activeUser) return;
+          sendMessage(cmd, { fromVoiceMode: true });
+        });
+
+        if (capApp && typeof capApp.addListener === 'function') {
+          capApp.addListener('backButton', ({ canGoBack }) => {
+            if (el.bootSplash && !el.bootSplash.classList.contains('hidden')) { hideBootSplash(true); return; }
+            if (el.cmdPaletteModal.classList.contains('open')) { closeCommandPalette(); return; }
+            if (el.voiceOverlay.classList.contains('open')) { closeVoiceMode(); return; }
+            if (el.imageLightbox.classList.contains('open')) { el.imageLightbox.classList.remove('open'); return; }
+            if (el.confirmModal.classList.contains('open')) { closeConfirm(); return; }
+            if (el.pinSetupModal.classList.contains('open')) { closePinSetup(true); return; }
+            if (el.settingsModal.classList.contains('open')) { closeSettings(); return; }
+            if (el.modeMenu.classList.contains('open')) { closeModeMenu(); return; }
+            if (isMobileViewport() && el.appShell.classList.contains('sidebar-open-mobile')) {
+              setMobileSidebarOpen(false); updateMobileBottomNav('chat'); return;
+            }
+            if (canGoBack) window.history.back();
+            else capApp.minimizeApp().catch(() => {});
+          });
+        }
+      }
+
       function init() {
         applyTheme(state.theme);
         startBootIntro();
         restoreFocusTimer();
         initPWA();
         bindEvents();
+        initNativeAndroidIntegration();
         setInterval(checkDueReminders, 15000);
         bootstrapSession();
       }
