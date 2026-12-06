@@ -14,7 +14,6 @@ import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.AlarmClock
@@ -42,9 +41,6 @@ import com.getcapacitor.annotation.PermissionCallback
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileOutputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Locale
 
 @CapacitorPlugin(
@@ -69,8 +65,6 @@ class BuddyNativePlugin : Plugin() {
 
     private var torchEnabled = false
     private var pendingCameraFile: File? = null
-    @Volatile
-    private var updateDownloading = false
 
     private val torchCallback = object : CameraManager.TorchCallback() {
         override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
@@ -829,136 +823,15 @@ class BuddyNativePlugin : Plugin() {
                 context.packageManager.getPackageInfo(context.packageName, 0)
             }
             val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pInfo.longVersionCode else @Suppress("DEPRECATION") pInfo.versionCode.toLong()
-            val canInstall = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.packageManager.canRequestPackageInstalls() else true
             call.resolve(
                 JSObject()
-                    .put("versionName", pInfo.versionName ?: "2.3.0")
+                    .put("versionName", pInfo.versionName ?: "2.3.3")
                     .put("versionCode", code)
                     .put("packageName", context.packageName)
-                    .put("canRequestPackageInstalls", canInstall)
             )
         } catch (ex: Exception) {
-            call.resolve(JSObject().put("versionName", "2.3.0").put("versionCode", 20300).put("canRequestPackageInstalls", false))
+            call.resolve(JSObject().put("versionName", "2.3.3").put("versionCode", 20303))
         }
-    }
-
-    @PluginMethod
-    fun downloadAndInstallUpdate(call: PluginCall) {
-        val rawUrl = call.getString("url", "")?.trim().orEmpty()
-        if (!rawUrl.startsWith("https://")) {
-            call.resolve(JSObject().put("started", false).put("error", "Invalid update URL."))
-            return
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-            try {
-                val permIntent = Intent(
-                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:${context.packageName}")
-                ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-                context.startActivity(permIntent)
-            } catch (_: Exception) {
-            }
-            call.resolve(JSObject().put("started", false).put("needsInstallPermission", true))
-            return
-        }
-        if (updateDownloading) {
-            call.resolve(JSObject().put("started", true).put("alreadyRunning", true))
-            return
-        }
-
-        updateDownloading = true
-        call.resolve(JSObject().put("started", true))
-
-        Thread {
-            var conn: HttpURLConnection? = null
-            try {
-                emitJsEvent("buddyUpdateProgress", JSONObject().put("status", "downloading").put("percent", 0).toString())
-                var currentUrl = rawUrl
-                var redirects = 0
-                while (redirects < 6) {
-                    conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-                        instanceFollowRedirects = false
-                        connectTimeout = 15000
-                        readTimeout = 30000
-                        setRequestProperty("User-Agent", "Buddy-Android-Updater/2.3")
-                    }
-                    val code = conn.responseCode
-                    if (code in 301..308) {
-                        val nextLoc = conn.getHeaderField("Location")
-                        conn.disconnect()
-                        if (nextLoc.isNullOrBlank()) throw Exception("Redirect missing location.")
-                        currentUrl = URL(URL(currentUrl), nextLoc).toString()
-                        redirects++
-                        continue
-                    }
-                    break
-                }
-                val activeConn = conn ?: throw Exception("Connection unavailable.")
-                if (activeConn.responseCode !in 200..299) {
-                    throw Exception("Server returned HTTP ${activeConn.responseCode}.")
-                }
-                val totalBytes = activeConn.contentLengthLong
-                val dlDir = context.cacheDir
-                if (!dlDir.exists()) dlDir.mkdirs()
-                val outFile = File(dlDir, "Buddy-2.0-update.apk")
-                if (outFile.exists()) outFile.delete()
-
-                var downloaded = 0L
-                var lastPct = -1
-                activeConn.inputStream.use { input ->
-                    FileOutputStream(outFile).use { output ->
-                        val buf = ByteArray(16384)
-                        while (true) {
-                            val read = input.read(buf)
-                            if (read <= 0) break
-                            output.write(buf, 0, read)
-                            downloaded += read
-                            val pct = if (totalBytes > 0) ((downloaded * 100) / totalBytes).toInt().coerceIn(0, 99) else -1
-                            if (pct >= 0 && (pct - lastPct >= 4 || pct == 99)) {
-                                lastPct = pct
-                                emitJsEvent(
-                                    "buddyUpdateProgress",
-                                    JSONObject()
-                                        .put("status", "downloading")
-                                        .put("percent", pct)
-                                        .put("receivedBytes", downloaded)
-                                        .put("totalBytes", totalBytes)
-                                        .toString()
-                                )
-                            }
-                        }
-                    }
-                }
-                if (outFile.length() < 500_000L) {
-                    throw Exception("Downloaded APK file appears incomplete.")
-                }
-                emitJsEvent("buddyUpdateProgress", JSONObject().put("status", "installing").put("percent", 100).toString())
-                val apkUri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
-                mainHandler.post {
-                    try {
-                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(apkUri, "application/vnd.android.package-archive")
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        context.startActivity(installIntent)
-                    } catch (ex: Exception) {
-                        emitJsEvent(
-                            "buddyUpdateProgress",
-                            JSONObject().put("status", "error").put("message", ex.message ?: "Installer launch failed.").toString()
-                        )
-                    }
-                }
-            } catch (ex: Exception) {
-                emitJsEvent(
-                    "buddyUpdateProgress",
-                    JSONObject().put("status", "error").put("message", ex.message ?: "Download failed.").toString()
-                )
-            } finally {
-                updateDownloading = false
-                try { conn?.disconnect() } catch (_: Exception) {}
-            }
-        }.start()
     }
 
     private fun resolvePermissionStatus(call: PluginCall) {

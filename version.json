@@ -1,7 +1,7 @@
 {
-  "versionName": "2.3.2",
-  "versionCode": 20302,
-  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.3.2/Buddy-2.0.apk",
+  "versionName": "2.3.3",
+  "versionCode": 20303,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v2.3.3/Buddy-2.0.apk",
   "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
-  "notes": "Fixed in-app APK FileProvider installer path, plus PDF & document analysis, native mic & live voice orb, hardware controls, and 60fps performance."
+  "notes": "Clean Play-Protect-friendly build (removed in-app APK installer permission while keeping the in-app update popup + direct browser download), PDF & document analysis, native mic & live voice orb, hardware controls, and 60fps performance."
 }

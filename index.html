@@ -1691,7 +1691,7 @@
             </svg>
           </div>
           <h3 style="margin:2px 0 0; font-size:1.26rem;" id="about-app-name" class="brand-metallic">Buddy 2.0</h3>
-          <span class="about-version" id="about-version-tap" title="App version">Version 2.3.2</span>
+          <span class="about-version" id="about-version-tap" title="App version">Version 2.3.3</span>
           <p class="field-help" style="max-width:340px; font-size:0.84rem; color:var(--text-secondary);">
             Intelligent personal AI companion built for productivity, clarity, and cross-device privacy.
           </p>
@@ -1807,14 +1807,10 @@
       </div>
       <div class="modal-body" style="gap: 12px;">
         <p id="update-notes-text" class="field-help" style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5;"></p>
-        <div id="update-progress-wrap" style="display:none; flex-direction:column; gap:6px;">
-          <div class="update-progress-track"><div class="update-progress-fill" id="update-progress-fill"></div></div>
-          <span id="update-progress-label" class="field-help" style="font-size: 0.78rem;">Preparing download…</span>
-        </div>
       </div>
       <div class="modal-footer settings-row" style="justify-content: flex-end;">
         <button class="btn btn-secondary" id="update-later-btn" type="button">Later</button>
-        <button class="btn btn-primary" id="update-now-btn" type="button">Download &amp; Update</button>
+        <button class="btn btn-primary" id="update-now-btn" type="button">Download Update</button>
       </div>
     </div>
   </div>
@@ -1850,8 +1846,8 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
-      const APP_VERSION_NAME = '2.3.2';
-      const APP_VERSION_CODE = 20302;
+      const APP_VERSION_NAME = '2.3.3';
+      const APP_VERSION_CODE = 20303;
       const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
       const GLOBAL_KEYS = {
@@ -1990,7 +1986,6 @@
         nativeVersionCode: APP_VERSION_CODE,
         nativeVersionName: APP_VERSION_NAME,
         pendingUpdateInfo: null,
-        updateDownloading: false,
         updateChecking: false,
         lastUpdateCheckAt: 0,
         voiceLiveRms: 0,
@@ -2223,9 +2218,6 @@
         updateCloseBtn: document.getElementById('update-close-btn'),
         updateVersionBadge: document.getElementById('update-version-badge'),
         updateNotesText: document.getElementById('update-notes-text'),
-        updateProgressWrap: document.getElementById('update-progress-wrap'),
-        updateProgressFill: document.getElementById('update-progress-fill'),
-        updateProgressLabel: document.getElementById('update-progress-label'),
         updateLaterBtn: document.getElementById('update-later-btn'),
         updateNowBtn: document.getElementById('update-now-btn'),
         toastRegion: document.getElementById('toast-region')
@@ -5904,19 +5896,14 @@
         state.pendingUpdateInfo = info;
         el.updateVersionBadge.textContent = 'v' + (state.nativeVersionName || APP_VERSION_NAME) + ' -> v' + (info.versionName || '');
         el.updateNotesText.textContent = info.notes || 'A newer version of Buddy 2.0 with fixes and performance upgrades is ready.';
-        el.updateProgressWrap.style.display = state.updateDownloading ? 'flex' : 'none';
-        if (!state.updateDownloading) {
-          el.updateProgressFill.style.width = '0%';
-          el.updateProgressLabel.textContent = 'Ready to update';
-          el.updateNowBtn.disabled = false;
-          el.updateNowBtn.textContent = getNativeBridge() ? 'Download & Install' : 'Update Now';
-        }
+        el.updateNowBtn.disabled = false;
+        el.updateNowBtn.textContent = getNativeBridge() ? 'Download Update' : 'Update Now';
         el.updateModal.classList.add('open');
       }
 
       function closeUpdateModal(rememberDismiss) {
         if (el.updateModal) el.updateModal.classList.remove('open');
-        if (rememberDismiss && state.pendingUpdateInfo && !state.updateDownloading) {
+        if (rememberDismiss && state.pendingUpdateInfo) {
           safeWriteStorage(GLOBAL_KEYS.DISMISSED_UPDATE_VER, String(state.pendingUpdateInfo.versionCode || state.pendingUpdateInfo.versionName || ''));
         }
       }
@@ -5969,35 +5956,10 @@
         const info = state.pendingUpdateInfo;
         if (!info) return;
         const bridge = getNativeBridge();
-        if (bridge && typeof bridge.downloadAndInstallUpdate === 'function' && info.apkUrl) {
-          state.updateDownloading = true;
-          el.updateProgressWrap.style.display = 'flex';
-          el.updateProgressFill.style.width = '5%';
-          el.updateProgressLabel.textContent = 'Connecting to update server…';
-          el.updateNowBtn.disabled = true;
-          el.updateNowBtn.textContent = 'Downloading…';
-          try {
-            const res = await bridge.downloadAndInstallUpdate({ url: info.apkUrl, versionName: info.versionName || '' });
-            if (res && res.needsInstallPermission) {
-              state.updateDownloading = false;
-              el.updateProgressWrap.style.display = 'none';
-              el.updateNowBtn.disabled = false;
-              el.updateNowBtn.textContent = 'Download & Install';
-              el.updateProgressLabel.textContent = 'Allow "Install unknown apps" permission, then tap Download & Install again.';
-              el.updateProgressWrap.style.display = 'flex';
-              showToast('Enable "Allow from this source", then tap Download & Install');
-              return;
-            }
-            if (res && !res.started) {
-              throw new Error(res.error || 'Could not start update.');
-            }
-          } catch (err) {
-            state.updateDownloading = false;
-            el.updateNowBtn.disabled = false;
-            el.updateNowBtn.textContent = 'Retry Download';
-            el.updateProgressLabel.textContent = (err && err.message) ? err.message : 'Download failed.';
-            if (info.apkUrl) openSafeExternalUrl(info.apkUrl);
-          }
+        if (bridge && info.apkUrl) {
+          closeUpdateModal(false);
+          openSafeExternalUrl(info.apkUrl);
+          showToast('Opening Buddy 2.0 update download…');
           return;
         }
 
@@ -6716,31 +6678,6 @@
             state.ttsFinishCb = null;
             syncSpeakingButtonStates();
             if (cb) cb();
-          }
-        });
-
-        window.addEventListener('buddyUpdateProgress', (ev) => {
-          const detail = (ev && ev.detail) || {};
-          const st = String(detail.status || '');
-          const pct = Number(detail.percent);
-          if (st === 'downloading') {
-            el.updateProgressWrap.style.display = 'flex';
-            if (Number.isFinite(pct) && pct >= 0) {
-              el.updateProgressFill.style.width = Math.max(4, pct) + '%';
-              el.updateProgressLabel.textContent = 'Downloading Buddy 2.0 update… ' + pct + '%';
-            }
-          } else if (st === 'installing') {
-            state.updateDownloading = false;
-            el.updateProgressFill.style.width = '100%';
-            el.updateProgressLabel.textContent = 'Opening Android installer…';
-            el.updateNowBtn.disabled = false;
-            el.updateNowBtn.textContent = 'Install Now';
-          } else if (st === 'error') {
-            state.updateDownloading = false;
-            el.updateNowBtn.disabled = false;
-            el.updateNowBtn.textContent = 'Retry Download';
-            el.updateProgressLabel.textContent = detail.message || 'Could not download update.';
-            showToast(detail.message || 'Update download failed.');
           }
         });
 
