@@ -565,7 +565,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '2.8'
+          version: '2.9'
         },
         200,
         headers
@@ -763,7 +763,7 @@ export default {
         if (!rl.allowed) {
           return jsonRes({ error: { message: 'Too many requests. Try again in ' + rl.retryAfter + 's.' } }, 429, headers);
         }
-        const expectedClientId = env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID;
+        const expectedClientId = String(env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID).trim();
         const idToken = String(body.idToken || '').trim();
         const accessToken = String(body.accessToken || '').trim();
         let verifiedEmail = '';
@@ -778,9 +778,17 @@ export default {
           verifiedEmail = info.email || '';
           verifiedName = info.name || '';
         } else if (accessToken) {
-          const tRes = await fetch('https://www.googleapis.com/oauth2/v1/tokeninfo?access_token=' + encodeURIComponent(accessToken));
+          let tRes = await fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(accessToken));
+          if (!tRes.ok) {
+            tRes = await fetch('https://www.googleapis.com/oauth2/v1/tokeninfo?access_token=' + encodeURIComponent(accessToken));
+          }
           const tInfo = await tRes.json();
-          const audMatch = tInfo && (tInfo.issued_to === expectedClientId || tInfo.audience === expectedClientId);
+          const audMatch = tInfo && (
+            tInfo.aud === expectedClientId ||
+            tInfo.azp === expectedClientId ||
+            tInfo.issued_to === expectedClientId ||
+            tInfo.audience === expectedClientId
+          );
           if (!tRes.ok || !audMatch) {
             return jsonRes({ error: { message: 'Invalid Google access token.' } }, 401, headers);
           }
