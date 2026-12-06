@@ -5,8 +5,12 @@
 
 const ALLOWED_ORIGINS = [
   'https://prasanth636.github.io',
+  'https://localhost',
   'http://localhost',
-  'http://127.0.0.1'
+  'https://127.0.0.1',
+  'http://127.0.0.1',
+  'capacitor://localhost',
+  'ionic://localhost'
 ];
 
 const MODEL_MAP = {
@@ -233,19 +237,22 @@ const BUDDY_FUNCTION_DECLARATIONS = [
   }
 ];
 
+function isAllowedOrigin(origin) {
+  if (!origin || origin === 'null') return true;
+  return ALLOWED_ORIGINS.some((o) => origin === o || origin.startsWith(o + ':'));
+}
+
 function corsHeaders(origin) {
-  const allowed =
-    !origin ||
-    origin === 'null' ||
-    ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
-      ? origin || '*'
-      : 'https://prasanth636.github.io';
+  const allowed = isAllowedOrigin(origin)
+    ? (origin || '*')
+    : 'https://prasanth636.github.io';
 
   return {
     'Access-Control-Allow-Origin': allowed,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    'Access-Control-Max-Age': '86400'
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin'
   };
 }
 
@@ -463,7 +470,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '2.2'
+          version: '2.3'
         },
         200,
         headers
