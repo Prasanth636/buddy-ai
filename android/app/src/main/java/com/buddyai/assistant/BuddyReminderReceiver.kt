@@ -85,9 +85,10 @@ class BuddyReminderReceiver : BroadcastReceiver() {
                 .setSmallIcon(R.drawable.ic_stat_buddy)
                 .setContentTitle(title.ifBlank { "Buddy 2.0 Reminder" })
                 .setContentText(body.ifBlank { "Scheduled reminder" })
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                .setDefaults(NotificationCompat.DEFAULT_VIBRATE or NotificationCompat.DEFAULT_LIGHTS)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setAutoCancel(true)
                 .setContentIntent(tapPending)
                 .build()
@@ -114,7 +115,28 @@ class BuddyReminderReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pending)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if (am.canScheduleExactAlarms()) {
+                        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pending)
+                    } else {
+                        val openAppIntent = Intent(context, MainActivity::class.java)
+                        val showPending = PendingIntent.getActivity(
+                            context,
+                            id.hashCode(),
+                            openAppIntent,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                        am.setAlarmClock(AlarmManager.AlarmClockInfo(triggerAtMs, showPending), pending)
+                    }
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pending)
+                } else {
+                    am.setExact(AlarmManager.RTC_WAKEUP, triggerAtMs, pending)
+                }
+            } catch (_: Exception) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pending)
+            }
         }
 
         fun cancelAlarm(context: Context, id: String) {

@@ -78,6 +78,7 @@ class BuddyAssistantService : Service() {
         }
 
         shouldRun = true
+        pausedForForeground = false
         setPersistedEnabled(true)
         isServiceRunning = true
         activeInstance = this
@@ -136,10 +137,13 @@ class BuddyAssistantService : Service() {
             override fun onError(error: Int) {
                 isListening = false
                 if (!shouldRun) return
+                if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || error == SpeechRecognizer.ERROR_CLIENT) {
+                    destroyRecognizer()
+                }
                 backoffMs = if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
                     600L
                 } else {
-                    (backoffMs * 2L).coerceAtMost(8000L)
+                    (backoffMs * 2L).coerceAtMost(6000L)
                 }
                 scheduleNextListen(backoffMs)
             }
@@ -198,7 +202,31 @@ class BuddyAssistantService : Service() {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra(EXTRA_WAKE_COMMAND, command)
         }
-        startActivity(openIntent)
+        try {
+            startActivity(openIntent)
+        } catch (_: Exception) {
+        }
+        try {
+            val pending = PendingIntent.getActivity(
+                this,
+                9102,
+                openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val wakeNotif = NotificationCompat.Builder(this, CHANNEL_SERVICE)
+                .setSmallIcon(R.drawable.ic_stat_buddy)
+                .setContentTitle("Buddy 2.0 is listening")
+                .setContentText(if (command.isNotBlank()) command else "Tap to speak with Buddy 2.0")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setAutoCancel(true)
+                .setContentIntent(pending)
+                .setFullScreenIntent(pending, true)
+                .build()
+            val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            mgr.notify(9102, wakeNotif)
+        } catch (_: Exception) {
+        }
     }
 
     private fun destroyRecognizer() {

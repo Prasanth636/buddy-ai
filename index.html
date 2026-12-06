@@ -1804,8 +1804,8 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
-      const APP_VERSION_NAME = '2.5.1';
-      const APP_VERSION_CODE = 20501;
+      const APP_VERSION_NAME = '2.6.0';
+      const APP_VERSION_CODE = 20600;
       const GOOGLE_CLIENT_ID = '653984783912-1crt7lcot534pr9re0s0cvg2hj5qll3t.apps.googleusercontent.com';
       const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
@@ -1825,6 +1825,8 @@
 
       const APP_REGISTRY = [
         { id: 'youtube', name: 'YouTube', aliases: ['youtube', 'yt'], pkg: 'com.google.android.youtube', webUrl: 'https://www.youtube.com' },
+        { id: 'google', name: 'Google', aliases: ['google', 'google search', 'search'], pkg: 'com.google.android.googlequicksearchbox', webUrl: 'https://www.google.com' },
+        { id: 'contacts', name: 'Contacts', aliases: ['contacts', 'contact', 'address book'], pkg: 'com.google.android.contacts', webUrl: 'https://contacts.google.com' },
         { id: 'instagram', name: 'Instagram', aliases: ['instagram', 'insta', 'ig'], pkg: 'com.instagram.android', webUrl: 'https://www.instagram.com' },
         { id: 'whatsapp', name: 'WhatsApp', aliases: ['whatsapp', 'wa', 'whats app'], pkg: 'com.whatsapp', webUrl: 'https://web.whatsapp.com' },
         { id: 'spotify', name: 'Spotify', aliases: ['spotify'], pkg: 'com.spotify.music', webUrl: 'https://open.spotify.com' },
@@ -6329,6 +6331,15 @@
             if (status && typeof status.notifications === 'boolean') {
               state.nativeNotifGranted = status.notifications;
               renderTasksAndReminders();
+              if (!status.notifications && typeof bridge.requestNotificationPermission === 'function') {
+                setTimeout(async () => {
+                  try {
+                    const p = await bridge.requestNotificationPermission();
+                    state.nativeNotifGranted = Boolean(p && p.granted);
+                    renderTasksAndReminders();
+                  } catch (e) {}
+                }, 1200);
+              }
             }
           } catch (e) {}
         } else {

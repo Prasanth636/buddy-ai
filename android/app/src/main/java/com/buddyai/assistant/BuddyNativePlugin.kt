@@ -2,6 +2,7 @@ package com.buddyai.assistant
 
 import android.Manifest
 import android.app.Activity
+import android.app.SearchManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -17,6 +18,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.AlarmClock
+import android.provider.ContactsContract
 import android.provider.MediaStore
 import android.provider.Settings
 import android.speech.RecognitionListener
@@ -109,13 +111,103 @@ class BuddyNativePlugin : Plugin() {
 
     @PluginMethod
     fun openApp(call: PluginCall) {
+        val appName = call.getString("appName", "")?.trim().orEmpty().lowercase(Locale.US)
         val packageName = call.getString("packageName", "")?.trim().orEmpty()
         val action = call.getString("action", "")?.trim().orEmpty()
         val playStoreUrl = call.getString("playStoreUrl", "")?.trim().orEmpty()
         val webUrl = call.getString("webUrl", "")?.trim().orEmpty()
+        val query = call.getString("query", "")?.trim().orEmpty()
 
         val result = JSObject()
         val pm = context.packageManager
+
+        if (query.isNotEmpty()) {
+            val encoded = Uri.encode(query)
+            if (packageName == "com.google.android.youtube" || appName.contains("youtube")) {
+                if (launchExternalIntent("https://www.youtube.com/results?search_query=$encoded")) {
+                    result.put("opened", true).put("method", "youtube_search")
+                    call.resolve(result)
+                    return
+                }
+            }
+            if (packageName == "com.google.android.googlequicksearchbox" ||
+                packageName == "com.android.chrome" ||
+                appName.contains("google") ||
+                appName.contains("chrome")
+            ) {
+                try {
+                    val searchIntent = Intent(Intent.ACTION_WEB_SEARCH).apply {
+                        putExtra(SearchManager.QUERY, query)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    if (searchIntent.resolveActivity(pm) != null) {
+                        context.startActivity(searchIntent)
+                        result.put("opened", true).put("method", "web_search")
+                        call.resolve(result)
+                        return
+                    }
+                } catch (_: Exception) {
+                }
+                if (launchExternalIntent("https://www.google.com/search?q=$encoded")) {
+                    result.put("opened", true).put("method", "google_search_url")
+                    call.resolve(result)
+                    return
+                }
+            }
+            if (packageName == "com.whatsapp" || appName.contains("whatsapp")) {
+                val phoneMatch = Regex("^(\\+?\\d{7,15})\\s*[:\\-]\\s*(.+)$").find(query)
+                val waUrl = if (phoneMatch != null) {
+                    val digits = phoneMatch.groupValues[1].replace("+", "")
+                    val msg = Uri.encode(phoneMatch.groupValues[2].trim())
+                    "https://api.whatsapp.com/send?phone=$digits&text=$msg"
+                } else {
+                    "https://api.whatsapp.com/send?text=$encoded"
+                }
+                if (launchExternalIntent(waUrl)) {
+                    result.put("opened", true).put("method", "whatsapp_prefill")
+                    call.resolve(result)
+                    return
+                }
+            }
+            if (packageName == "com.google.android.apps.maps" || appName.contains("maps")) {
+                if (launchExternalIntent("geo:0,0?q=$encoded")) {
+                    result.put("opened", true).put("method", "maps_search")
+                    call.resolve(result)
+                    return
+                }
+            }
+            if (packageName == "com.spotify.music" || appName.contains("spotify")) {
+                if (launchExternalIntent("spotify:search:$encoded") ||
+                    launchExternalIntent("https://open.spotify.com/search/$encoded")
+                ) {
+                    result.put("opened", true).put("method", "spotify_search")
+                    call.resolve(result)
+                    return
+                }
+            }
+            if (packageName == "com.android.vending" || appName.contains("play store")) {
+                if (launchExternalIntent("market://search?q=$encoded&c=apps")) {
+                    result.put("opened", true).put("method", "playstore_search")
+                    call.resolve(result)
+                    return
+                }
+            }
+        }
+
+        if (packageName == "com.google.android.contacts" || appName.contains("contact")) {
+            try {
+                val contactsIntent = Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                if (contactsIntent.resolveActivity(pm) != null) {
+                    context.startActivity(contactsIntent)
+                    result.put("opened", true).put("method", "contacts_view")
+                    call.resolve(result)
+                    return
+                }
+            } catch (_: Exception) {
+            }
+        }
 
         if (action.isNotEmpty()) {
             try {
