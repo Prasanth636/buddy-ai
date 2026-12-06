@@ -4,6 +4,8 @@
  */
 
 const ALLOWED_ORIGINS = [
+  'https://vorqen-buddy.pages.dev',
+  'https://buddy-ai.pages.dev',
   'https://prasanth636.github.io',
   'https://localhost',
   'http://localhost',
@@ -528,7 +530,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '2.6'
+          version: '2.7'
         },
         200,
         headers
