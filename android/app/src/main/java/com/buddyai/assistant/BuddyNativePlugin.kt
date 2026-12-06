@@ -267,7 +267,26 @@ class BuddyNativePlugin : Plugin() {
                 } catch (_: Exception) {
                 }
             }
+        }
 
+        val dynamicPkg = if (appName.isNotEmpty()) findInstalledLauncherPackage(appName) else null
+        if (!dynamicPkg.isNullOrEmpty()) {
+            val dynIntent = pm.getLaunchIntentForPackage(dynamicPkg)
+            if (dynIntent != null) {
+                try {
+                    dynIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(dynIntent)
+                    result.put("opened", true)
+                    result.put("method", "dynamic_launcher")
+                    result.put("packageName", dynamicPkg)
+                    call.resolve(result)
+                    return
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        if (packageName.isNotEmpty()) {
             val openedPlay = launchPlayStoreUri(packageName, playStoreUrl)
             result.put("opened", false)
             result.put("openedPlayStore", openedPlay)
@@ -1275,6 +1294,33 @@ class BuddyNativePlugin : Plugin() {
             getPermissionState("notifications") == PermissionState.GRANTED
         } else true
         call.resolve(JSObject().put("microphone", hasMic).put("notifications", hasNotif))
+    }
+
+    private fun findInstalledLauncherPackage(appNameQuery: String): String? {
+        val clean = appNameQuery.trim().lowercase(Locale.US)
+        if (clean.isEmpty()) return null
+        return try {
+            val pm = context.packageManager
+            val mainIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(mainIntent, PackageManager.ResolveInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(mainIntent, 0)
+            }
+            var substringHit: String? = null
+            for (ri in resolved) {
+                val pkg = ri.activityInfo?.packageName ?: continue
+                val label = ri.loadLabel(pm)?.toString()?.trim()?.lowercase(Locale.US).orEmpty()
+                if (label == clean) return pkg
+                if (substringHit == null && (label.contains(clean) || clean.contains(label))) {
+                    substringHit = pkg
+                }
+            }
+            substringHit
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun isPackageInstalled(pkg: String): Boolean {

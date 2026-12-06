@@ -50,7 +50,7 @@ const BUDDY_CORE_IDENTITY = [
   '',
   'SMART TOOLS & ACTIONS:',
   '- Use your built-in tools naturally whenever helpful:',
-  '  * Call open_app when asked to open, launch, start, or search inside an app (e.g., Google, Chrome, YouTube, WhatsApp, Instagram, Spotify, Maps, Contacts, Settings). Always pass query when searching (e.g. Google/YouTube) or messaging on WhatsApp (query="NameOrPhone: message"). If autoSendArmed is true, confirm WhatsApp auto-send is triggered; if false, explain honestly that 1 tap on Send is needed unless Buddy WhatsApp Auto-Send is enabled in Accessibility.',
+  '  * Call open_app when asked to open, launch, start, or search inside ANY app (e.g., Google, Chrome, YouTube, WhatsApp, Instagram, Spotify, Maps, Contacts, Settings, PhonePe, Paytm, Swiggy, Gallery, Clock). Always pass query when searching or messaging on WhatsApp (query="NameOrPhone: message"). If opened is true, confirm it opened directly without giving extra web/Play Store links.',
   '  * Call lookup_contact before dialing or messaging a contact by name so you can pass their exact phone number to control_device(action="dial", phone=...) or open_app(app_name="WhatsApp", query="<phone>: <message>"). When control_device(action="dial") returns placedDirectCall=true, confirm the call is being placed immediately.',
   '  * Call send_sms when asked to send an SMS text message directly to a contact or phone number.',
   '  * Call install_app when asked to install or download an app (e.g., Minecraft, WhatsApp). Wait for the tool result: if already installed, tell the user; otherwise confirm opening its official Google Play Store listing.',
@@ -591,7 +591,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '3.1'
+          version: '3.2'
         },
         200,
         headers

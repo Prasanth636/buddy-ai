@@ -118,7 +118,13 @@ class BuddyAssistantService : Service() {
         }
 
         destroyRecognizer()
-        val rec = SpeechRecognizer.createSpeechRecognizer(this)
+        val rec = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
+        ) {
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(this)
+        } else {
+            SpeechRecognizer.createSpeechRecognizer(this)
+        }
         recognizer = rec
         rec.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
@@ -269,13 +275,23 @@ class BuddyAssistantService : Service() {
             Intent(this, BuddyAssistantService::class.java).apply { action = ACTION_STOP },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val askIntent = PendingIntent.getActivity(
+            this,
+            2,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra(EXTRA_WAKE_COMMAND, "")
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 
         return NotificationCompat.Builder(this, CHANNEL_SERVICE)
             .setSmallIcon(R.drawable.ic_stat_buddy)
             .setContentTitle("Buddy 2.0 Voice Active")
-            .setContentText("Listening for \"Hey Buddy\" · Tap Stop to turn off mic")
+            .setContentText("Listening for \"Hey Buddy\" · Tap Ask Buddy or Stop")
             .setOngoing(true)
-            .setContentIntent(openIntent)
+            .setContentIntent(askIntent)
+            .addAction(0, "Ask Buddy", askIntent)
             .addAction(0, "Stop", stopIntent)
             .build()
     }
