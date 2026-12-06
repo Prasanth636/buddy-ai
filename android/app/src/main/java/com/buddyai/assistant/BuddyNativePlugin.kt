@@ -1,30 +1,111 @@
 package com.buddyai.assistant
 
 import android.Manifest
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.AlarmClock
+import android.provider.MediaStore
 import android.provider.Settings
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.util.Base64
+import android.view.KeyEvent
+import androidx.activity.result.ActivityResult
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.annotation.Permission
 import com.getcapacitor.annotation.PermissionCallback
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.Locale
 
 @CapacitorPlugin(
     name = "BuddyNative",
     permissions = [
         Permission(alias = "microphone", strings = [Manifest.permission.RECORD_AUDIO]),
-        Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS])
+        Permission(alias = "notifications", strings = [Manifest.permission.POST_NOTIFICATIONS]),
+        Permission(alias = "camera", strings = [Manifest.permission.CAMERA])
     ]
 )
 class BuddyNativePlugin : Plugin() {
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var speechActive = false
+    private var speechSessionId = 0L
+
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var pendingTtsText: String? = null
+    private var pendingTtsId: String? = null
+
+    private var torchEnabled = false
+    private var pendingCameraFile: File? = null
+
+    private val torchCallback = object : CameraManager.TorchCallback() {
+        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+            torchEnabled = enabled
+        }
+    }
+
+    override fun load() {
+        super.load()
+        try {
+            val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            cm.registerTorchCallback(torchCallback, mainHandler)
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun handleOnDestroy() {
+        try {
+            val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            cm.unregisterTorchCallback(torchCallback)
+        } catch (_: Exception) {
+        }
+        destroySpeechRecognizer()
+        try {
+            tts?.stop()
+            tts?.shutdown()
+        } catch (_: Exception) {
+        }
+        tts = null
+        ttsReady = false
+        super.handleOnDestroy()
+    }
+
+    private fun emitJsEvent(eventName: String, detailJson: String = "{}") {
+        mainHandler.post {
+            bridge?.webView?.evaluateJavascript(
+                "window.dispatchEvent(new CustomEvent('$eventName', { detail: $detailJson }));",
+                null
+            )
+        }
+    }
 
     @PluginMethod
     fun openApp(call: PluginCall) {
@@ -38,9 +119,7 @@ class BuddyNativePlugin : Plugin() {
 
         if (action.isNotEmpty()) {
             try {
-                val actionIntent = Intent(action).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
+                val actionIntent = Intent(action).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
                 if (actionIntent.resolveActivity(pm) != null) {
                     context.startActivity(actionIntent)
                     result.put("opened", true)
@@ -74,14 +153,14 @@ class BuddyNativePlugin : Plugin() {
         }
 
         if (webUrl.startsWith("https://")) {
-            val openedWeb = openBrowserUri(webUrl)
+            val openedWeb = launchExternalIntent(webUrl)
             result.put("opened", openedWeb)
             result.put("method", "web")
             call.resolve(result)
             return
         }
 
-        val openedStoreSearch = if (playStoreUrl.startsWith("https://")) openBrowserUri(playStoreUrl) else false
+        val openedStoreSearch = if (playStoreUrl.startsWith("https://")) launchExternalIntent(playStoreUrl) else false
         result.put("opened", false)
         result.put("openedPlayStore", openedStoreSearch)
         call.resolve(result)
@@ -107,6 +186,513 @@ class BuddyNativePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun toggleFlashlight(call: PluginCall) {
+        val requested = call.getString("state", "toggle")?.lowercase(Locale.US) ?: "toggle"
+        try {
+            val cm = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            var flashCamId: String? = null
+            for (id in cm.cameraIdList) {
+                val chars = cm.getCameraCharacteristics(id)
+                val hasFlash = chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+                val lens = chars.get(CameraCharacteristics.LENS_FACING)
+                if (hasFlash && (lens == CameraCharacteristics.LENS_FACING_BACK || flashCamId == null)) {
+                    flashCamId = id
+                    if (lens == CameraCharacteristics.LENS_FACING_BACK) break
+                }
+            }
+            if (flashCamId == null) {
+                call.resolve(JSObject().put("ok", false).put("error", "No flashlight hardware found on this device."))
+                return
+            }
+            val next = when (requested) {
+                "on", "true", "enable" -> true
+                "off", "false", "disable" -> false
+                else -> !torchEnabled
+            }
+            cm.setTorchMode(flashCamId, next)
+            torchEnabled = next
+            call.resolve(JSObject().put("ok", true).put("state", if (next) "on" else "off"))
+        } catch (ex: Exception) {
+            call.resolve(JSObject().put("ok", false).put("error", ex.message ?: "Flashlight unavailable."))
+        }
+    }
+
+    @PluginMethod
+    fun controlCamera(call: PluginCall) {
+        val mode = call.getString("mode", "open")?.lowercase(Locale.US) ?: "open"
+        if (getPermissionState("camera") != PermissionState.GRANTED) {
+            requestPermissionForAlias("camera", call, "onCameraPermissionResult")
+            return
+        }
+        executeCameraAction(call, mode)
+    }
+
+    @PermissionCallback
+    private fun onCameraPermissionResult(call: PluginCall) {
+        val mode = call.getString("mode", "open")?.lowercase(Locale.US) ?: "open"
+        if (getPermissionState("camera") != PermissionState.GRANTED && mode == "capture_chat") {
+            call.resolve(JSObject().put("ok", false).put("error", "Camera permission denied."))
+            return
+        }
+        executeCameraAction(call, mode)
+    }
+
+    private fun executeCameraAction(call: PluginCall, mode: String) {
+        try {
+            if (mode == "capture_chat") {
+                val dir = File(context.cacheDir, "camera").apply { mkdirs() }
+                val photoFile = File(dir, "buddy_cam_${System.currentTimeMillis()}.jpg")
+                pendingCameraFile = photoFile
+                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", photoFile)
+                val captureIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+                    putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                    addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                startActivityForResult(call, captureIntent, "onCameraCaptureResult")
+                return
+            }
+
+            val camIntent = when (mode) {
+                "video" -> Intent(MediaStore.INTENT_ACTION_VIDEO_CAMERA)
+                "photo" -> Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                "selfie" -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply {
+                    putExtra("android.intent.extras.CAMERA_FACING", 1)
+                    putExtra("android.intent.extras.LENS_FACING_FRONT", 1)
+                    putExtra("com.google.assistant.extra.USE_FRONT_CAMERA", true)
+                }
+                else -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+            }.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+
+            if (camIntent.resolveActivity(context.packageManager) != null) {
+                context.startActivity(camIntent)
+                call.resolve(JSObject().put("ok", true).put("mode", mode))
+            } else {
+                val fallback = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+                context.startActivity(fallback)
+                call.resolve(JSObject().put("ok", true).put("mode", mode))
+            }
+        } catch (ex: Exception) {
+            call.resolve(JSObject().put("ok", false).put("error", ex.message ?: "Could not open camera."))
+        }
+    }
+
+    @ActivityCallback
+    private fun onCameraCaptureResult(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        val file = pendingCameraFile
+        pendingCameraFile = null
+        if (result.resultCode != Activity.RESULT_OK || file == null || !file.exists()) {
+            call.resolve(JSObject().put("ok", false).put("cancelled", true))
+            return
+        }
+        try {
+            val raw = BitmapFactory.decodeFile(file.absolutePath)
+            if (raw == null) {
+                call.resolve(JSObject().put("ok", false).put("error", "Could not read captured photo."))
+                return
+            }
+            val maxDim = 1280
+            val scale = minOf(maxDim.toFloat() / raw.width, maxDim.toFloat() / raw.height, 1f)
+            val scaled = if (scale < 1f) {
+                Bitmap.createScaledBitmap(raw, (raw.width * scale).toInt(), (raw.height * scale).toInt(), true)
+            } else {
+                raw
+            }
+            val baos = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 82, baos)
+            val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+            if (scaled !== raw) raw.recycle()
+            scaled.recycle()
+            file.delete()
+            call.resolve(
+                JSObject()
+                    .put("ok", true)
+                    .put("captured", true)
+                    .put("mimeType", "image/jpeg")
+                    .put("imageBase64", b64)
+            )
+        } catch (ex: Exception) {
+            call.resolve(JSObject().put("ok", false).put("error", ex.message ?: "Photo processing error."))
+        }
+    }
+
+    @PluginMethod
+    fun controlDevice(call: PluginCall) {
+        val action = call.getString("action", "")?.lowercase(Locale.US)?.trim().orEmpty()
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        try {
+            when (action) {
+                "volume_up" -> {
+                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI)
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "volume_down" -> {
+                    audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI)
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "volume_mute" -> {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, AudioManager.FLAG_SHOW_UI)
+                    } else {
+                        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 0, AudioManager.FLAG_SHOW_UI)
+                    }
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "volume_max" -> {
+                    val maxVol = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                    audio.setStreamVolume(AudioManager.STREAM_MUSIC, maxVol, AudioManager.FLAG_SHOW_UI)
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "media_play_pause" -> {
+                    sendMediaKey(audio, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "media_next" -> {
+                    sendMediaKey(audio, KeyEvent.KEYCODE_MEDIA_NEXT)
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "media_prev" -> {
+                    sendMediaKey(audio, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "wifi_panel" -> {
+                    val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
+                    } else {
+                        Intent(Settings.ACTION_WIFI_SETTINGS)
+                    }
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(intent)
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "bluetooth_settings" -> {
+                    context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "brightness_settings" -> {
+                    context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "dnd_settings" -> {
+                    val dndAction = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        Settings.ACTION_ZEN_MODE_PRIORITY_SETTINGS
+                    } else {
+                        Settings.ACTION_SOUND_SETTINGS
+                    }
+                    try {
+                        context.startActivity(Intent(dndAction).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                    } catch (_: Exception) {
+                        context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                    }
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "battery_settings" -> {
+                    context.startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "set_alarm" -> {
+                    val hour = call.getInt("hour", 7) ?: 7
+                    val minute = call.getInt("minute", 0) ?: 0
+                    val label = call.getString("label", "Buddy 2.0 Alarm") ?: "Buddy 2.0 Alarm"
+                    val alarmIntent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+                        putExtra(AlarmClock.EXTRA_HOUR, hour.coerceIn(0, 23))
+                        putExtra(AlarmClock.EXTRA_MINUTES, minute.coerceIn(0, 59))
+                        putExtra(AlarmClock.EXTRA_MESSAGE, label)
+                        putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(alarmIntent)
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                "dial" -> {
+                    val phone = call.getString("phone", "")?.trim().orEmpty()
+                    val uri = if (phone.isNotEmpty()) Uri.parse("tel:${Uri.encode(phone)}") else Uri.parse("tel:")
+                    context.startActivity(Intent(Intent.ACTION_DIAL, uri).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+                    call.resolve(JSObject().put("ok", true).put("action", action))
+                }
+                else -> call.resolve(JSObject().put("ok", false).put("error", "Unsupported device action."))
+            }
+        } catch (ex: Exception) {
+            call.resolve(JSObject().put("ok", false).put("error", ex.message ?: "Device action failed."))
+        }
+    }
+
+    private fun sendMediaKey(audio: AudioManager, keyCode: Int) {
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        audio.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+    }
+
+    @PluginMethod
+    fun startSpeechInput(call: PluginCall) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microphone", call, "onSpeechMicPermissionResult")
+            return
+        }
+        startNativeSpeechInternal(call)
+    }
+
+    @PermissionCallback
+    private fun onSpeechMicPermissionResult(call: PluginCall) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            call.resolve(JSObject().put("started", false).put("error", "not-allowed"))
+            return
+        }
+        startNativeSpeechInternal(call)
+    }
+
+    private fun startNativeSpeechInternal(call: PluginCall) {
+        val lang = call.getString("lang", "")?.trim().orEmpty()
+        BuddyAssistantService.setForegroundMicHold(true)
+        mainHandler.post {
+            destroySpeechRecognizer()
+            if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+                BuddyAssistantService.setForegroundMicHold(false)
+                call.resolve(JSObject().put("started", false).put("error", "unavailable"))
+                return@post
+            }
+
+            val myId = ++speechSessionId
+            val rec = SpeechRecognizer.createSpeechRecognizer(context)
+            speechRecognizer = rec
+            speechActive = true
+            var emittedResult = false
+
+            rec.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    if (myId == speechSessionId) emitJsEvent("buddySpeechReady")
+                }
+
+                override fun onBeginningOfSpeech() {}
+
+                override fun onRmsChanged(rmsdB: Float) {
+                    if (myId != speechSessionId) return
+                    val norm = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
+                    emitJsEvent("buddySpeechRms", JSONObject().put("rms", norm.toDouble()).toString())
+                }
+
+                override fun onBufferReceived(buffer: ByteArray?) {}
+
+                override fun onEndOfSpeech() {
+                    if (myId == speechSessionId) {
+                        speechActive = false
+                    }
+                }
+
+                override fun onError(error: Int) {
+                    if (myId != speechSessionId) return
+                    speechActive = false
+                    BuddyAssistantService.setForegroundMicHold(false)
+                    val code = when (error) {
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "not-allowed"
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "no-speech"
+                        SpeechRecognizer.ERROR_AUDIO -> "audio-capture"
+                        SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "network"
+                        else -> "error-$error"
+                    }
+                    emitJsEvent(
+                        "buddySpeechError",
+                        JSONObject().put("error", code).toString()
+                    )
+                    emitJsEvent("buddySpeechEnd", JSONObject().put("hadResult", emittedResult).toString())
+                }
+
+                override fun onResults(results: Bundle?) {
+                    if (myId != speechSessionId) return
+                    speechActive = false
+                    BuddyAssistantService.setForegroundMicHold(false)
+                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
+                    if (text.isNotEmpty()) {
+                        emittedResult = true
+                        emitJsEvent("buddySpeechResult", JSONObject().put("text", text).toString())
+                    }
+                    emitJsEvent("buddySpeechEnd", JSONObject().put("hadResult", emittedResult).toString())
+                }
+
+                override fun onPartialResults(partialResults: Bundle?) {
+                    if (myId != speechSessionId) return
+                    val text = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
+                    if (text.isNotEmpty()) {
+                        emitJsEvent("buddySpeechPartial", JSONObject().put("text", text).toString())
+                    }
+                }
+
+                override fun onEvent(eventType: Int, params: Bundle?) {}
+            })
+
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                if (lang.isNotEmpty()) putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+            }
+            try {
+                rec.startListening(intent)
+                call.resolve(JSObject().put("started", true))
+            } catch (ex: Exception) {
+                speechActive = false
+                BuddyAssistantService.setForegroundMicHold(false)
+                call.resolve(JSObject().put("started", false).put("error", ex.message ?: "start-failed"))
+            }
+        }
+    }
+
+    @PluginMethod
+    fun stopSpeechInput(call: PluginCall) {
+        val abort = call.getBoolean("abort", false) ?: false
+        mainHandler.post {
+            if (abort) {
+                speechSessionId++
+                destroySpeechRecognizer()
+                BuddyAssistantService.setForegroundMicHold(false)
+                emitJsEvent("buddySpeechEnd", JSONObject().put("hadResult", false).toString())
+            } else {
+                try {
+                    speechRecognizer?.stopListening()
+                } catch (_: Exception) {
+                    destroySpeechRecognizer()
+                    BuddyAssistantService.setForegroundMicHold(false)
+                }
+            }
+            call.resolve(JSObject().put("stopped", true))
+        }
+    }
+
+    private fun destroySpeechRecognizer() {
+        speechActive = false
+        try {
+            speechRecognizer?.cancel()
+            speechRecognizer?.destroy()
+        } catch (_: Exception) {
+        }
+        speechRecognizer = null
+    }
+
+    @PluginMethod
+    fun speakText(call: PluginCall) {
+        val text = call.getString("text", "")?.trim().orEmpty()
+        val utteranceId = call.getString("id", "utt_${System.currentTimeMillis()}") ?: "utt"
+        if (text.isEmpty()) {
+            call.resolve(JSObject().put("spoken", false))
+            return
+        }
+        ensureTts {
+            if (!ttsReady) {
+                emitJsEvent("buddyTtsEnd", JSONObject().put("id", utteranceId).toString())
+                return@ensureTts
+            }
+            tts?.stop()
+            tts?.setSpeechRate(1.04f)
+            tts?.setPitch(1.0f)
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        }
+        if (!ttsReady) {
+            pendingTtsText = text
+            pendingTtsId = utteranceId
+        }
+        call.resolve(JSObject().put("spoken", true).put("id", utteranceId))
+    }
+
+    @PluginMethod
+    fun stopSpeaking(call: PluginCall) {
+        pendingTtsText = null
+        pendingTtsId = null
+        try {
+            tts?.stop()
+        } catch (_: Exception) {
+        }
+        call.resolve(JSObject().put("stopped", true))
+    }
+
+    private fun ensureTts(onReady: () -> Unit) {
+        if (tts != null) {
+            if (ttsReady) onReady()
+            return
+        }
+        tts = TextToSpeech(context.applicationContext) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) {
+                tts?.language = Locale.getDefault()
+                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {
+                        emitJsEvent("buddyTtsStart", JSONObject().put("id", utteranceId ?: "").toString())
+                    }
+
+                    override fun onDone(utteranceId: String?) {
+                        emitJsEvent("buddyTtsEnd", JSONObject().put("id", utteranceId ?: "").toString())
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        emitJsEvent("buddyTtsEnd", JSONObject().put("id", utteranceId ?: "").toString())
+                    }
+
+                    override fun onError(utteranceId: String?, errorCode: Int) {
+                        emitJsEvent("buddyTtsEnd", JSONObject().put("id", utteranceId ?: "").toString())
+                    }
+                })
+                val queuedText = pendingTtsText
+                val queuedId = pendingTtsId
+                pendingTtsText = null
+                pendingTtsId = null
+                if (!queuedText.isNullOrEmpty() && !queuedId.isNullOrEmpty()) {
+                    tts?.setSpeechRate(1.04f)
+                    tts?.speak(queuedText, TextToSpeech.QUEUE_FLUSH, null, queuedId)
+                } else {
+                    onReady()
+                }
+            } else {
+                onReady()
+            }
+        }
+    }
+
+    @PluginMethod
+    fun openExternalUrl(call: PluginCall) {
+        val url = call.getString("url", "")?.trim().orEmpty()
+        val allowed = url.startsWith("https://") || url.startsWith("http://") || url.startsWith("mailto:") || url.startsWith("tel:")
+        if (!allowed) {
+            call.resolve(JSObject().put("opened", false))
+            return
+        }
+        call.resolve(JSObject().put("opened", launchExternalIntent(url)))
+    }
+
+    @PluginMethod
+    fun shareOrExportFile(call: PluginCall) {
+        val filename = call.getString("filename", "buddy-export.json")?.replace(Regex("[^a-zA-Z0-9._-]"), "_") ?: "buddy-export.json"
+        val content = call.getString("content", "") ?: ""
+        val mimeType = call.getString("mimeType", "application/json") ?: "application/json"
+        try {
+            val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val outFile = File(exportDir, filename)
+            outFile.writeText(content, Charsets.UTF_8)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, filename)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(shareIntent, "Save or Share $filename").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+            call.resolve(JSObject().put("shared", true))
+        } catch (ex: Exception) {
+            call.resolve(JSObject().put("shared", false).put("error", ex.message ?: "Export failed"))
+        }
+    }
+
+    @PluginMethod
+    fun setSystemBarTheme(call: PluginCall) {
+        val dark = call.getBoolean("dark", true) ?: true
+        mainHandler.post {
+            (activity as? MainActivity)?.applySystemBars(dark)
+        }
+        call.resolve(JSObject().put("ok", true))
+    }
+
+    @PluginMethod
     fun scheduleNotification(call: PluginCall) {
         val id = call.getString("id", "")?.trim().orEmpty()
         val title = call.getString("title", "Buddy 2.0 Reminder") ?: "Buddy 2.0 Reminder"
@@ -117,7 +703,6 @@ class BuddyNativePlugin : Plugin() {
             call.resolve(JSObject().put("scheduled", false))
             return
         }
-
         BuddyReminderReceiver.scheduleAlarm(context, id, title, body, triggerAtMs, persist = true)
         call.resolve(JSObject().put("scheduled", true))
     }
@@ -125,33 +710,24 @@ class BuddyNativePlugin : Plugin() {
     @PluginMethod
     fun cancelNotification(call: PluginCall) {
         val id = call.getString("id", "")?.trim().orEmpty()
-        if (id.isNotEmpty()) {
-            BuddyReminderReceiver.cancelAlarm(context, id)
-        }
+        if (id.isNotEmpty()) BuddyReminderReceiver.cancelAlarm(context, id)
         call.resolve(JSObject().put("cancelled", true))
     }
 
     @PluginMethod
     fun startBackgroundAssistant(call: PluginCall) {
-        val hasMic = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
+        val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (!hasMic) {
             call.reject("Microphone permission is required.")
             return
         }
-
         val wakeWord = call.getString("wakeWord", "hey buddy") ?: "hey buddy"
         val svcIntent = Intent(context, BuddyAssistantService::class.java).apply {
             putExtra(BuddyAssistantService.EXTRA_WAKE_WORD, wakeWord)
         }
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(svcIntent)
-            } else {
-                context.startService(svcIntent)
-            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(svcIntent)
+            else context.startService(svcIntent)
             call.resolve(JSObject().put("running", true))
         } catch (ex: Exception) {
             call.reject("Could not start background service: ${ex.message}")
@@ -162,45 +738,34 @@ class BuddyNativePlugin : Plugin() {
     fun stopBackgroundAssistant(call: PluginCall) {
         context.stopService(Intent(context, BuddyAssistantService::class.java))
         context.getSharedPreferences(BuddyAssistantService.PREFS_SERVICE, 0)
-            .edit()
-            .putBoolean(BuddyAssistantService.KEY_BG_ENABLED, false)
-            .apply()
+            .edit().putBoolean(BuddyAssistantService.KEY_BG_ENABLED, false).apply()
         call.resolve(JSObject().put("running", false))
     }
 
     @PluginMethod
     fun getAssistantStatus(call: PluginCall) {
-        val hasMic = ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.RECORD_AUDIO
-        ) == PackageManager.PERMISSION_GRANTED
+        val hasMic = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val hasNotif = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        } else true
+        val hasCam = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
         call.resolve(
             JSObject()
                 .put("running", BuddyAssistantService.isServiceRunning)
                 .put("microphone", hasMic)
                 .put("notifications", hasNotif)
+                .put("camera", hasCam)
+                .put("torch", torchEnabled)
         )
     }
 
     @PluginMethod
     fun requestAssistantPermissions(call: PluginCall) {
         val aliases = mutableListOf<String>()
-        if (getPermissionState("microphone") != PermissionState.GRANTED) {
-            aliases.add("microphone")
-        }
+        if (getPermissionState("microphone") != PermissionState.GRANTED) aliases.add("microphone")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             getPermissionState("notifications") != PermissionState.GRANTED
-        ) {
-            aliases.add("notifications")
-        }
+        ) aliases.add("notifications")
         if (aliases.isEmpty()) {
             resolvePermissionStatus(call)
             return
@@ -216,14 +781,10 @@ class BuddyNativePlugin : Plugin() {
     @PluginMethod
     fun openBatteryOptimizationSettings(call: PluginCall) {
         try {
-            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
+            context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             call.resolve(JSObject().put("opened", true))
         } catch (_: Exception) {
-            val fallback = Intent(Settings.ACTION_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-            context.startActivity(fallback)
+            context.startActivity(Intent(Settings.ACTION_SETTINGS).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             call.resolve(JSObject().put("opened", true))
         }
     }
@@ -240,13 +801,23 @@ class BuddyNativePlugin : Plugin() {
         call.resolve(JSObject().put("played", true))
     }
 
+    @PluginMethod
+    fun playVoiceOnChime(call: PluginCall) {
+        playRawResource(R.raw.buddy_voice_on)
+        call.resolve(JSObject().put("played", true))
+    }
+
+    @PluginMethod
+    fun playVoiceSendChime(call: PluginCall) {
+        playRawResource(R.raw.buddy_voice_send)
+        call.resolve(JSObject().put("played", true))
+    }
+
     private fun resolvePermissionStatus(call: PluginCall) {
         val hasMic = getPermissionState("microphone") == PermissionState.GRANTED
         val hasNotif = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             getPermissionState("notifications") == PermissionState.GRANTED
-        } else {
-            true
-        }
+        } else true
         call.resolve(JSObject().put("microphone", hasMic).put("notifications", hasNotif))
     }
 
@@ -270,23 +841,18 @@ class BuddyNativePlugin : Plugin() {
                 val marketIntent = Intent(
                     Intent.ACTION_VIEW,
                     Uri.parse("market://details?id=${Uri.encode(packageName)}")
-                ).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
+                ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
                 context.startActivity(marketIntent)
                 return true
             } catch (_: Exception) {
             }
         }
-        return if (webFallback.startsWith("https://")) openBrowserUri(webFallback) else false
+        return if (webFallback.startsWith("https://")) launchExternalIntent(webFallback) else false
     }
 
-    private fun openBrowserUri(url: String): Boolean {
+    private fun launchExternalIntent(url: String): Boolean {
         return try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
             true
         } catch (_: Exception) {
             false
@@ -296,13 +862,8 @@ class BuddyNativePlugin : Plugin() {
     private fun playRawResource(resId: Int) {
         try {
             val mp = MediaPlayer.create(context, resId) ?: return
-            mp.setOnCompletionListener { player ->
-                try { player.release() } catch (_: Exception) {}
-            }
-            mp.setOnErrorListener { player, _, _ ->
-                try { player.release() } catch (_: Exception) {}
-                true
-            }
+            mp.setOnCompletionListener { player -> try { player.release() } catch (_: Exception) {} }
+            mp.setOnErrorListener { player, _, _ -> try { player.release() } catch (_: Exception) {}; true }
             mp.start()
         } catch (_: Exception) {
         }

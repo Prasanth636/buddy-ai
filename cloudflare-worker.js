@@ -47,8 +47,11 @@ const BUDDY_CORE_IDENTITY = [
   '',
   'SMART TOOLS & ACTIONS:',
   '- Use your built-in tools naturally whenever helpful:',
-  '  * Call open_app when asked to open, launch, start, or go to an app (e.g., YouTube, WhatsApp, Instagram, Spotify, Chrome, Camera, Google Maps, Settings, Telegram). Wait for the tool result: only confirm it opened if opened is true; if openedPlayStore is true or only a web fallback link card was created, explain honestly.',
+  '  * Call open_app when asked to open, launch, start, or go to an app (e.g., YouTube, WhatsApp, Instagram, Spotify, Chrome, Google Maps, Settings, Telegram). Wait for the tool result: only confirm it opened if opened is true; if openedPlayStore is true or only a web fallback link card was created, explain honestly.',
   '  * Call install_app when asked to install or download an app (e.g., Minecraft, WhatsApp). Wait for the tool result: if already installed, tell the user; otherwise confirm opening its official Google Play Store listing.',
+  '  * Call toggle_flashlight when asked to turn on, turn off, or toggle the phone flashlight/torch/light.',
+  '  * Call control_camera when asked to open the camera, switch to selfie/front camera, capture a photo, or record a video.',
+  '  * Call control_device when asked to change media volume, mute, play/pause/skip music, open Wi-Fi/Bluetooth/Display/Battery/Do-Not-Disturb settings panels, set a clock alarm, or open the phone dialer.',
   '  * Call save_memory or delete_memory when the user asks you to remember, update, or forget personal facts or preferences.',
   '  * Call create_task, complete_task, or delete_task (confirmation-gated) when managing to-do tasks.',
   '  * Call save_note, list_notes, or delete_note to manage saved notes.',
@@ -233,6 +236,43 @@ const BUDDY_FUNCTION_DECLARATIONS = [
         query: { type: 'STRING', description: 'Keyword or title of the note to delete.' }
       },
       required: ['query']
+    }
+  },
+  {
+    name: 'toggle_flashlight',
+    description: 'Turns the mobile phone flashlight/torch on, off, or toggles it.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        state: { type: 'STRING', description: 'Desired state: "on", "off", or "toggle".' }
+      },
+      required: ['state']
+    }
+  },
+  {
+    name: 'control_camera',
+    description: 'Opens or operates the device camera: open rear camera, selfie/front camera, take photo, capture photo into chat, or record video.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        mode: { type: 'STRING', description: 'Camera mode: "open", "selfie", "photo", "capture_chat", or "video".' }
+      },
+      required: ['mode']
+    }
+  },
+  {
+    name: 'control_device',
+    description: 'Controls mobile device hardware/system actions: volume, media playback, Wi-Fi/Bluetooth/Display/Battery/DND panels, Clock alarm, or Phone dialer.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        action: { type: 'STRING', description: 'Action key: "volume_up", "volume_down", "volume_mute", "volume_max", "media_play_pause", "media_next", "media_prev", "wifi_panel", "bluetooth_settings", "brightness_settings", "dnd_settings", "battery_settings", "set_alarm", or "dial".' },
+        hour: { type: 'NUMBER', description: 'Optional 0-23 hour for set_alarm.' },
+        minute: { type: 'NUMBER', description: 'Optional 0-59 minute for set_alarm.' },
+        label: { type: 'STRING', description: 'Optional label for set_alarm.' },
+        phone: { type: 'STRING', description: 'Optional phone number for dial.' }
+      },
+      required: ['action']
     }
   }
 ];
@@ -470,7 +510,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '2.3'
+          version: '2.4'
         },
         200,
         headers

@@ -3,7 +3,11 @@ package com.buddyai.assistant
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.View
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.getcapacitor.BridgeActivity
 
 class MainActivity : BridgeActivity() {
@@ -12,10 +16,20 @@ class MainActivity : BridgeActivity() {
         registerPlugin(BuddyNativePlugin::class.java)
         super.onCreate(savedInstanceState)
 
-        WindowCompat.setDecorFitsSystemWindows(window, true)
-        window.statusBarColor = Color.parseColor("#08090B")
-        window.navigationBarColor = Color.parseColor("#08090B")
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        applySystemBars(darkTheme = true)
 
+        val contentRoot = findViewById<View>(android.R.id.content)
+        ViewCompat.setOnApplyWindowInsetsListener(contentRoot) { view, insets ->
+            val sysBars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            view.setPadding(sysBars.left, sysBars.top, sysBars.right, maxOf(sysBars.bottom, ime.bottom))
+            WindowInsetsCompat.CONSUMED
+        }
+
+        bridge?.webView?.settings?.mediaPlaybackRequiresUserGesture = false
         handleWakeIntent(intent)
     }
 
@@ -23,6 +37,15 @@ class MainActivity : BridgeActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleWakeIntent(intent)
+    }
+
+    fun applySystemBars(darkTheme: Boolean) {
+        val bg = Color.parseColor(if (darkTheme) "#08090B" else "#F4F7FB")
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = !darkTheme
+        controller.isAppearanceLightNavigationBars = !darkTheme
     }
 
     private fun handleWakeIntent(incomingIntent: Intent?) {

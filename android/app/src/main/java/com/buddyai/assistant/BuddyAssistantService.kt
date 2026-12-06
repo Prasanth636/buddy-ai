@@ -80,19 +80,23 @@ class BuddyAssistantService : Service() {
         shouldRun = true
         setPersistedEnabled(true)
         isServiceRunning = true
+        activeInstance = this
 
         val porcupine = customPorcupineHook
         if (porcupine != null && porcupine.start(applicationContext) { dispatchWakeCommand("") }) {
             return START_STICKY
         }
 
-        scheduleNextListen(250L)
+        if (!pausedForForeground) {
+            scheduleNextListen(250L)
+        }
         return START_STICKY
     }
 
     override fun onDestroy() {
         shouldRun = false
         isServiceRunning = false
+        if (activeInstance === this) activeInstance = null
         mainHandler.removeCallbacksAndMessages(null)
         customPorcupineHook?.stop()
         destroyRecognizer()
@@ -100,13 +104,13 @@ class BuddyAssistantService : Service() {
     }
 
     private fun scheduleNextListen(delayMs: Long) {
-        if (!shouldRun) return
+        if (!shouldRun || pausedForForeground) return
         mainHandler.removeCallbacksAndMessages(null)
         mainHandler.postDelayed({ beginSpeechCycle() }, delayMs)
     }
 
     private fun beginSpeechCycle() {
-        if (!shouldRun || isListening) return
+        if (!shouldRun || isListening || pausedForForeground) return
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             scheduleNextListen(5000L)
             return
@@ -268,6 +272,25 @@ class BuddyAssistantService : Service() {
         var isServiceRunning: Boolean = false
 
         @Volatile
+        var pausedForForeground: Boolean = false
+
+        @Volatile
+        private var activeInstance: BuddyAssistantService? = null
+
+        @Volatile
         var customPorcupineHook: PorcupineEngineHook? = null
+
+        fun setForegroundMicHold(paused: Boolean) {
+            pausedForForeground = paused
+            val svc = activeInstance ?: return
+            svc.mainHandler.post {
+                if (paused) {
+                    svc.mainHandler.removeCallbacksAndMessages(null)
+                    svc.destroyRecognizer()
+                } else if (svc.shouldRun) {
+                    svc.scheduleNextListen(350L)
+                }
+            }
+        }
     }
 }
