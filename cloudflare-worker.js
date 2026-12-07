@@ -36,6 +36,7 @@ let searchGroundingDisabledUntil = 0;
 
 const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 const DEFAULT_GOOGLE_CLIENT_ID = '653984783912-1crt7lcot534pr9re0s0cvg2hj5qll3t.apps.googleusercontent.com';
+const DEFAULT_FEEDBACK_EMAIL = 'nothingtodowith00@gmail.com';
 let schemaInitialized = false;
 
 const BUDDY_CORE_IDENTITY = [
@@ -1063,7 +1064,8 @@ export default {
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
           liveAudio: Boolean(env.GEMINI_API_KEY),
-          version: '3.6'
+          feedbackEmailConfigured: Boolean(env.RESEND_API_KEY),
+          version: '3.7'
         },
         200,
         headers
@@ -1334,16 +1336,65 @@ export default {
         const attName = String(body.attachmentName || '').trim().slice(0, 120);
         const attB64 = String(body.attachmentB64 || '').slice(0, 350000);
         const appVer = String(body.appVersion || '').trim().slice(0, 32);
+        const contactEmail = String(body.contactEmail || '').trim().slice(0, 160);
         const fbId = 'fb_' + randomTokenHex(10);
         const now = Date.now();
+        const storedMsg = (contactEmail ? ('[From: ' + contactEmail + '] ') : '') + (message || ('Rating: ' + rating + '/5'));
         await env.DB
           .prepare(
             'INSERT INTO feedback (id, user_id, category, message, rating, app_version, attachment_name, attachment_b64, created_at) ' +
             'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
           )
-          .bind(fbId, optAuth ? optAuth.user.id : '', category, message || ('Rating: ' + rating + '/5'), rating, appVer, attName, attB64, now)
+          .bind(fbId, optAuth ? optAuth.user.id : '', category, storedMsg.slice(0, 3000), rating, appVer, attName, attB64, now)
           .run();
-        return jsonRes({ ok: true, id: fbId, category, createdAt: now }, 201, headers);
+
+        let emailed = false;
+        const targetEmail = String(env.FEEDBACK_TO_EMAIL || DEFAULT_FEEDBACK_EMAIL).trim();
+        if (env.RESEND_API_KEY && targetEmail) {
+          try {
+            const mailRes = await fetch('https://api.resend.com/emails', {
+              method: 'POST',
+              headers: {
+                'Authorization': 'Bearer ' + env.RESEND_API_KEY,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                from: env.RESEND_FROM_EMAIL || 'Buddy 2.0 <onboarding@resend.dev>',
+                to: [targetEmail],
+                subject: '[Buddy 2.0 Feedback] ' + category.toUpperCase() + (rating ? (' (' + rating + '/5)') : ''),
+                text:
+                  'Feedback ID: ' + fbId + '\n' +
+                  'Category: ' + category + '\n' +
+                  'Rating: ' + (rating || 'N/A') + '\n' +
+                  'App Version: ' + (appVer || 'Unknown') + '\n' +
+                  'Reply Email: ' + (contactEmail || (optAuth && optAuth.user ? optAuth.user.email : 'Anonymous')) + '\n\n' +
+                  (message || '(No message)')
+              })
+            });
+            emailed = mailRes.ok;
+          } catch (e) {}
+        }
+        return jsonRes({ ok: true, id: fbId, category, createdAt: now, emailed }, 201, headers);
+      }
+
+      if (request.method === 'GET' && path === '/api/admin/feedback') {
+        const adminKey = String(env.ADMIN_KEY || '').trim();
+        const hdrAuth = request.headers.get('Authorization') || '';
+        let authorized = Boolean(adminKey && hdrAuth === 'Bearer ' + adminKey);
+        if (!authorized) {
+          const authCheck = await getSessionAuth(request, env.DB).catch(() => null);
+          const ownerEmail = String(env.ADMIN_EMAIL || DEFAULT_FEEDBACK_EMAIL).trim().toLowerCase();
+          if (authCheck && authCheck.user && String(authCheck.user.email || '').toLowerCase() === ownerEmail) {
+            authorized = true;
+          }
+        }
+        if (!authorized) {
+          return jsonRes({ error: { message: 'Unauthorized.' } }, 401, headers);
+        }
+        const rows = await env.DB
+          .prepare('SELECT id, user_id, category, message, rating, app_version, attachment_name, created_at FROM feedback ORDER BY created_at DESC LIMIT 100')
+          .all();
+        return jsonRes({ items: (rows && rows.results) ? rows.results : [] }, 200, headers);
       }
 
       const auth = await getSessionAuth(request, env.DB);

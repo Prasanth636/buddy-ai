@@ -950,6 +950,30 @@ class BuddyNativePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun shareText(call: PluginCall) {
+        val text = call.getString("text", "")?.trim().orEmpty()
+        val title = call.getString("title", "Buddy 2.0")?.trim().orEmpty().ifEmpty { "Buddy 2.0" }
+        if (text.isEmpty()) {
+            call.resolve(JSObject().put("shared", false).put("error", "Empty text"))
+            return
+        }
+        try {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, title)
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            val chooser = Intent.createChooser(sendIntent, "Share via").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+            call.resolve(JSObject().put("shared", true))
+        } catch (ex: Exception) {
+            call.resolve(JSObject().put("shared", false).put("error", ex.message ?: "Share failed"))
+        }
+    }
+
+    @PluginMethod
     fun startLiveAudioStream(call: PluginCall) {
         if (getPermissionState("microphone") != PermissionState.GRANTED) {
             requestPermissionForAlias("microphone", call, "onLiveAudioMicPermissionResult")

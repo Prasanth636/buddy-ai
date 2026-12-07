@@ -49,16 +49,16 @@
     }
 
     [data-theme="dark"] {
-      --bg-app: #08090B;
-      --bg-sidebar: #0C0E12;
-      --bg-surface: #111318;
-      --bg-surface-elevated: #171A21;
-      --bg-surface-hover: #1D212A;
-      --bg-user-bubble: linear-gradient(135deg, #0E7490, #0284C7);
-      --bg-header: rgba(8, 9, 11, 0.86);
-      --bg-composer: #111318;
-      --bg-code: #050608;
-      --bg-code-header: #0E1015;
+      --bg-app: #0A0C10;
+      --bg-sidebar: #0E1117;
+      --bg-surface: #131720;
+      --bg-surface-elevated: #191E29;
+      --bg-surface-hover: #1E2431;
+      --bg-user-bubble: linear-gradient(135deg, #0369A1, #0EA5E9);
+      --bg-header: rgba(10, 12, 16, 0.84);
+      --bg-composer: #141821;
+      --bg-code: #07090D;
+      --bg-code-header: #10141C;
       --bg-badge: rgba(14, 165, 233, 0.14);
       --bg-danger-soft: rgba(239, 68, 68, 0.14);
       --bg-success-soft: rgba(16, 185, 129, 0.14);
@@ -462,7 +462,7 @@
 
     .chat-viewport { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
     .chat-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; will-change: scroll-position; scrollbar-gutter: stable; padding: 22px 16px 26px; }
-    .chat-container { width: 100%; max-width: var(--content-max-width); margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .chat-container { width: 100%; max-width: var(--content-max-width); margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
     .update-progress-track { width: 100%; height: 6px; border-radius: 999px; background: var(--bg-surface-active); overflow: hidden; }
     .update-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38BDF8, #818CF8); transition: width 160ms linear; }
 
@@ -548,8 +548,8 @@
     .message-row.user .message-col { align-items: flex-end; max-width: min(85%, 640px); }
     .message-row.assistant .message-col { flex: 1; }
 
-    .bubble { border-radius: var(--radius-md); line-height: 1.62; font-size: 0.95rem; word-break: break-word; overflow-wrap: anywhere; }
-    .message-row.user .bubble { background: var(--bg-user-bubble); color: #ffffff; border-radius: 18px 18px 6px 18px; padding: 11px 16px; white-space: pre-wrap; box-shadow: var(--shadow-sm); }
+    .bubble { border-radius: var(--radius-md); line-height: 1.66; font-size: 0.955rem; word-break: break-word; overflow-wrap: anywhere; }
+    .message-row.user .bubble { background: var(--bg-user-bubble); color: #ffffff; border-radius: 20px 20px 6px 20px; padding: 11px 16px; white-space: pre-wrap; box-shadow: 0 4px 18px rgba(2, 132, 199, 0.22); }
     .message-row.assistant .bubble { background: transparent; border: none; color: var(--text-primary); padding: 4px 2px; }
 
     .speaking-pill {
@@ -687,11 +687,11 @@
     /* =========================================================================
        7. COMPOSER, HANDS-FREE VOICE OVERLAY, MOBILE BAR & FOOTER
        ========================================================================= */
-    .composer-wrap { flex-shrink: 0; padding: 8px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--bg-app); border-top: 1px solid var(--border-subtle); }
+    .composer-wrap { flex-shrink: 0; padding: 8px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--bg-app) 24%); }
     .composer-inner { width: 100%; max-width: var(--content-max-width); margin: 0 auto; display: flex; flex-direction: column; gap: 7px; }
     .composer-box {
-      display: flex; align-items: flex-end; gap: 5px; padding: 7px 9px;
-      border-radius: 24px; background: var(--bg-composer); border: 1px solid var(--border-strong); box-shadow: var(--shadow-sm);
+      display: flex; align-items: flex-end; gap: 5px; padding: 8px 10px;
+      border-radius: 26px; background: var(--bg-composer); border: 1px solid var(--border-strong); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
       transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
     }
     .composer-box:focus-within { border-color: var(--accent-primary-hover); box-shadow: 0 0 0 3px var(--accent-glow); }
@@ -745,15 +745,14 @@
     .voice-wave-canvas { width: 100%; max-width: 340px; height: 64px; display: block; }
     .voice-state-label { font-size: 1.02rem; font-weight: 700; letter-spacing: 0.04em; color: #38BDF8; }
     .voice-caption { min-height: 24px; font-size: 0.88rem; color: #CBD5E1; line-height: 1.45; max-width: 480px; }
-    .voice-select { min-height: 30px; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18); color: #F1F5F9; outline: none; max-width: 150px; }
+    .voice-select { min-height: 30px; padding: 4px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18); color: #F1F5F9; outline: none; max-width: 148px; }
     .voice-select option { background: #0F172A; color: #F8FAFC; }
-    .voice-transcript-box { width: 100%; max-width: 500px; max-height: 148px; min-height: 54px; overflow-y: auto; padding: 10px 12px; border-radius: 14px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(148, 163, 184, 0.18); display: flex; flex-direction: column; gap: 7px; text-align: left; }
+    .voice-transcript-box { width: 100%; max-width: 500px; max-height: 150px; overflow-y: auto; padding: 10px 12px; border-radius: 14px; background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148, 163, 184, 0.2); display: none; flex-direction: column; gap: 7px; text-align: left; }
+    .voice-transcript-box.open { display: flex; }
     .voice-tx-line { font-size: 0.82rem; line-height: 1.45; color: #E2E8F0; word-break: break-word; }
     .voice-tx-line.user { color: #7DD3FC; }
     .voice-tx-role { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.78; margin-right: 6px; }
-    .voice-style-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 2px; }
-    .voice-style-chip { padding: 4px 11px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; color: #94A3B8; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); transition: all 150ms ease; }
-    .voice-style-chip.active { color: #E0F2FE; background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.55); }
+    .share-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .voice-bottom-stack { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
     .voice-inline-row { width: 100%; display: flex; gap: 8px; align-items: center; padding: 5px 6px 5px 14px; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); }
     .voice-text-input { flex: 1; min-width: 0; background: transparent; border: none; color: #F8FAFC; font-size: 0.88rem; outline: none; }
@@ -1189,7 +1188,6 @@
     <div class="voice-top-bar" style="flex-wrap:wrap; gap:8px;">
       <div style="display:flex; align-items:center; gap:7px;">
         <span class="brand-metallic" style="font-size:1.05rem;">Buddy 2.0</span>
-        <span class="version-tag">Live Audio</span>
         <span class="version-tag" id="voice-conn-pill" style="background:rgba(56,189,248,0.16); color:#38BDF8; border-color:rgba(56,189,248,0.35);">Connecting</span>
       </div>
       <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -1216,13 +1214,14 @@
           <option value="Fenrir">Fenrir · Crisp</option>
           <option value="Zephyr">Zephyr · Bright</option>
         </select>
+        <button type="button" class="voice-select" id="voice-tx-toggle-btn" title="Show or hide live transcript">Transcript</button>
         <button type="button" class="icon-btn" id="voice-close-btn" aria-label="Exit voice mode" style="color:#E2E8F0; background:rgba(255,255,255,0.08);">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
     </div>
 
-    <div class="voice-center" style="gap:14px;">
+    <div class="voice-center" style="gap:16px;">
       <div class="voice-orb-stage" id="voice-orb-stage" title="Tap to interrupt or reconnect">
         <div class="voice-orb-outer"></div>
         <div class="voice-orb-inner">
@@ -1237,32 +1236,26 @@
 
       <canvas id="voice-wave-canvas" class="voice-wave-canvas" width="340" height="58"></canvas>
       <div class="voice-state-label" id="voice-state-label">Connecting…</div>
-      <div class="voice-caption" id="voice-caption">Speak naturally in any language — Telugu, Hindi, English, or mixed. Interrupt anytime.</div>
+      <div class="voice-caption" id="voice-caption">Speak naturally in any language. Tap the orb anytime to interrupt.</div>
       <div class="voice-transcript-box" id="voice-transcript-box" aria-label="Live conversation transcript">
         <div class="voice-tx-line"><span class="voice-tx-role">Buddy</span>Live multilingual voice session ready.</div>
-      </div>
-      <div class="voice-style-bar" id="voice-style-bar" aria-label="Conversation style">
-        <button type="button" class="voice-style-chip active" data-voice-style="natural">Natural</button>
-        <button type="button" class="voice-style-chip" data-voice-style="quick">Quick</button>
-        <button type="button" class="voice-style-chip" data-voice-style="deep">Deep Think</button>
-        <button type="button" class="voice-style-chip" data-voice-style="learning">Learning</button>
       </div>
     </div>
 
     <div class="voice-bottom-stack">
       <div class="voice-inline-row">
-        <input type="text" id="voice-text-input" class="voice-text-input" placeholder="Send a message in this voice session..." autocomplete="off" />
+        <input type="text" id="voice-text-input" class="voice-text-input" placeholder="Type a message in this voice session..." autocomplete="off" />
         <button type="button" class="btn btn-primary" id="voice-text-send-btn" style="min-height:32px; padding:4px 12px; border-radius:999px; font-size:0.78rem;">Send</button>
       </div>
       <div class="voice-controls">
-        <button type="button" class="btn btn-secondary" id="voice-mute-btn" style="border-radius:999px; padding:9px 15px; background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.18); color:#F8FAFC;">
+        <button type="button" class="btn btn-secondary" id="voice-mute-btn" style="border-radius:999px; padding:9px 16px; background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.18); color:#F8FAFC;">
           Mute Mic
         </button>
         <button type="button" class="btn btn-secondary" id="voice-interrupt-btn" style="border-radius:999px; padding:9px 18px; background:rgba(56,189,248,0.14); border-color:rgba(56,189,248,0.4); color:#F8FAFC;">
           Interrupt / Resume
         </button>
         <button type="button" class="btn btn-danger" id="voice-end-btn" style="border-radius:999px; padding:9px 18px;">
-          End Voice
+          End
         </button>
       </div>
     </div>
@@ -1829,7 +1822,7 @@
             </svg>
           </div>
           <h3 style="margin:2px 0 0; font-size:1.26rem;" id="about-app-name" class="brand-metallic">Buddy 2.0</h3>
-          <span class="about-version" id="about-version-tap" title="App version">Version 3.6.0</span>
+          <span class="about-version" id="about-version-tap" title="App version">Version 3.7.0</span>
           <p class="field-help" style="max-width:340px; font-size:0.84rem; color:var(--text-secondary);">
             Developed by <strong>VORQEN Labs</strong>, the brand behind Buddy 2.0. Intelligent personal AI companion built for productivity, clarity, and cross-device privacy.
           </p>
@@ -1841,23 +1834,20 @@
         </div>
 
         <div class="whats-new-box" id="about-whats-new-panel">
-          <strong>Buddy 2.0 v3.6.0 Highlights</strong>
-          <span>• Real-time bidirectional multilingual Live Audio Engine (Telugu, Hindi, English, Tamil, Kannada, Malayalam, Spanish, French, Arabic &amp; mixed code-switching)</span>
-          <span>• Instant voice barge-in interruption, live transcript &amp; language/persona switching</span>
-          <span>• ChatGPT-style Pin, Archive, Temporary Chat, Like/Dislike, Branch &amp; 3-dot overflow menu</span>
-          <span>• Android hardware echo cancellation + PDF download progress notifications</span>
-          <span>• VORQEN Labs feedback, bug report &amp; rating backend</span>
+          <strong>Buddy 2.0 v3.7.0 Highlights</strong>
+          <span>• Real-time multilingual live voice conversations with automatic language detection</span>
+          <span>• Instant voice interruption, transcript view, and voice persona selection</span>
+          <span>• Refined clean conversation layout with working message Share sheet</span>
+          <span>• Pin, archive, temporary chats, and Android download progress notifications</span>
         </div>
 
         <div class="settings-group">
           <span class="settings-group-title">Feedback &amp; Support</span>
+          <p class="field-help">Submissions are stored securely in the VORQEN Labs feedback queue (support email: <strong>nothingtodowith00@gmail.com</strong>).</p>
           <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
             <button type="button" class="btn btn-secondary" id="about-feedback-btn" style="min-height:36px; font-size:0.8rem;">Send Feedback</button>
-            <button type="button" class="btn btn-secondary" id="about-bug-btn" style="min-height:36px; font-size:0.8rem;">Report a Bug</button>
-            <button type="button" class="btn btn-secondary" id="about-feature-btn" style="min-height:36px; font-size:0.8rem;">Suggest Feature</button>
-            <button type="button" class="btn btn-secondary" id="about-rate-btn" style="min-height:36px; font-size:0.8rem;">Rate Buddy 2.0</button>
+            <button type="button" class="btn btn-secondary" id="about-contact-btn" style="min-height:36px; font-size:0.8rem;">Email Support</button>
           </div>
-          <button type="button" class="btn btn-secondary" id="about-contact-btn" style="min-height:36px; font-size:0.8rem; width:100%;">Contact VORQEN Labs</button>
         </div>
 
         <div class="about-specs">
@@ -1866,16 +1856,12 @@
             <span class="about-spec-val">VORQEN Labs</span>
           </div>
           <div class="about-spec-row">
-            <span class="about-spec-key">Edition</span>
-            <span class="about-spec-val">Buddy 2.0</span>
+            <span class="about-spec-key">Support Email</span>
+            <span class="about-spec-val">nothingtodowith00@gmail.com</span>
           </div>
           <div class="about-spec-row">
             <span class="about-spec-key">Capabilities</span>
-            <span class="about-spec-val">Smart Actions, Voice &amp; Memory</span>
-          </div>
-          <div class="about-spec-row">
-            <span class="about-spec-key">Sync</span>
-            <span class="about-spec-val">Cross-Device Cloud</span>
+            <span class="about-spec-val">Live Voice, Smart Actions &amp; Memory</span>
           </div>
           <div class="about-spec-row">
             <span class="about-spec-key">Security</span>
@@ -2116,18 +2102,23 @@
     </div>
   </div>
 
-  <!-- MESSAGE DETAILS MODAL -->
-  <div class="modal-backdrop" id="msg-details-modal" role="dialog" aria-modal="true" aria-labelledby="msg-details-title" style="z-index: 136;">
+  <!-- SHARE MESSAGE SHEET MODAL -->
+  <div class="modal-backdrop" id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-modal-title" style="z-index: 136;">
     <div class="modal-card" style="max-width: 420px;">
       <div class="modal-header">
-        <h2 id="msg-details-title">Response Details</h2>
-        <button class="icon-btn" id="msg-details-close-btn" type="button" aria-label="Close details">
+        <h2 id="share-modal-title">Share Message</h2>
+        <button class="icon-btn" id="share-close-btn" type="button" aria-label="Close share dialog">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
         </button>
       </div>
-      <div class="modal-body" id="msg-details-body" style="gap: 8px; font-size:0.86rem;"></div>
-      <div class="modal-footer settings-row" style="justify-content: flex-end;">
-        <button class="btn btn-primary" id="msg-details-ok-btn" type="button">Close</button>
+      <div class="modal-body" style="gap: 12px;">
+        <p class="field-help" id="share-preview-text" style="max-height:90px; overflow:hidden; background:var(--bg-app); padding:10px 12px; border-radius:10px; border:1px solid var(--border-subtle);"></p>
+        <div class="share-grid">
+          <button type="button" class="btn btn-primary" id="share-copy-btn">Copy Text</button>
+          <button type="button" class="btn btn-secondary" id="share-wa-btn">WhatsApp</button>
+          <button type="button" class="btn btn-secondary" id="share-email-btn">Email</button>
+          <button type="button" class="btn btn-secondary" id="share-txt-btn">Download .txt</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2142,8 +2133,8 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
-      const APP_VERSION_NAME = '3.6.0';
-      const APP_VERSION_CODE = 30600;
+      const APP_VERSION_NAME = '3.7.0';
+      const APP_VERSION_CODE = 30700;
       const GOOGLE_CLIENT_ID = '653984783912-1crt7lcot534pr9re0s0cvg2hj5qll3t.apps.googleusercontent.com';
       const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
@@ -2319,6 +2310,7 @@
         liveUserMsg: null,
         liveAssistantMsg: null,
         liveTranscriptTurns: [],
+        shareTargetText: '',
         bootDismissed: false,
         bootMinUntil: 0,
         deferredInstallPrompt: null,
@@ -2378,8 +2370,8 @@
         voiceWaveCanvas: document.getElementById('voice-wave-canvas'),
         voiceStateLabel: document.getElementById('voice-state-label'),
         voiceCaption: document.getElementById('voice-caption'),
+        voiceTxToggleBtn: document.getElementById('voice-tx-toggle-btn'),
         voiceTranscriptBox: document.getElementById('voice-transcript-box'),
-        voiceStyleBar: document.getElementById('voice-style-bar'),
         voiceTextInput: document.getElementById('voice-text-input'),
         voiceTextSendBtn: document.getElementById('voice-text-send-btn'),
         voiceMuteBtn: document.getElementById('voice-mute-btn'),
@@ -2536,9 +2528,6 @@
         aboutWhatsNewBtn: document.getElementById('about-whats-new-btn'),
         aboutWhatsNewPanel: document.getElementById('about-whats-new-panel'),
         aboutFeedbackBtn: document.getElementById('about-feedback-btn'),
-        aboutBugBtn: document.getElementById('about-bug-btn'),
-        aboutFeatureBtn: document.getElementById('about-feature-btn'),
-        aboutRateBtn: document.getElementById('about-rate-btn'),
         aboutContactBtn: document.getElementById('about-contact-btn'),
         aboutUpdateStatus: document.getElementById('about-update-status'),
 
@@ -2579,10 +2568,13 @@
         fbAttachBtn: document.getElementById('fb-attach-btn'),
         fbAttachLabel: document.getElementById('fb-attach-label'),
         fbStatusMsg: document.getElementById('fb-status-msg'),
-        msgDetailsModal: document.getElementById('msg-details-modal'),
-        msgDetailsBody: document.getElementById('msg-details-body'),
-        msgDetailsCloseBtn: document.getElementById('msg-details-close-btn'),
-        msgDetailsOkBtn: document.getElementById('msg-details-ok-btn'),
+        shareModal: document.getElementById('share-modal'),
+        shareCloseBtn: document.getElementById('share-close-btn'),
+        sharePreviewText: document.getElementById('share-preview-text'),
+        shareCopyBtn: document.getElementById('share-copy-btn'),
+        shareWaBtn: document.getElementById('share-wa-btn'),
+        shareEmailBtn: document.getElementById('share-email-btn'),
+        shareTxtBtn: document.getElementById('share-txt-btn'),
         toastRegion: document.getElementById('toast-region')
       };
 
@@ -4747,11 +4739,6 @@
             ? 'Interrupt AI'
             : (state.liveWsReady ? 'Clear Audio' : 'Reconnect');
         }
-        if (el.voiceStyleBar) {
-          el.voiceStyleBar.querySelectorAll('[data-voice-style]').forEach((b) => {
-            b.classList.toggle('active', b.getAttribute('data-voice-style') === (state.styleMode || 'natural'));
-          });
-        }
       }
 
       function renderLiveTranscriptBox() {
@@ -5559,31 +5546,41 @@
       async function shareMessageText(msg) {
         const text = String((msg && msg.content) || '').trim();
         if (!text) return;
-        if (navigator.share) {
-          try { await navigator.share({ title: state.buddyName || 'Buddy 2.0', text }); return; } catch (e) {}
+
+        const bridge = getNativeBridge();
+        if (bridge && typeof bridge.shareText === 'function') {
+          try {
+            const res = await bridge.shareText({ title: state.buddyName || 'Buddy 2.0', text });
+            if (res && res.shared) return;
+          } catch (e) {}
         }
-        await copyText(text, null);
-        showToast('Copied for sharing');
+
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: state.buddyName || 'Buddy 2.0', text });
+            return;
+          } catch (e) {
+            if (e && e.name === 'AbortError') return;
+          }
+        }
+
+        openShareSheet(text);
       }
 
-      function showMessageDetails(msg) {
-        if (!el.msgDetailsModal || !el.msgDetailsBody || !msg) return;
-        const text = String(msg.content || '');
-        const words = (text.trim().match(/\S+/g) || []).length;
-        const ts = msg.createdAt ? new Date(msg.createdAt).toLocaleString() : 'Unknown';
-        const fbLabel = msg.feedback === 'up' ? 'Liked' : (msg.feedback === 'down' ? 'Disliked' : 'None');
-        const rows = [
-          ['Role', msg.role === 'user' ? 'You' : state.buddyName],
-          ['Timestamp', ts],
-          ['Words / Characters', words + ' words · ' + text.length + ' chars'],
-          ['Mode / Style', (state.model || 'fast') + ' · ' + (state.styleMode || 'natural')],
-          ['Sources', String(Array.isArray(msg.sources) ? msg.sources.length : 0)],
-          ['Feedback', fbLabel]
-        ];
-        el.msgDetailsBody.innerHTML = rows.map(([k, v]) =>
-          '<div class="about-spec-row"><span class="about-spec-key">' + escapeHtml(k) + '</span><span class="about-spec-val">' + escapeHtml(v) + '</span></div>'
-        ).join('');
-        el.msgDetailsModal.classList.add('open');
+      function openShareSheet(text) {
+        if (!el.shareModal) {
+          copyText(text, null);
+          return;
+        }
+        state.shareTargetText = text;
+        if (el.sharePreviewText) {
+          el.sharePreviewText.textContent = text.slice(0, 260) + (text.length > 260 ? '…' : '');
+        }
+        el.shareModal.classList.add('open');
+      }
+
+      function closeShareSheet() {
+        if (el.shareModal) el.shareModal.classList.remove('open');
       }
 
       function populateSpeechVoices() {
@@ -5882,13 +5879,13 @@
             return;
           }
           const mainBtn = document.createElement('button'); mainBtn.type = 'button'; mainBtn.className = 'chat-item-main';
-          const badgePrefix = chat.temporary ? 'Temp · ' : (chat.pinned ? 'Pinned · ' : '');
+          const badgePrefix = chat.temporary ? 'Temp · ' : '';
           mainBtn.innerHTML =
             '<div class="chat-item-title-row">' +
               (chat.pinned ? '<span class="chat-pin-dot" title="Pinned">★</span>' : '') +
               '<span class="chat-item-title">' + escapeHtml(chat.title) + '</span>' +
             '</div>' +
-            '<span class="chat-item-meta">' + badgePrefix + formatRelativeTime(chat.updatedAt) + ' · ' + (chat.messages ? chat.messages.length : 0) + ' msgs</span>';
+            '<span class="chat-item-meta">' + badgePrefix + formatRelativeTime(chat.updatedAt) + '</span>';
           mainBtn.addEventListener('click', () => {
             if (state.isGenerating) stopGeneration();
             state.activeChatId = chat.id; state.editingMessageId = null;
@@ -6320,28 +6317,6 @@
               speakBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg><span>' + (isSpk ? 'Stop' : 'Speak') + '</span>';
               speakBtn.addEventListener('click', () => toggleSpeakMessage(msg.id, msg.content));
               actions.appendChild(speakBtn);
-
-              const upBtn = document.createElement('button'); upBtn.type = 'button';
-              upBtn.className = 'msg-action-btn' + (msg.feedback === 'up' ? ' liked' : '');
-              upBtn.title = 'Good response'; upBtn.setAttribute('aria-label', 'Like response');
-              upBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="' + (msg.feedback === 'up' ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>';
-              upBtn.addEventListener('click', () => {
-                msg.feedback = msg.feedback === 'up' ? null : 'up';
-                saveChats(); renderMessages();
-                if (msg.feedback === 'up') showToast('Marked helpful');
-              });
-              actions.appendChild(upBtn);
-
-              const downBtn = document.createElement('button'); downBtn.type = 'button';
-              downBtn.className = 'msg-action-btn' + (msg.feedback === 'down' ? ' disliked' : '');
-              downBtn.title = 'Bad response'; downBtn.setAttribute('aria-label', 'Dislike response');
-              downBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="' + (msg.feedback === 'down' ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"/><path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>';
-              downBtn.addEventListener('click', () => {
-                msg.feedback = msg.feedback === 'down' ? null : 'down';
-                saveChats(); renderMessages();
-                if (msg.feedback === 'down') showToast('Feedback noted — use More -> Report for details');
-              });
-              actions.appendChild(downBtn);
             }
 
             if (msg.content && msg.content.trim()) {
@@ -6351,6 +6326,13 @@
               actions.appendChild(shareBtn);
             }
 
+            if (msg.role === 'assistant' && !state.isGenerating) {
+              const regenBtn = document.createElement('button'); regenBtn.type = 'button'; regenBtn.className = 'msg-action-btn';
+              regenBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg><span>' + (msg.isError ? 'Retry' : 'Regenerate') + '</span>';
+              regenBtn.addEventListener('click', () => regenerateFromMessage(msg.id));
+              actions.appendChild(regenBtn);
+            }
+
             if (msg.role === 'user' && !state.isGenerating) {
               const editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.className = 'msg-action-btn';
               editBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Edit</span>';
@@ -6358,17 +6340,17 @@
               actions.appendChild(editBtn);
             }
 
-            // 3-dot overflow menu
+            // Minimal More menu
             const ovWrap = document.createElement('div'); ovWrap.className = 'msg-overflow-wrap';
             const ovBtn = document.createElement('button'); ovBtn.type = 'button'; ovBtn.className = 'msg-action-btn';
-            ovBtn.setAttribute('aria-label', 'More actions'); ovBtn.title = 'More actions';
+            ovBtn.setAttribute('aria-label', 'More actions'); ovBtn.title = 'More';
             ovBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
             const ovMenu = document.createElement('div'); ovMenu.className = 'msg-overflow-menu';
 
-            const addMenuItem = (label, onClick, isDanger) => {
+            const addMenuItem = (label, onClick) => {
               const b = document.createElement('button');
               b.type = 'button';
-              b.className = 'msg-overflow-item' + (isDanger ? ' danger' : '');
+              b.className = 'msg-overflow-item';
               b.textContent = label;
               b.addEventListener('click', (ev) => {
                 ev.stopPropagation();
@@ -6378,15 +6360,7 @@
               ovMenu.appendChild(b);
             };
 
-            if (msg.role === 'assistant' && !state.isGenerating) {
-              addMenuItem(msg.isError ? 'Retry response' : 'Regenerate response', () => regenerateFromMessage(msg.id));
-            }
-            if (msg.role === 'user' && !state.isGenerating) {
-              addMenuItem('Edit message', () => { state.editingMessageId = msg.id; renderMessages(); });
-            }
-            addMenuItem('Branch to new chat', () => branchFromMessage(msg.id));
-            addMenuItem('Copy text', () => copyText(msg.content, null));
-            addMenuItem('Share', () => shareMessageText(msg));
+            addMenuItem('Start New Chat Here', () => branchFromMessage(msg.id));
             if (msg.role === 'assistant' && !msg.isError && msg.content && msg.content.trim()) {
               addMenuItem('+ Add to Tasks', () => {
                 const firstLine = msg.content.split('\n').map(s => s.replace(/^#+\s*|[*_`>-]/g, '').trim()).find(Boolean) || msg.content;
@@ -6399,10 +6373,6 @@
                 state.memories.unshift({ id: uid(), text: msg.content.replace(/\s+/g, ' ').trim().slice(0, 140), createdAt: Date.now() });
                 saveMemories(); showToast('Saved to Memory');
               });
-            }
-            addMenuItem('View details', () => showMessageDetails(msg));
-            if (msg.role === 'assistant') {
-              addMenuItem('Report response', () => openFeedbackModal('bug', 'Reported response issue:\n"' + String(msg.content || '').slice(0, 260) + '"'), true);
             }
 
             ovBtn.addEventListener('click', (ev) => {
@@ -7928,18 +7898,10 @@
             }
           });
         }
-        if (el.voiceStyleBar) {
-          el.voiceStyleBar.querySelectorAll('[data-voice-style]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              state.styleMode = btn.getAttribute('data-voice-style') || 'natural';
-              saveUserPrefs();
-              updateVoiceControlsUI();
-              showToast('Voice style: ' + btn.textContent);
-              if (state.voiceModeActive) {
-                state.liveReconnectCount = 0;
-                connectLiveAudioSocket(state.liveSessionSeq);
-              }
-            });
+        if (el.voiceTxToggleBtn && el.voiceTranscriptBox) {
+          el.voiceTxToggleBtn.addEventListener('click', () => {
+            el.voiceTranscriptBox.classList.toggle('open');
+            el.voiceTxToggleBtn.style.background = el.voiceTranscriptBox.classList.contains('open') ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.09)';
           });
         }
         const sendVoiceInlineText = () => {
@@ -8197,10 +8159,12 @@
           el.aboutWhatsNewBtn.addEventListener('click', () => el.aboutWhatsNewPanel.classList.toggle('open'));
         }
         if (el.aboutFeedbackBtn) el.aboutFeedbackBtn.addEventListener('click', () => openFeedbackModal('general', '', 0));
-        if (el.aboutBugBtn) el.aboutBugBtn.addEventListener('click', () => openFeedbackModal('bug', '', 0));
-        if (el.aboutFeatureBtn) el.aboutFeatureBtn.addEventListener('click', () => openFeedbackModal('feature', '', 0));
-        if (el.aboutRateBtn) el.aboutRateBtn.addEventListener('click', () => openFeedbackModal('rating', '', 5));
-        if (el.aboutContactBtn) el.aboutContactBtn.addEventListener('click', () => openFeedbackModal('general', 'VORQEN Labs Support Inquiry:\n', 0));
+        if (el.aboutContactBtn) {
+          el.aboutContactBtn.addEventListener('click', () => {
+            const url = 'mailto:nothingtodowith00@gmail.com?subject=' + encodeURIComponent('Buddy 2.0 Support Inquiry');
+            window.open(url, '_blank', 'noopener,noreferrer');
+          });
+        }
         if (el.feedbackCloseBtn) el.feedbackCloseBtn.addEventListener('click', closeFeedbackModal);
         if (el.feedbackCancelBtn) el.feedbackCancelBtn.addEventListener('click', closeFeedbackModal);
         if (el.feedbackSubmitBtn) el.feedbackSubmitBtn.addEventListener('click', submitFeedbackForm);
@@ -8229,9 +8193,29 @@
             rdr.readAsDataURL(f);
           });
         }
-        if (el.msgDetailsCloseBtn) el.msgDetailsCloseBtn.addEventListener('click', () => el.msgDetailsModal.classList.remove('open'));
-        if (el.msgDetailsOkBtn) el.msgDetailsOkBtn.addEventListener('click', () => el.msgDetailsModal.classList.remove('open'));
-        if (el.msgDetailsModal) el.msgDetailsModal.addEventListener('click', (e) => { if (e.target === el.msgDetailsModal) el.msgDetailsModal.classList.remove('open'); });
+        if (el.shareCloseBtn) el.shareCloseBtn.addEventListener('click', closeShareSheet);
+        if (el.shareModal) el.shareModal.addEventListener('click', (e) => { if (e.target === el.shareModal) closeShareSheet(); });
+        if (el.shareCopyBtn) el.shareCopyBtn.addEventListener('click', () => { copyText(state.shareTargetText, null); closeShareSheet(); });
+        if (el.shareWaBtn) {
+          el.shareWaBtn.addEventListener('click', () => {
+            const u = 'https://wa.me/?text=' + encodeURIComponent(state.shareTargetText || '');
+            window.open(u, '_blank', 'noopener,noreferrer');
+            closeShareSheet();
+          });
+        }
+        if (el.shareEmailBtn) {
+          el.shareEmailBtn.addEventListener('click', () => {
+            const u = 'mailto:?subject=' + encodeURIComponent(state.buddyName || 'Buddy 2.0') + '&body=' + encodeURIComponent(state.shareTargetText || '');
+            window.open(u, '_blank', 'noopener,noreferrer');
+            closeShareSheet();
+          });
+        }
+        if (el.shareTxtBtn) {
+          el.shareTxtBtn.addEventListener('click', () => {
+            saveOrShareExport('buddy-reply-' + new Date().toISOString().slice(0, 10) + '.txt', state.shareTargetText || '', 'text/plain;charset=utf-8');
+            closeShareSheet();
+          });
+        }
         if (el.testVoiceBtn) {
           el.testVoiceBtn.addEventListener('click', () => {
             if (el.prefVoiceRate) state.voiceRate = Number(el.prefVoiceRate.value) || 1.03;
@@ -8637,6 +8621,8 @@
           capApp.addListener('backButton', ({ canGoBack }) => {
             if (el.bootSplash && !el.bootSplash.classList.contains('hidden')) { hideBootSplash(true); return; }
             if (el.voiceOverlay.classList.contains('open')) { closeVoiceMode(); return; }
+            if (el.shareModal && el.shareModal.classList.contains('open')) { closeShareSheet(); return; }
+            if (el.feedbackModal && el.feedbackModal.classList.contains('open')) { closeFeedbackModal(); return; }
             if (document.getElementById('buddy-doc-preview-modal')) { document.getElementById('buddy-doc-preview-modal').remove(); return; }
             if (el.imageLightbox.classList.contains('open')) { el.imageLightbox.classList.remove('open'); return; }
             if (el.confirmModal.classList.contains('open')) { closeConfirm(); return; }
