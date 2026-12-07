@@ -26,6 +26,12 @@ const MODEL_FALLBACKS = {
   pro: ['gemini-3.1-pro-preview', 'gemini-3.5-flash', 'gemini-3.5-flash-lite']
 };
 
+const LIVE_AUDIO_MODELS = [
+  'models/gemini-3.1-flash-live-preview',
+  'models/gemini-2.5-flash-native-audio-preview-12-2025'
+];
+const LIVE_VOICE_NAMES = ['Aoede', 'Puck', 'Kore', 'Charon', 'Fenrir', 'Leda', 'Orus', 'Zephyr'];
+
 let searchGroundingDisabledUntil = 0;
 
 const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000;
@@ -631,6 +637,412 @@ function buildSecureSystemInstruction(clientSystemInstruction, styleMode) {
   return { parts: [{ text: combined }] };
 }
 
+function buildLiveVoiceSystemInstruction(clientSystemInstruction, styleMode, languageHint) {
+  const base = buildSecureSystemInstruction(clientSystemInstruction, styleMode);
+  const baseText = (base && base.parts && base.parts[0] && base.parts[0].text) ? base.parts[0].text : '';
+  const langRule = languageHint && languageHint !== 'auto'
+    ? 'Preferred starting language hint: ' + String(languageHint).slice(0, 24) + '. Still switch naturally if the user speaks another language or mixes languages.'
+    : 'Language mode: Automatic multilingual detection.';
+  const voiceRules = [
+    '',
+    'REAL-TIME VOICE CONVERSATION RULES (CRITICAL):',
+    '- You are speaking directly in a real-time human-like voice conversation.',
+    '- Automatically detect the language spoken by the user (including Telugu, Hindi, English, Tamil, Kannada, Malayalam, Spanish, French, Arabic, and other languages) and respond naturally in the exact same language.',
+    '- Naturally understand and reply in mixed/code-switched speech (for example Telugu-English mixed, Hinglish, or Tamil-English) without pointing out or apologizing for language switches.',
+    '- ' + langRule,
+    '- Keep responses warm, friendly, natural, and concise (typically 1 to 3 crisp spoken sentences unless the user explicitly asks for a detailed explanation).',
+    '- Never read markdown symbols, bullet punctuation, hashtags, or raw URLs aloud; phrase everything cleanly for natural speech.',
+    '- Maintain conversation context across turns without repeating greetings unnecessarily.',
+    '- If the user interrupts mid-sentence, stop immediately and address their new input naturally.'
+  ].join('\n');
+  return { parts: [{ text: baseText + voiceRules }] };
+}
+
+function sanitizeLiveErrorText(raw) {
+  const msg = String(raw || '').trim();
+  if (!msg) return 'Live voice connection encountered a temporary issue.';
+  if (/key|api|gemini|google|aistudio|ai\.dev|billing|quota|vertex|generativelanguage/i.test(msg)) {
+    return 'Live voice service is temporarily unavailable. Reconnecting or switch to standard chat.';
+  }
+  return msg.slice(0, 200);
+}
+
+function decodeWsMessageData(rawData) {
+  if (typeof rawData === 'string') return rawData;
+  try {
+    if (rawData instanceof ArrayBuffer) return new TextDecoder('utf-8').decode(new Uint8Array(rawData));
+    if (ArrayBuffer.isView(rawData)) return new TextDecoder('utf-8').decode(rawData);
+  } catch (e) {}
+  return '';
+}
+
+function sanitizeLiveHistoryTurns(rawHistory) {
+  if (!Array.isArray(rawHistory) || rawHistory.length === 0) return [];
+  const turns = [];
+  const recent = rawHistory.slice(-16);
+  for (let i = 0; i < recent.length; i++) {
+    const item = recent[i];
+    if (!item || typeof item !== 'object') continue;
+    const role = item.role === 'model' || item.role === 'assistant' ? 'model' : 'user';
+    const text = String(item.text || item.content || '').trim().slice(0, 1500);
+    if (!text) continue;
+    if (turns.length === 0 && role !== 'user') continue;
+    const prev = turns[turns.length - 1];
+    if (prev && prev.role === role) {
+      prev.parts.push({ text });
+    } else {
+      turns.push({ role, parts: [{ text }] });
+    }
+  }
+  return turns;
+}
+
+async function handleLiveWebSocket(request, env, url, origin, clientIp, headers) {
+  if (!isAllowedOrigin(origin)) {
+    return jsonRes({ error: { message: 'Origin not permitted.' } }, 403, headers);
+  }
+  const upgrade = (request.headers.get('Upgrade') || '').toLowerCase();
+  if (upgrade !== 'websocket') {
+    return new Response('Expected Upgrade: websocket', { status: 426, headers });
+  }
+  if (!env.GEMINI_API_KEY) {
+    return jsonRes({ error: { message: 'Live voice service is not configured on the server.' } }, 500, headers);
+  }
+
+  let rateId = 'live_ip_' + clientIp;
+  if (env.DB) {
+    let optAuth = null;
+    try {
+      const qTok = String(url.searchParams.get('token') || '').trim();
+      if (qTok) {
+        const fakeReq = new Request(request.url, { headers: { Authorization: 'Bearer ' + qTok } });
+        optAuth = await getSessionAuth(fakeReq, env.DB);
+      } else {
+        optAuth = await getSessionAuth(request, env.DB);
+      }
+    } catch (e) {}
+    if (optAuth && optAuth.user && optAuth.user.id) {
+      rateId = 'live_usr_' + optAuth.user.id;
+    }
+    const rl = await checkRateLimit(env.DB, rateId, 30, 5 * 60 * 1000);
+    if (!rl.allowed) {
+      return jsonRes(
+        { error: { message: 'Live voice rate limit reached. Try again in ' + rl.retryAfter + 's.' } },
+        429,
+        headers,
+        { 'Retry-After': String(rl.retryAfter) }
+      );
+    }
+  }
+
+  const pair = new WebSocketPair();
+  const client = pair[0];
+  const server = pair[1];
+  server.accept();
+
+  const sendToClient = (obj) => {
+    try {
+      if (server.readyState === 1) server.send(JSON.stringify(obj));
+    } catch (e) {}
+  };
+
+  let closed = false;
+  let upstreamWs = null;
+  let setupComplete = false;
+  let currentModelIdx = 0;
+  let initPayload = {
+    voiceName: LIVE_VOICE_NAMES.includes(String(url.searchParams.get('voice') || ''))
+      ? String(url.searchParams.get('voice'))
+      : 'Aoede',
+    languageHint: String(url.searchParams.get('lang') || 'auto').slice(0, 24),
+    styleMode: String(url.searchParams.get('style') || 'natural').slice(0, 24),
+    systemInstruction: null,
+    history: []
+  };
+  let pendingClientFrames = [];
+
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
+    try { if (upstreamWs) upstreamWs.close(1000, 'Session ended'); } catch (e) {}
+    try { server.close(1000, 'Session ended'); } catch (e) {}
+    upstreamWs = null;
+  };
+
+  const forwardUpstreamMessage = (rawData, myModelIdx, mySocket) => {
+    if (closed || mySocket !== upstreamWs) return;
+    const str = decodeWsMessageData(rawData);
+    if (!str) return;
+    let parsed = null;
+    try { parsed = JSON.parse(str); } catch (e) { return; }
+    if (!parsed || typeof parsed !== 'object') return;
+
+    if (parsed.error) {
+      const errMsg = sanitizeLiveErrorText(parsed.error.message || parsed.error.status || '');
+      if (!setupComplete && myModelIdx + 1 < LIVE_AUDIO_MODELS.length) {
+        try { mySocket.close(1000, 'Fallback'); } catch (e) {}
+        connectUpstream(myModelIdx + 1);
+        return;
+      }
+      sendToClient({ type: 'error', message: errMsg });
+      return;
+    }
+
+    if (parsed.setupComplete !== undefined) {
+      setupComplete = true;
+      const turns = sanitizeLiveHistoryTurns(initPayload.history);
+      if (turns.length > 0) {
+        try {
+          mySocket.send(JSON.stringify({ clientContent: { turns, turnComplete: false } }));
+        } catch (e) {}
+      }
+      while (pendingClientFrames.length > 0) {
+        const frameStr = pendingClientFrames.shift();
+        try { mySocket.send(frameStr); } catch (e) {}
+      }
+      sendToClient({
+        type: 'ready',
+        voiceName: initPayload.voiceName,
+        languageHint: initPayload.languageHint
+      });
+      return;
+    }
+
+    if (parsed.toolCall && Array.isArray(parsed.toolCall.functionCalls)) {
+      sendToClient({
+        type: 'toolCall',
+        functionCalls: parsed.toolCall.functionCalls.map((fc) => ({
+          id: String(fc.id || ''),
+          name: String(fc.name || ''),
+          args: (fc.args && typeof fc.args === 'object') ? fc.args : {}
+        }))
+      });
+    }
+
+    const sc = parsed.serverContent;
+    if (sc && typeof sc === 'object') {
+      const inTx = (sc.inputTranscription && sc.inputTranscription.text)
+        || (sc.interimInputTranscription && sc.interimInputTranscription.text)
+        || '';
+      if (inTx) {
+        sendToClient({
+          type: 'inputTranscript',
+          text: String(inTx),
+          interim: Boolean(sc.interimInputTranscription && !sc.inputTranscription)
+        });
+      }
+
+      if (sc.outputTranscription && sc.outputTranscription.text) {
+        sendToClient({
+          type: 'outputTranscript',
+          text: String(sc.outputTranscription.text)
+        });
+      }
+
+      if (sc.modelTurn && Array.isArray(sc.modelTurn.parts)) {
+        for (let i = 0; i < sc.modelTurn.parts.length; i++) {
+          const part = sc.modelTurn.parts[i];
+          if (!part) continue;
+          if (part.inlineData && part.inlineData.data) {
+            sendToClient({
+              type: 'audio',
+              data: part.inlineData.data,
+              mimeType: part.inlineData.mimeType || 'audio/pcm;rate=24000'
+            });
+          } else if (part.text) {
+            sendToClient({ type: 'outputText', text: String(part.text) });
+          }
+        }
+      }
+
+      if (sc.interrupted) {
+        sendToClient({ type: 'interrupted' });
+      }
+      if (sc.turnComplete || sc.generationComplete) {
+        sendToClient({
+          type: 'turnComplete',
+          generationComplete: Boolean(sc.generationComplete)
+        });
+      }
+    }
+  };
+
+  const connectUpstream = async (modelIdx) => {
+    if (closed) return;
+    currentModelIdx = modelIdx;
+    setupComplete = false;
+    const modelName = LIVE_AUDIO_MODELS[modelIdx] || LIVE_AUDIO_MODELS[0];
+    const upstreamUrl =
+      'https://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' +
+      encodeURIComponent(env.GEMINI_API_KEY);
+
+    let resp;
+    try {
+      resp = await fetch(upstreamUrl, { headers: { Upgrade: 'websocket' } });
+    } catch (ex) {
+      if (modelIdx + 1 < LIVE_AUDIO_MODELS.length) {
+        connectUpstream(modelIdx + 1);
+        return;
+      }
+      sendToClient({ type: 'error', message: 'Could not connect to live voice engine.' });
+      cleanup();
+      return;
+    }
+
+    const ws = resp && resp.webSocket;
+    if (!ws) {
+      if (modelIdx + 1 < LIVE_AUDIO_MODELS.length) {
+        connectUpstream(modelIdx + 1);
+        return;
+      }
+      sendToClient({ type: 'error', message: 'Live voice upstream handshake rejected.' });
+      cleanup();
+      return;
+    }
+
+    ws.accept();
+    upstreamWs = ws;
+
+    ws.addEventListener('message', (event) => {
+      forwardUpstreamMessage(event.data, modelIdx, ws);
+    });
+
+    ws.addEventListener('close', (ev) => {
+      if (closed || ws !== upstreamWs) return;
+      if (!setupComplete && modelIdx + 1 < LIVE_AUDIO_MODELS.length) {
+        connectUpstream(modelIdx + 1);
+        return;
+      }
+      const code = ev && ev.code ? Number(ev.code) : 1000;
+      const reason = ev && ev.reason ? sanitizeLiveErrorText(ev.reason) : '';
+      sendToClient({ type: 'closed', code, reason });
+      cleanup();
+    });
+
+    ws.addEventListener('error', () => {
+      if (closed || ws !== upstreamWs) return;
+      if (!setupComplete && modelIdx + 1 < LIVE_AUDIO_MODELS.length) {
+        connectUpstream(modelIdx + 1);
+        return;
+      }
+      sendToClient({ type: 'error', message: 'Live voice upstream connection interrupted.' });
+      cleanup();
+    });
+
+    const chosenVoice = LIVE_VOICE_NAMES.includes(initPayload.voiceName) ? initPayload.voiceName : 'Aoede';
+    const setupMsg = {
+      setup: {
+        model: modelName,
+        generationConfig: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: chosenVoice }
+            }
+          },
+          temperature: 0.78
+        },
+        systemInstruction: buildLiveVoiceSystemInstruction(
+          initPayload.systemInstruction,
+          initPayload.styleMode,
+          initPayload.languageHint
+        ),
+        tools: [{ functionDeclarations: BUDDY_FUNCTION_DECLARATIONS }],
+        inputAudioTranscription: {},
+        outputAudioTranscription: {},
+        realtimeInputConfig: {
+          automaticActivityDetection: {
+            disabled: false,
+            prefixPaddingMs: 40,
+            silenceDurationMs: 360
+          }
+        }
+      }
+    };
+    try {
+      ws.send(JSON.stringify(setupMsg));
+    } catch (ex) {
+      if (modelIdx + 1 < LIVE_AUDIO_MODELS.length) {
+        connectUpstream(modelIdx + 1);
+      } else {
+        sendToClient({ type: 'error', message: 'Failed to initialize live voice session.' });
+        cleanup();
+      }
+    }
+  };
+
+  server.addEventListener('message', (event) => {
+    if (closed) return;
+    let msg;
+    try {
+      const txt = decodeWsMessageData(event.data);
+      msg = JSON.parse(txt);
+    } catch (e) { return; }
+    if (!msg || typeof msg !== 'object') return;
+
+    if (msg.type === 'ping') {
+      sendToClient({ type: 'pong', ts: Date.now() });
+      return;
+    }
+
+    if (msg.type === 'init') {
+      initPayload = {
+        voiceName: LIVE_VOICE_NAMES.includes(String(msg.voiceName || '')) ? String(msg.voiceName) : initPayload.voiceName,
+        languageHint: String(msg.languageHint || initPayload.languageHint || 'auto').slice(0, 24),
+        styleMode: String(msg.styleMode || initPayload.styleMode || 'natural').slice(0, 24),
+        systemInstruction: msg.systemInstruction || null,
+        history: Array.isArray(msg.history) ? msg.history : []
+      };
+      if (!upstreamWs) {
+        connectUpstream(0);
+      }
+      return;
+    }
+
+    let upstreamPayload = null;
+    if (msg.type === 'audio' && typeof msg.data === 'string' && msg.data.length > 0) {
+      upstreamPayload = {
+        realtimeInput: {
+          audio: {
+            data: msg.data,
+            mimeType: 'audio/pcm;rate=16000'
+          }
+        }
+      };
+    } else if (msg.type === 'audioEnd') {
+      upstreamPayload = { realtimeInput: { audioStreamEnd: true } };
+    } else if (msg.type === 'text' && typeof msg.text === 'string' && msg.text.trim()) {
+      upstreamPayload = {
+        clientContent: {
+          turns: [{ role: 'user', parts: [{ text: msg.text.trim().slice(0, 4000) }] }],
+          turnComplete: true
+        }
+      };
+    } else if (msg.type === 'toolResponse' && Array.isArray(msg.functionResponses)) {
+      upstreamPayload = {
+        toolResponse: {
+          functionResponses: msg.functionResponses
+        }
+      };
+    }
+
+    if (upstreamPayload) {
+      const encoded = JSON.stringify(upstreamPayload);
+      if (upstreamWs && setupComplete && upstreamWs.readyState === 1) {
+        try { upstreamWs.send(encoded); } catch (e) {}
+      } else {
+        if (pendingClientFrames.length > 48) pendingClientFrames.shift();
+        pendingClientFrames.push(encoded);
+      }
+    }
+  });
+
+  server.addEventListener('close', () => cleanup());
+  server.addEventListener('error', () => cleanup());
+
+  return new Response(null, { status: 101, webSocket: client });
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
@@ -650,11 +1062,17 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '3.5'
+          liveAudio: Boolean(env.GEMINI_API_KEY),
+          version: '3.6'
         },
         200,
         headers
       );
+    }
+
+    if (request.method === 'GET' && path === '/api/live') {
+      if (env.DB) await ensureSchema(env.DB);
+      return handleLiveWebSocket(request, env, url, origin, clientIp, headers);
     }
 
     if (env.DB) {

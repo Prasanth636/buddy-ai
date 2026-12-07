@@ -1,7 +1,7 @@
 {
-  "versionName": "3.5.0",
-  "versionCode": 30500,
-  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v3.5.0/Buddy-2.0.apk",
+  "versionName": "3.6.0",
+  "versionCode": 30600,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v3.6.0/Buddy-2.0.apk",
   "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
-  "notes": "Buddy 2.0 Master Upgrade (v3.5.0): ChatGPT-inspired message actions (Like/Dislike/Share/3-dot overflow/Branch to new chat), sidebar Pin/Archive & Temporary Chat, upgraded Live Voice overlay (shared text input, Mute Mic, Push-to-Talk, speech speed/language/style controls), Android PDF download progress & tap-to-open notifications, and VORQEN Labs feedback/bug reporting."
+  "notes": "Buddy 2.0 v3.6.0: Real-time bidirectional multilingual Live Audio AI over WebSockets (Telugu, Hindi, English, Tamil, Kannada, Malayalam, Spanish, French, Arabic & code-switching), instant voice barge-in, live transcript, Android hardware echo cancellation, and full ChatGPT-style UI controls."
 }

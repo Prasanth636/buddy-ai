@@ -15,9 +15,16 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
+import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.AudioTrack
 import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -57,7 +64,9 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 @CapacitorPlugin(
     name = "BuddyNative",
@@ -86,6 +95,16 @@ class BuddyNativePlugin : Plugin() {
     private var pendingTtsRate: Float = 1.04f
     private val downloadNotifSeq = AtomicInteger(9200)
 
+    @Volatile private var liveAudioRunning = false
+    @Volatile private var liveAudioMuted = false
+    private val livePlayEpoch = AtomicLong(0L)
+    private var liveAudioRecord: AudioRecord? = null
+    private var liveAudioTrack: AudioTrack? = null
+    private var liveAec: AcousticEchoCanceler? = null
+    private var liveNs: NoiseSuppressor? = null
+    private var liveCaptureThread: Thread? = null
+    private val livePlayExecutor = Executors.newSingleThreadExecutor()
+
     private var torchEnabled = false
     private var pendingCameraFile: File? = null
 
@@ -111,6 +130,11 @@ class BuddyNativePlugin : Plugin() {
         } catch (_: Exception) {
         }
         destroySpeechRecognizer()
+        stopLiveAudioInternal()
+        try {
+            livePlayExecutor.shutdownNow()
+        } catch (_: Exception) {
+        }
         try {
             tts?.stop()
             tts?.shutdown()
@@ -923,6 +947,234 @@ class BuddyNativePlugin : Plugin() {
             pendingTtsRate = rate
         }
         call.resolve(JSObject().put("spoken", true).put("id", utteranceId))
+    }
+
+    @PluginMethod
+    fun startLiveAudioStream(call: PluginCall) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microphone", call, "onLiveAudioMicPermissionResult")
+            return
+        }
+        startLiveAudioInternal(call)
+    }
+
+    @PermissionCallback
+    private fun onLiveAudioMicPermissionResult(call: PluginCall) {
+        if (getPermissionState("microphone") != PermissionState.GRANTED) {
+            call.resolve(JSObject().put("started", false).put("error", "not-allowed"))
+            return
+        }
+        startLiveAudioInternal(call)
+    }
+
+    private fun startLiveAudioInternal(call: PluginCall) {
+        stopLiveAudioInternal()
+        BuddyAssistantService.setForegroundMicHold(true)
+        liveAudioMuted = false
+        livePlayEpoch.incrementAndGet()
+
+        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        try {
+            audioManager?.mode = AudioManager.MODE_IN_COMMUNICATION
+            @Suppress("DEPRECATION")
+            audioManager?.isSpeakerphoneOn = true
+        } catch (_: Exception) {
+        }
+
+        val inSampleRate = 16000
+        val minRecBuf = AudioRecord.getMinBufferSize(
+            inSampleRate,
+            AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        ).coerceAtLeast(3840)
+
+        val recorder = try {
+            AudioRecord(
+                MediaRecorder.AudioSource.VOICE_COMMUNICATION,
+                inSampleRate,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                minRecBuf * 2
+            )
+        } catch (ex: Exception) {
+            BuddyAssistantService.setForegroundMicHold(false)
+            call.resolve(JSObject().put("started", false).put("error", ex.message ?: "recorder-init-failed"))
+            return
+        }
+
+        if (recorder.state != AudioRecord.STATE_INITIALIZED) {
+            try { recorder.release() } catch (_: Exception) {}
+            BuddyAssistantService.setForegroundMicHold(false)
+            call.resolve(JSObject().put("started", false).put("error", "audio-capture"))
+            return
+        }
+
+        try {
+            if (AcousticEchoCanceler.isAvailable()) {
+                liveAec = AcousticEchoCanceler.create(recorder.audioSessionId)?.apply { enabled = true }
+            }
+            if (NoiseSuppressor.isAvailable()) {
+                liveNs = NoiseSuppressor.create(recorder.audioSessionId)?.apply { enabled = true }
+            }
+        } catch (_: Exception) {
+        }
+
+        val outSampleRate = 24000
+        val minPlayBuf = AudioTrack.getMinBufferSize(
+            outSampleRate,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_16BIT
+        ).coerceAtLeast(4800)
+
+        val track = try {
+            AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(outSampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(minPlayBuf * 2)
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+        } catch (_: Exception) {
+            null
+        }
+
+        liveAudioRecord = recorder
+        liveAudioTrack = track
+        liveAudioRunning = true
+        try { track?.play() } catch (_: Exception) {}
+
+        try {
+            recorder.startRecording()
+        } catch (ex: Exception) {
+            stopLiveAudioInternal()
+            call.resolve(JSObject().put("started", false).put("error", ex.message ?: "start-recording-failed"))
+            return
+        }
+
+        val captureThread = Thread({
+            val frameBytes = ByteArray(1280) // 40ms @ 16kHz 16-bit mono
+            while (liveAudioRunning) {
+                val readCount = try {
+                    recorder.read(frameBytes, 0, frameBytes.size)
+                } catch (_: Exception) {
+                    -1
+                }
+                if (readCount <= 0) continue
+                if (liveAudioMuted) continue
+
+                var sumSq = 0.0
+                val sampleCount = readCount / 2
+                var i = 0
+                while (i + 1 < readCount) {
+                    val lo = frameBytes[i].toInt() and 0xFF
+                    val hi = frameBytes[i + 1].toInt()
+                    val sample = ((hi shl 8) or lo).toShort().toDouble() / 32768.0
+                    sumSq += sample * sample
+                    i += 2
+                }
+                val rms = if (sampleCount > 0) kotlin.math.sqrt(sumSq / sampleCount).coerceIn(0.0, 1.0) else 0.0
+                val b64 = Base64.encodeToString(frameBytes, 0, readCount, Base64.NO_WRAP)
+                val detail = JSONObject()
+                    .put("data", b64)
+                    .put("rms", rms)
+                    .toString()
+                emitJsEvent("buddyLivePcmChunk", detail)
+            }
+        }, "BuddyLivePcmCapture")
+        captureThread.priority = Thread.MAX_PRIORITY
+        liveCaptureThread = captureThread
+        captureThread.start()
+
+        call.resolve(JSObject().put("started", true).put("aec", liveAec != null).put("sampleRate", 16000))
+    }
+
+    @PluginMethod
+    fun setLiveAudioMuted(call: PluginCall) {
+        liveAudioMuted = call.getBoolean("muted", false) ?: false
+        call.resolve(JSObject().put("muted", liveAudioMuted))
+    }
+
+    @PluginMethod
+    fun playLiveAudioChunk(call: PluginCall) {
+        val b64 = call.getString("data", "") ?: ""
+        if (b64.isEmpty() || !liveAudioRunning) {
+            call.resolve(JSObject().put("queued", false))
+            return
+        }
+        val expectedEpoch = livePlayEpoch.get()
+        livePlayExecutor.execute {
+            if (!liveAudioRunning || livePlayEpoch.get() != expectedEpoch) return@execute
+            val track = liveAudioTrack ?: return@execute
+            try {
+                val pcmBytes = Base64.decode(b64, Base64.DEFAULT)
+                if (pcmBytes.isNotEmpty() && liveAudioRunning && livePlayEpoch.get() == expectedEpoch) {
+                    if (track.playState != AudioTrack.PLAYSTATE_PLAYING) {
+                        track.play()
+                    }
+                    track.write(pcmBytes, 0, pcmBytes.size)
+                }
+            } catch (_: Exception) {
+            }
+        }
+        call.resolve(JSObject().put("queued", true))
+    }
+
+    @PluginMethod
+    fun interruptLiveAudioPlayback(call: PluginCall) {
+        livePlayEpoch.incrementAndGet()
+        val track = liveAudioTrack
+        livePlayExecutor.execute {
+            try {
+                track?.pause()
+                track?.flush()
+                track?.play()
+            } catch (_: Exception) {
+            }
+        }
+        call.resolve(JSObject().put("interrupted", true))
+    }
+
+    @PluginMethod
+    fun stopLiveAudioStream(call: PluginCall) {
+        stopLiveAudioInternal()
+        call.resolve(JSObject().put("stopped", true))
+    }
+
+    private fun stopLiveAudioInternal() {
+        liveAudioRunning = false
+        liveAudioMuted = false
+        livePlayEpoch.incrementAndGet()
+        try { liveCaptureThread?.interrupt() } catch (_: Exception) {}
+        liveCaptureThread = null
+        try { liveAudioRecord?.stop() } catch (_: Exception) {}
+        try { liveAudioRecord?.release() } catch (_: Exception) {}
+        liveAudioRecord = null
+        try { liveAec?.release() } catch (_: Exception) {}
+        liveAec = null
+        try { liveNs?.release() } catch (_: Exception) {}
+        liveNs = null
+        try { liveAudioTrack?.pause() } catch (_: Exception) {}
+        try { liveAudioTrack?.flush() } catch (_: Exception) {}
+        try { liveAudioTrack?.release() } catch (_: Exception) {}
+        liveAudioTrack = null
+        BuddyAssistantService.setForegroundMicHold(false)
+        try {
+            val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            if (audioManager != null && audioManager.mode == AudioManager.MODE_IN_COMMUNICATION) {
+                audioManager.mode = AudioManager.MODE_NORMAL
+            }
+        } catch (_: Exception) {
+        }
     }
 
     @PluginMethod
