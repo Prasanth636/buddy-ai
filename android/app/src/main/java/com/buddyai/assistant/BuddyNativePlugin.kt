@@ -1048,11 +1048,16 @@ class BuddyNativePlugin : Plugin() {
     fun shareOrExportFile(call: PluginCall) {
         val filename = call.getString("filename", "buddy-export.json")?.replace(Regex("[^a-zA-Z0-9._-]"), "_") ?: "buddy-export.json"
         val content = call.getString("content", "") ?: ""
+        val base64Data = call.getString("base64Data", "")?.trim().orEmpty()
         val mimeType = call.getString("mimeType", "application/json") ?: "application/json"
         try {
             val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
             val outFile = File(exportDir, filename)
-            outFile.writeText(content, Charsets.UTF_8)
+            if (base64Data.isNotEmpty()) {
+                outFile.writeBytes(Base64.decode(base64Data, Base64.DEFAULT))
+            } else {
+                outFile.writeText(content, Charsets.UTF_8)
+            }
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = mimeType

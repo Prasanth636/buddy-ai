@@ -928,6 +928,10 @@
       .top-header .icon-btn { width: 35px; height: 35px; }
       .mode-trigger { min-height: 35px; padding: 4px 9px; max-width: min(156px, calc(100vw - 208px)); font-size: 0.8rem; gap: 5px; }
       .focus-timer-pill { padding: 3px 8px; font-size: 0.7rem; min-height: 28px; }
+      #install-pwa-btn { padding: 4px 8px; min-height: 34px; }
+      #install-pwa-btn span { display: none; }
+      .mode-trigger { max-width: calc(100vw - 215px); }
+      .mode-trigger-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .sidebar { position: fixed; top: 0; left: 0; bottom: 0; width: min(85vw, 312px); transform: translateX(-100%); box-shadow: var(--shadow-lg); }
       .app-shell.sidebar-open-mobile .sidebar { transform: translateX(0); }
       .app-shell.sidebar-collapsed .sidebar { margin-left: 0; }
@@ -1017,7 +1021,7 @@
           </svg>
         </div>
         <h1 class="auth-title brand-metallic" id="auth-title">Buddy 2.0</h1>
-        <p class="auth-sub">Sign in with your email to sync your profile, conversations, memory, and reminders across every device.</p>
+        <p class="auth-sub">By <strong>VORQEN Labs</strong>. Sign in to sync your profile, conversations, memory, and reminders across every device.</p>
       </div>
 
       <div class="notice-banner" id="auth-db-notice"></div>
@@ -1292,6 +1296,10 @@
         </button>
 
         <div class="sidebar-footer-row">
+          <button class="sidebar-action-btn" id="open-studio-btn" type="button" aria-label="Open Document Studio">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span>Studio</span>
+          </button>
           <button class="sidebar-action-btn" id="theme-toggle-btn" type="button" aria-label="Toggle theme">
             <span id="theme-icon" aria-hidden="true"></span>
             <span id="theme-label">Theme</span>
@@ -1334,8 +1342,9 @@
           <button class="icon-btn" id="auto-speak-btn" type="button" aria-label="Toggle auto-speak replies" title="Voice auto-read">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           </button>
-          <button class="icon-btn" id="install-pwa-btn" type="button" aria-label="Install app" title="Install app" style="display: none;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <button class="btn btn-secondary" id="install-pwa-btn" type="button" aria-label="Get Buddy app" title="Install or download Buddy 2.0" style="min-height:32px; padding:4px 11px; font-size:0.76rem; border-radius:999px; gap:5px; display:none;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>Get Buddy</span>
           </button>
           <button class="icon-btn hide-on-mobile" id="header-theme-btn" type="button" aria-label="Switch theme" title="Switch theme">
             <span id="header-theme-icon" aria-hidden="true"></span>
@@ -1672,9 +1681,9 @@
             </svg>
           </div>
           <h3 style="margin:2px 0 0; font-size:1.26rem;" id="about-app-name" class="brand-metallic">Buddy 2.0</h3>
-          <span class="about-version" id="about-version-tap" title="App version">Version 2.5.0</span>
+          <span class="about-version" id="about-version-tap" title="App version">Version 3.0.0</span>
           <p class="field-help" style="max-width:340px; font-size:0.84rem; color:var(--text-secondary);">
-            Intelligent personal AI companion built for productivity, clarity, and cross-device privacy.
+            Developed by <strong>VORQEN Labs</strong>, the brand behind Buddy 2.0. Intelligent personal AI companion built for productivity, clarity, and cross-device privacy.
           </p>
           <div style="display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:4px;">
             <button type="button" class="btn btn-secondary" id="check-update-btn" style="min-height:36px; padding:6px 14px; font-size:0.82rem;">Check for Updates</button>
@@ -1683,6 +1692,10 @@
         </div>
 
         <div class="about-specs">
+          <div class="about-spec-row">
+            <span class="about-spec-key">Developer</span>
+            <span class="about-spec-val">VORQEN Labs</span>
+          </div>
           <div class="about-spec-row">
             <span class="about-spec-key">Edition</span>
             <span class="about-spec-val">Buddy 2.0</span>
@@ -1773,6 +1786,88 @@
   </div>
 
   <!-- =======================================================================
+       AI DOCUMENT STUDIO MODAL
+       ======================================================================= -->
+  <div class="modal-backdrop" id="studio-modal" role="dialog" aria-modal="true" aria-labelledby="studio-modal-title" style="z-index: 128;">
+    <div class="modal-card" style="max-width: 680px;">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="version-tag">VORQEN Labs</span>
+          <h2 id="studio-modal-title">AI Document Studio</h2>
+        </div>
+        <button class="icon-btn" id="studio-close-btn" type="button" aria-label="Close Document Studio">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="gap: 12px;">
+        <div style="display:grid; grid-template-columns:1fr 140px; gap:10px;">
+          <div class="field-group">
+            <label class="field-label" for="studio-doc-title">Document Title</label>
+            <input type="text" id="studio-doc-title" class="text-input" placeholder="e.g., AI Strategy Report 2026" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="studio-doc-format">Format</label>
+            <select id="studio-doc-format" class="text-input">
+              <option value="pdf">PDF (.pdf)</option>
+              <option value="docx">Word (.docx)</option>
+              <option value="pptx">PowerPoint (.pptx)</option>
+              <option value="xlsx">Excel (.xlsx)</option>
+              <option value="csv">CSV (.csv)</option>
+              <option value="md">Markdown (.md)</option>
+              <option value="txt">Text (.txt)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label class="field-label" for="studio-doc-content">Content (Markdown, Tables, or Slides separated by ---)</label>
+            <button type="button" class="footer-link" id="studio-preview-toggle" style="font-size:0.76rem;">Preview</button>
+          </div>
+          <textarea id="studio-doc-content" class="text-input" rows="8" style="min-height:170px; font-family:var(--font-mono); font-size:0.82rem; resize:vertical;" placeholder="# Executive Summary&#10;Write or paste content here, or ask Buddy in chat to create any PDF, Word, PowerPoint, or Excel file..."></textarea>
+          <div id="studio-doc-preview" class="md-body" style="display:none; min-height:170px; max-height:260px; overflow-y:auto; padding:12px; border:1px solid var(--border-subtle); border-radius:12px; background:var(--bg-surface);"></div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <span class="field-label">Saved Studio Documents</span>
+          <div id="studio-history-list" style="display:flex; flex-direction:column; gap:6px; max-height:140px; overflow-y:auto;"></div>
+        </div>
+      </div>
+      <div class="modal-footer settings-row" style="justify-content:flex-end;">
+        <button class="btn btn-secondary" id="studio-save-btn" type="button">Save to Studio</button>
+        <button class="btn btn-primary" id="studio-download-btn" type="button">Generate &amp; Download</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       GET BUDDY APP MODAL (WEB BROWSER INSTALL / DOWNLOAD)
+       ======================================================================= -->
+  <div class="modal-backdrop" id="get-app-modal" role="dialog" aria-modal="true" aria-labelledby="get-app-title" style="z-index: 132;">
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="version-tag">VORQEN Labs</span>
+          <h2 id="get-app-title">Get Buddy 2.0</h2>
+        </div>
+        <button class="icon-btn" id="get-app-close-btn" type="button" aria-label="Close download dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="gap: 12px;">
+        <p class="field-help" style="font-size:0.88rem; color:var(--text-secondary); line-height:1.5;">
+          Install Buddy 2.0 on your device for instant launch, offline support, and native Android actions.
+        </p>
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <button type="button" class="btn btn-primary" id="get-app-pwa-btn" style="display:none; justify-content:center;">Install Web App (PWA)</button>
+          <a class="btn btn-primary" id="get-app-apk-link" href="https://github.com/Prasanth636/buddy-ai/releases/latest/download/Buddy-2.0.apk" target="_blank" rel="noopener noreferrer" style="text-decoration:none; justify-content:center;">Download Android APK</a>
+          <p class="field-help" id="get-app-browser-tip" style="font-size:0.78rem; margin:0;">
+            In Chrome/Edge, you can also click the Install icon in the address bar. On iPhone Safari, tap Share → Add to Home Screen.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
        IN-APP UPDATE MODAL
        ======================================================================= -->
   <div class="modal-backdrop" id="update-modal" role="dialog" aria-modal="true" aria-labelledby="update-modal-title" style="z-index: 135;">
@@ -1806,8 +1901,8 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
-      const APP_VERSION_NAME = '3.0.0';
-      const APP_VERSION_CODE = 30000;
+      const APP_VERSION_NAME = '3.1.0';
+      const APP_VERSION_CODE = 30100;
       const GOOGLE_CLIENT_ID = '653984783912-1crt7lcot534pr9re0s0cvg2hj5qll3t.apps.googleusercontent.com';
       const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
@@ -2129,6 +2224,20 @@
         androidNativeActions: document.getElementById('android-native-actions'),
         androidMicPermBtn: document.getElementById('android-mic-perm-btn'),
         androidBatteryBtn: document.getElementById('android-battery-btn'),
+        openStudioBtn: document.getElementById('open-studio-btn'),
+        studioModal: document.getElementById('studio-modal'),
+        studioCloseBtn: document.getElementById('studio-close-btn'),
+        studioDocTitle: document.getElementById('studio-doc-title'),
+        studioDocFormat: document.getElementById('studio-doc-format'),
+        studioDocContent: document.getElementById('studio-doc-content'),
+        studioDocPreview: document.getElementById('studio-doc-preview'),
+        studioPreviewToggle: document.getElementById('studio-preview-toggle'),
+        studioHistoryList: document.getElementById('studio-history-list'),
+        studioSaveBtn: document.getElementById('studio-save-btn'),
+        studioDownloadBtn: document.getElementById('studio-download-btn'),
+        getAppModal: document.getElementById('get-app-modal'),
+        getAppCloseBtn: document.getElementById('get-app-close-btn'),
+        getAppPwaBtn: document.getElementById('get-app-pwa-btn'),
         pwaStatusText: document.getElementById('pwa-status-text'),
         exportChatBtn: document.getElementById('export-chat-btn'),
         exportAllBtn: document.getElementById('export-all-btn'),
@@ -2595,6 +2704,7 @@
         el.authScreen.classList.remove('open');
         el.lockScreen.classList.remove('open');
         refreshWorkspaceUI();
+        applyRouteFromHash(window.location.hash);
         hideBootSplash();
       }
 
@@ -2611,6 +2721,7 @@
         el.authScreen.classList.remove('open');
         el.lockScreen.classList.remove('open');
         refreshWorkspaceUI();
+        applyRouteFromHash(window.location.hash);
         resetIdleTimer();
         hideBootSplash();
         showToast(isNewSignup ? 'Account created & synced!' : 'Welcome back, ' + data.user.name + '!');
@@ -2987,8 +3098,23 @@
             el.pwaStatusText.textContent = 'Serve over HTTPS to enable mobile installation.';
           }
         }
-        window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); state.deferredInstallPrompt = e; el.installPwaBtn.style.display = 'inline-grid'; });
-        window.addEventListener('appinstalled', () => { state.deferredInstallPrompt = null; el.installPwaBtn.style.display = 'none'; showToast('Buddy 2.0 installed!'); });
+        const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        if (el.installPwaBtn && !getNativeBridge() && !isStandalone) {
+          el.installPwaBtn.style.display = 'inline-flex';
+        }
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          state.deferredInstallPrompt = e;
+          if (el.installPwaBtn && !getNativeBridge()) el.installPwaBtn.style.display = 'inline-flex';
+          if (el.getAppPwaBtn) el.getAppPwaBtn.style.display = 'inline-flex';
+        });
+        window.addEventListener('appinstalled', () => {
+          state.deferredInstallPrompt = null;
+          if (el.installPwaBtn) el.installPwaBtn.style.display = 'none';
+          if (el.getAppPwaBtn) el.getAppPwaBtn.style.display = 'none';
+          if (el.getAppModal) el.getAppModal.classList.remove('open');
+          showToast('Buddy 2.0 installed!');
+        });
       }
 
       /* =======================================================================
@@ -3642,6 +3768,19 @@
             const res = await bridge.sendSms({ to, message: msg });
             if (res && res.sent) assistantMsg.autoBadges.push('SMS Sent');
             return res || { sent: false };
+          }
+          case 'create_document': {
+            const title = String(args.title || 'Buddy Document').trim();
+            const fmt = String(args.format || 'pdf').toLowerCase().replace(/^\./, '');
+            const allowedFmts = ['pdf', 'docx', 'pptx', 'xlsx', 'csv', 'md', 'txt'];
+            const safeFmt = allowedFmts.includes(fmt) ? fmt : 'pdf';
+            const content = String(args.content || ('# ' + title + '\n\nGenerated by Buddy 2.0 (VORQEN Labs).')).trim();
+            const docItem = saveStudioDocument({ id: uid(), title, format: safeFmt, content, filename: args.filename || '', createdAt: Date.now() });
+            assistantMsg.actionCards.push({
+              id: uid(), type: 'document', docId: docItem.id, title: docItem.title, format: docItem.format, content: docItem.content, filename: docItem.filename
+            });
+            assistantMsg.autoBadges.push('Document (' + safeFmt.toUpperCase() + ')');
+            return { created: true, title: docItem.title, format: docItem.format, studioSaved: true };
           }
           default:
             return { error: 'Unknown tool.' };
@@ -4527,7 +4666,47 @@
         }
       }
 
-      function switchSidebarTab(tab) {
+      function syncRouteHash(route, pushHistory) {
+        const clean = '#' + String(route || 'chats').replace(/^#/, '');
+        if (window.location.hash === clean) return;
+        try {
+          if (pushHistory) window.history.pushState({ route: clean }, '', clean);
+          else window.history.replaceState({ route: clean }, '', clean);
+        } catch (e) {
+          try { window.location.hash = clean; } catch (e2) {}
+        }
+      }
+
+      function applyRouteFromHash(rawHash) {
+        if (!state.activeUser) return;
+        const h = String(rawHash || '').replace(/^#/, '').toLowerCase();
+        if (!h || h === 'chat' || h === 'chats') {
+          if (el.settingsModal && el.settingsModal.classList.contains('open')) el.settingsModal.classList.remove('open');
+          if (el.studioModal && el.studioModal.classList.contains('open')) el.studioModal.classList.remove('open');
+          switchSidebarTab('chats', true);
+          return;
+        }
+        if (h === 'tasks' || h === 'memory') {
+          if (el.settingsModal && el.settingsModal.classList.contains('open')) el.settingsModal.classList.remove('open');
+          if (el.studioModal && el.studioModal.classList.contains('open')) el.studioModal.classList.remove('open');
+          switchSidebarTab(h, true);
+          if (isMobileViewport()) setMobileSidebarOpen(true);
+          return;
+        }
+        if (h === 'studio') {
+          if (el.settingsModal && el.settingsModal.classList.contains('open')) el.settingsModal.classList.remove('open');
+          openDocumentStudio(null, true);
+          return;
+        }
+        if (h === 'settings' || h.startsWith('settings/')) {
+          if (el.studioModal && el.studioModal.classList.contains('open')) el.studioModal.classList.remove('open');
+          const sub = h.split('/')[1] || 'profile';
+          const validSub = ['profile', 'security', 'prefs', 'about'].includes(sub) ? sub : 'profile';
+          openSettings(validSub, true);
+        }
+      }
+
+      function switchSidebarTab(tab, skipRoute) {
         state.activeTab = tab;
         document.querySelectorAll('.sidebar-tab-btn').forEach((btn) => {
           const isAct = btn.getAttribute('data-tab') === tab;
@@ -4538,6 +4717,7 @@
         el.panelTasks.classList.toggle('active', tab === 'tasks');
         el.panelMemory.classList.toggle('active', tab === 'memory');
         updateMobileBottomNav(tab === 'chats' && !el.appShell.classList.contains('sidebar-open-mobile') ? 'chat' : tab);
+        if (!skipRoute) syncRouteHash(tab, true);
       }
 
       function updateMobileBottomNav(activeKey) {
@@ -4851,6 +5031,21 @@
               acts.appendChild(psBtn);
             }
             elCard.appendChild(acts);
+          } else if (card.type === 'document') {
+            const fmtLabel = String(card.format || 'pdf').toUpperCase();
+            elCard.innerHTML =
+              '<div class="smart-card-head"><span>AI Document Studio</span><span>' + escapeHtml(fmtLabel) + '</span></div>' +
+              '<div class="smart-card-title">' + escapeHtml(card.title || 'Document') + '</div>';
+            const acts = document.createElement('div'); acts.className = 'smart-card-actions';
+            const dlBtn = document.createElement('button'); dlBtn.type = 'button'; dlBtn.className = 'btn btn-primary';
+            dlBtn.style.minHeight = '32px'; dlBtn.style.padding = '5px 12px'; dlBtn.style.fontSize = '0.78rem';
+            dlBtn.textContent = 'Download .' + String(card.format || 'pdf').toLowerCase();
+            dlBtn.addEventListener('click', () => generateAndDownloadStudioDoc(card.title, card.format, card.content, card.filename));
+            const editBtn = document.createElement('button'); editBtn.type = 'button'; editBtn.className = 'btn btn-secondary';
+            editBtn.style.minHeight = '32px'; editBtn.style.padding = '5px 12px'; editBtn.style.fontSize = '0.78rem';
+            editBtn.textContent = 'Open in Studio';
+            editBtn.addEventListener('click', () => openDocumentStudio(card));
+            acts.append(dlBtn, editBtn); elCard.appendChild(acts);
           } else if (card.type === 'confirm_delete_task') {
             elCard.innerHTML =
               '<div class="smart-card-head"><span>Confirm Delete</span><span>' + (card.confirmed ? 'Deleted' : 'Pending') + '</span></div>' +
@@ -5650,7 +5845,7 @@
         el.settingsFooter.style.display = (key === 'profile' || key === 'prefs') ? 'flex' : 'none';
       }
 
-      function openSettings(defaultTab) {
+      function openSettings(defaultTab, skipRoute) {
         if (!state.activeUser) return;
         state.selectedAvatarColor = state.activeUser.avatarColor || '#0ea5e9';
         el.profileNameInput.value = state.activeUser.name || '';
@@ -5663,12 +5858,15 @@
         el.ownerBackendUrl.value = state.backendUrl;
         el.secCurrPw.value = ''; el.secNewPw.value = ''; el.secConfirmPw.value = ''; el.secPwMsg.textContent = '';
         updateProfileAndSecurityUI();
-        switchSettingsModalTab(defaultTab || 'profile');
+        const tabKey = defaultTab || 'profile';
+        switchSettingsModalTab(tabKey);
         el.settingsModal.classList.add('open');
+        if (!skipRoute) syncRouteHash('settings/' + tabKey, true);
       }
 
-      function closeSettings() {
+      function closeSettings(skipRoute) {
         el.settingsModal.classList.remove('open');
+        if (!skipRoute) syncRouteHash(state.activeTab || 'chats', true);
         if (isMobileViewport()) updateMobileBottomNav(el.appShell.classList.contains('sidebar-open-mobile') ? state.activeTab : 'chat');
       }
 
@@ -5721,8 +5919,297 @@
         return 0;
       }
 
+      const STUDIO_STORAGE_KEY = 'buddy_studio_docs_v1';
+      function loadStudioDocs() {
+        try {
+          const arr = JSON.parse(safeReadStorage(STUDIO_STORAGE_KEY, '[]'));
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) { return []; }
+      }
+      function saveStudioDocument(doc) {
+        const list = loadStudioDocs().filter(d => d.id !== doc.id);
+        list.unshift(doc);
+        safeWriteStorage(STUDIO_STORAGE_KEY, JSON.stringify(list.slice(0, 25)));
+        renderStudioHistory();
+        return doc;
+      }
+      function renderStudioHistory() {
+        if (!el.studioHistoryList) return;
+        const list = loadStudioDocs();
+        el.studioHistoryList.innerHTML = '';
+        if (!list.length) {
+          el.studioHistoryList.innerHTML = '<div class="field-help">No saved Studio documents yet.</div>';
+          return;
+        }
+        list.forEach((doc) => {
+          const row = document.createElement('div');
+          row.className = 'sidebar-item';
+          row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--border-subtle);border-radius:10px;';
+          const left = document.createElement('div');
+          left.style.cssText = 'min-width:0;cursor:pointer;flex:1;';
+          left.innerHTML = '<div style="font-size:0.84rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + escapeHtml(doc.title) + '</div><div class="field-help" style="font-size:0.72rem;">' + escapeHtml(String(doc.format || 'pdf').toUpperCase()) + '</div>';
+          left.addEventListener('click', () => {
+            if (el.studioDocTitle) el.studioDocTitle.value = doc.title || '';
+            if (el.studioDocFormat) el.studioDocFormat.value = doc.format || 'pdf';
+            if (el.studioDocContent) el.studioDocContent.value = doc.content || '';
+          });
+          const dl = document.createElement('button');
+          dl.type = 'button'; dl.className = 'btn btn-secondary'; dl.style.cssText = 'min-height:28px;padding:3px 9px;font-size:0.74rem;';
+          dl.textContent = 'Download';
+          dl.addEventListener('click', () => generateAndDownloadStudioDoc(doc.title, doc.format, doc.content, doc.filename));
+          row.append(left, dl);
+          el.studioHistoryList.appendChild(row);
+        });
+      }
+      function openDocumentStudio(presetDoc, skipRoute) {
+        if (!el.studioModal) return;
+        if (presetDoc) {
+          if (el.studioDocTitle) el.studioDocTitle.value = presetDoc.title || '';
+          if (el.studioDocFormat) el.studioDocFormat.value = presetDoc.format || 'pdf';
+          if (el.studioDocContent) el.studioDocContent.value = presetDoc.content || '';
+        }
+        if (el.studioDocPreview) el.studioDocPreview.style.display = 'none';
+        if (el.studioDocContent) el.studioDocContent.style.display = 'block';
+        renderStudioHistory();
+        el.studioModal.classList.add('open');
+        if (!skipRoute) syncRouteHash('studio', true);
+      }
+      function closeDocumentStudio(skipRoute) {
+        if (el.studioModal) el.studioModal.classList.remove('open');
+        if (!skipRoute) syncRouteHash(state.activeTab || 'chats', true);
+      }
+      function xmlEscape(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+      function crc32Bytes(bytes) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < bytes.length; i++) {
+          crc ^= bytes[i];
+          for (let j = 0; j < 8; j++) crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0);
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+      }
+      function buildZipBlob(files, mime) {
+        const enc = new TextEncoder();
+        const locals = [];
+        const centrals = [];
+        let offset = 0;
+        files.forEach((f) => {
+          const nameB = enc.encode(f.name);
+          const dataB = typeof f.content === 'string' ? enc.encode(f.content) : f.content;
+          const crc = crc32Bytes(dataB);
+          const lh = new Uint8Array(30 + nameB.length);
+          const dv = new DataView(lh.buffer);
+          dv.setUint32(0, 0x04034b50, true); dv.setUint16(4, 20, true); dv.setUint16(8, 0, true);
+          dv.setUint32(14, crc, true); dv.setUint32(18, dataB.length, true); dv.setUint32(22, dataB.length, true);
+          dv.setUint16(26, nameB.length, true);
+          lh.set(nameB, 30);
+          locals.push(lh, dataB);
+          const ch = new Uint8Array(46 + nameB.length);
+          const cdv = new DataView(ch.buffer);
+          cdv.setUint32(0, 0x02014b50, true); cdv.setUint16(4, 20, true); cdv.setUint16(6, 20, true);
+          cdv.setUint32(16, crc, true); cdv.setUint32(20, dataB.length, true); cdv.setUint32(24, dataB.length, true);
+          cdv.setUint16(28, nameB.length, true); cdv.setUint32(42, offset, true);
+          ch.set(nameB, 46);
+          centrals.push(ch);
+          offset += lh.length + dataB.length;
+        });
+        let cSize = 0; centrals.forEach(c => { cSize += c.length; });
+        const eocd = new Uint8Array(22);
+        const edv = new DataView(eocd.buffer);
+        edv.setUint32(0, 0x06054b50, true);
+        edv.setUint16(8, files.length, true); edv.setUint16(10, files.length, true);
+        edv.setUint32(12, cSize, true); edv.setUint32(16, offset, true);
+        return new Blob(locals.concat(centrals, [eocd]), { type: mime });
+      }
+      function pdfSafeText(s) {
+        return String(s || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+      }
+      function buildPdfBlob(title, content) {
+        const lines = [];
+        lines.push({ text: title || 'Buddy 2.0 Document', bold: true, size: 16 });
+        lines.push({ text: 'Generated by Buddy 2.0 · VORQEN Labs', bold: false, size: 9 });
+        lines.push({ text: '', bold: false, size: 10 });
+        String(content || '').split(/\r?\n/).forEach((raw) => {
+          const t = raw.trim();
+          if (!t) { lines.push({ text: '', bold: false, size: 10 }); return; }
+          const isHead = /^#{1,3}\s+/.test(t);
+          const clean = t.replace(/^#{1,6}\s+/, '').replace(/\*\*/g, '');
+          const maxC = isHead ? 68 : 84;
+          for (let i = 0; i < clean.length; i += maxC) {
+            lines.push({ text: clean.slice(i, i + maxC), bold: isHead, size: isHead ? 13 : 10.5 });
+          }
+        });
+        const pages = [];
+        for (let i = 0; i < lines.length; i += 44) pages.push(lines.slice(i, i + 44));
+        if (!pages.length) pages.push([{ text: title || 'Document', bold: true, size: 14 }]);
+        const objs = [];
+        const addObj = (body) => { objs.push(body); return objs.length; };
+        const fontReg = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+        const fontBold = addObj('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+        const pageIds = [];
+        const pagesId = addObj('');
+        pages.forEach((pLines) => {
+          let stream = 'BT\n';
+          let y = 760;
+          pLines.forEach((ln) => {
+            if (ln.text) {
+              stream += '/' + (ln.bold ? 'F2' : 'F1') + ' ' + ln.size + ' Tf 52 ' + y + ' Td (' + pdfSafeText(ln.text) + ') Tj 0 0 Td -52 -' + y + ' Td\n';
+            }
+            y -= (ln.size + 5);
+          });
+          stream += 'ET';
+          const cId = addObj('<< /Length ' + stream.length + ' >>\nstream\n' + stream + '\nendstream');
+          const pId = addObj('<< /Type /Page /Parent ' + pagesId + ' 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ' + fontReg + ' 0 R /F2 ' + fontBold + ' 0 R >> >> /Contents ' + cId + ' 0 R >>');
+          pageIds.push(pId);
+        });
+        objs[pagesId - 1] = '<< /Type /Pages /Kids [' + pageIds.map(id => id + ' 0 R').join(' ') + '] /Count ' + pageIds.length + ' >>';
+        const catId = addObj('<< /Type /Catalog /Pages ' + pagesId + ' 0 R >>');
+        let pdf = '%PDF-1.4\n';
+        const offsets = [0];
+        objs.forEach((o, idx) => {
+          offsets.push(pdf.length);
+          pdf += (idx + 1) + ' 0 obj\n' + o + '\nendobj\n';
+        });
+        const xrefPos = pdf.length;
+        pdf += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n';
+        for (let i = 1; i < offsets.length; i++) pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+        pdf += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root ' + catId + ' 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF';
+        return new Blob([pdf], { type: 'application/pdf' });
+      }
+      function buildDocxBlob(title, content) {
+        const paras = ['<w:p><w:r><w:rPr><w:b/><w:sz w:val="32"/></w:rPr><w:t>' + xmlEscape(title) + '</w:t></w:r></w:p>'];
+        String(content || '').split(/\r?\n/).forEach((ln) => {
+          const clean = ln.trim().replace(/^#{1,6}\s+/, '').replace(/\*\*/g, '');
+          const isHead = /^#{1,3}\s+/.test(ln.trim());
+          paras.push('<w:p><w:r>' + (isHead ? '<w:rPr><w:b/><w:sz w:val="26"/></w:rPr>' : '') + '<w:t xml:space="preserve">' + xmlEscape(clean) + '</w:t></w:r></w:p>');
+        });
+        const docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + paras.join('') + '</w:body></w:document>';
+        return buildZipBlob([
+          { name: '[Content_Types].xml', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>' },
+          { name: '_rels/.rels', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
+          { name: 'word/document.xml', content: docXml }
+        ], 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      }
+      function parseTabularRows(title, content) {
+        const rows = [];
+        String(content || '').split(/\r?\n/).forEach((ln) => {
+          const t = ln.trim();
+          if (!t || /^\|?[\s:-]+\|/.test(t) && /^[\|\s:-]+$/.test(t)) return;
+          if (t.includes('|')) {
+            const cells = t.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+            if (cells.length) rows.push(cells);
+          } else if (t.includes(',')) {
+            rows.push(t.split(',').map(c => c.trim()));
+          } else {
+            rows.push([t.replace(/^#{1,6}\s+/, '')]);
+          }
+        });
+        if (!rows.length) rows.push([title || 'Sheet1']);
+        return rows;
+      }
+      function buildXlsxBlob(title, content) {
+        const rows = parseTabularRows(title, content);
+        const colName = (idx) => {
+          let s = ''; let n = idx;
+          while (n >= 0) { s = String.fromCharCode((n % 26) + 65) + s; n = Math.floor(n / 26) - 1; }
+          return s;
+        };
+        const rowXml = rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((cell, ci) => {
+          const num = Number(cell);
+          const ref = colName(ci) + (ri + 1);
+          if (cell !== '' && Number.isFinite(num) && !/^0\d+/.test(cell)) {
+            return '<c r="' + ref + '"><v>' + num + '</v></c>';
+          }
+          return '<c r="' + ref + '" t="inlineStr"><is><t>' + xmlEscape(cell) + '</t></is></c>';
+        }).join('') + '</row>').join('');
+        const sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + rowXml + '</sheetData></worksheet>';
+        return buildZipBlob([
+          { name: '[Content_Types].xml', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>' },
+          { name: '_rels/.rels', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+          { name: 'xl/workbook.xml', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+          { name: 'xl/_rels/workbook.xml.rels', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>' },
+          { name: 'xl/worksheets/sheet1.xml', content: sheetXml }
+        ], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      }
+      function buildPptxBlob(title, content) {
+        const blocks = String(content || '').split(/\n---\n|\n(?=#{1,2}\s+)/).map(b => b.trim()).filter(Boolean);
+        const slides = blocks.length ? blocks.slice(0, 15) : [title + '\nGenerated by Buddy 2.0 (VORQEN Labs)'];
+        const files = [
+          { name: '_rels/.rels', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>' },
+          { name: 'ppt/slideMasters/slideMaster1.xml', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldMaster xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld></p:sldMaster>' },
+          { name: 'ppt/slideLayouts/slideLayout1.xml', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sldLayout xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/></p:spTree></p:cSld></p:sldLayout>' }
+        ];
+        const ctOverrides = ['<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>'];
+        const presRels = [];
+        const sldIds = [];
+        slides.forEach((raw, idx) => {
+          const n = idx + 1;
+          const lines = raw.split(/\r?\n/).map(l => l.replace(/^#{1,6}\s+/, '').replace(/\*\*/g, '').trim()).filter(Boolean);
+          const sTitle = lines[0] || title || ('Slide ' + n);
+          const sBody = lines.slice(1).join('\n') || 'Buddy 2.0 · VORQEN Labs';
+          const sXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:sld xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>' +
+            '<p:sp><p:nvSpPr><p:cNvPr id="2" name="Title"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="457200" y="365760"/><a:ext cx="8229600" cy="914400"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr sz="2800" b="1"/><a:t>' + xmlEscape(sTitle) + '</a:t></a:r></a:p></p:txBody></p:sp>' +
+            '<p:sp><p:nvSpPr><p:cNvPr id="3" name="Body"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="457200" y="1463040"/><a:ext cx="8229600" cy="4572000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr sz="1600"/><a:t>' + xmlEscape(sBody) + '</a:t></a:r></a:p></p:txBody></p:sp>' +
+            '</p:spTree></p:cSld></p:sld>';
+          files.push({ name: 'ppt/slides/slide' + n + '.xml', content: sXml });
+          ctOverrides.push('<Override PartName="/ppt/slides/slide' + n + '.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>');
+          presRels.push('<Relationship Id="rId' + n + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide' + n + '.xml"/>');
+          sldIds.push('<p:sldId id="' + (255 + n) + '" r:id="rId' + n + '"/>');
+        });
+        files.push({ name: '[Content_Types].xml', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + ctOverrides.join('') + '</Types>' });
+        files.push({ name: 'ppt/_rels/presentation.xml.rels', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + presRels.join('') + '</Relationships>' });
+        files.push({ name: 'ppt/presentation.xml', content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><p:sldSz cx="9144000" cy="6858000"/><p:sldIdLst>' + sldIds.join('') + '</p:sldIdLst></p:presentation>' });
+        return buildZipBlob(files, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+      }
+      async function generateAndDownloadStudioDoc(title, format, content, customName) {
+        const fmt = String(format || 'pdf').toLowerCase().replace(/^\./, '');
+        const safeBase = String(customName || title || 'buddy-document').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-|-$/g, '') || 'buddy-document';
+        const fname = safeBase + '.' + fmt;
+        let blob;
+        if (fmt === 'pdf') blob = buildPdfBlob(title, content);
+        else if (fmt === 'docx') blob = buildDocxBlob(title, content);
+        else if (fmt === 'xlsx') blob = buildXlsxBlob(title, content);
+        else if (fmt === 'pptx') blob = buildPptxBlob(title, content);
+        else if (fmt === 'csv') {
+          const csvRows = parseTabularRows(title, content).map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+          blob = new Blob([csvRows], { type: 'text/csv;charset=utf-8' });
+        } else if (fmt === 'md') {
+          blob = new Blob(['# ' + (title || 'Document') + '\n\n' + (content || '')], { type: 'text/markdown;charset=utf-8' });
+        } else {
+          blob = new Blob([(title ? title + '\n\n' : '') + (content || '')], { type: 'text/plain;charset=utf-8' });
+        }
+        const bridge = getNativeBridge();
+        if (bridge && typeof bridge.shareOrExportFile === 'function') {
+          if (fmt === 'csv' || fmt === 'md' || fmt === 'txt') {
+            const textVal = await blob.text();
+            await bridge.shareOrExportFile({ filename: fname, content: textVal, mimeType: blob.type });
+          } else {
+            const buf = new Uint8Array(await blob.arrayBuffer());
+            let bin = '';
+            for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+            await bridge.shareOrExportFile({ filename: fname, base64Data: btoa(bin), mimeType: blob.type });
+          }
+          showToast('Exported ' + fname);
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = fname;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast('Downloaded ' + fname);
+      }
+
       function openUpdateModal(info, noUpdateMode) {
         if (!el.updateModal) return;
+        if (!noUpdateMode) {
+          const typing = document.activeElement === el.composerInput && el.composerInput.value.trim().length > 0;
+          if (typing || state.isGenerating || state.voiceModeActive) {
+            setTimeout(() => { if (!state.isGenerating && !state.voiceModeActive) openUpdateModal(info, false); }, 5000);
+            return;
+          }
+        }
         if (noUpdateMode) {
           state.pendingUpdateInfo = null;
           const ver = state.nativeVersionName || APP_VERSION_NAME;
@@ -6074,7 +6561,7 @@
           btn.addEventListener('click', () => {
             const target = btn.getAttribute('data-mob-nav');
             if (target !== 'settings' && el.settingsModal.classList.contains('open')) el.settingsModal.classList.remove('open');
-            if (target === 'chat') { setMobileSidebarOpen(false); updateMobileBottomNav('chat'); }
+            if (target === 'chat') { switchSidebarTab('chats'); setMobileSidebarOpen(false); updateMobileBottomNav('chat'); }
             else if (target === 'tasks' || target === 'memory') { switchSidebarTab(target); setMobileSidebarOpen(true); updateMobileBottomNav(target); }
             else if (target === 'settings') { setMobileSidebarOpen(false); updateMobileBottomNav('settings'); openSettings('profile'); }
           });
@@ -6159,8 +6646,8 @@
 
         el.openSettingsBtn.addEventListener('click', () => openSettings('prefs'));
         el.headerSettingsBtn.addEventListener('click', () => openSettings('profile'));
-        el.closeSettingsBtn.addEventListener('click', closeSettings);
-        el.cancelSettingsBtn.addEventListener('click', closeSettings);
+        el.closeSettingsBtn.addEventListener('click', () => closeSettings());
+        el.cancelSettingsBtn.addEventListener('click', () => closeSettings());
         el.saveSettingsBtn.addEventListener('click', saveSettings);
         el.settingsModal.addEventListener('click', (e) => { if (e.target === el.settingsModal) closeSettings(); });
         document.querySelectorAll('[data-settings-tab]').forEach((btn) => btn.addEventListener('click', () => switchSettingsModalTab(btn.getAttribute('data-settings-tab'))));
@@ -6195,7 +6682,57 @@
         if (el.updateNowBtn) el.updateNowBtn.addEventListener('click', startAppUpdateInstall);
         if (el.updateModal) el.updateModal.addEventListener('click', (e) => { if (e.target === el.updateModal) closeUpdateModal(true); });
 
-        el.installPwaBtn.addEventListener('click', async () => { if (!state.deferredInstallPrompt) return; state.deferredInstallPrompt.prompt(); await state.deferredInstallPrompt.userChoice; state.deferredInstallPrompt = null; el.installPwaBtn.style.display = 'none'; });
+        el.installPwaBtn.addEventListener('click', async () => {
+          if (state.deferredInstallPrompt) {
+            state.deferredInstallPrompt.prompt();
+            await state.deferredInstallPrompt.userChoice;
+            state.deferredInstallPrompt = null;
+            el.installPwaBtn.style.display = 'none';
+            return;
+          }
+          if (el.getAppModal) el.getAppModal.classList.add('open');
+        });
+        if (el.getAppCloseBtn) el.getAppCloseBtn.addEventListener('click', () => el.getAppModal.classList.remove('open'));
+        if (el.getAppModal) el.getAppModal.addEventListener('click', (e) => { if (e.target === el.getAppModal) el.getAppModal.classList.remove('open'); });
+        if (el.getAppPwaBtn) el.getAppPwaBtn.addEventListener('click', async () => {
+          if (!state.deferredInstallPrompt) return;
+          state.deferredInstallPrompt.prompt();
+          await state.deferredInstallPrompt.userChoice;
+          state.deferredInstallPrompt = null;
+          el.getAppModal.classList.remove('open');
+        });
+        if (el.openStudioBtn) el.openStudioBtn.addEventListener('click', () => { openDocumentStudio(); if (isMobileViewport()) setMobileSidebarOpen(false); });
+        if (el.studioCloseBtn) el.studioCloseBtn.addEventListener('click', () => closeDocumentStudio());
+        if (el.studioModal) el.studioModal.addEventListener('click', (e) => { if (e.target === el.studioModal) closeDocumentStudio(); });
+        if (el.studioPreviewToggle) el.studioPreviewToggle.addEventListener('click', () => {
+          const showPrev = el.studioDocPreview.style.display === 'none';
+          if (showPrev) {
+            el.studioDocPreview.innerHTML = renderMarkdown('# ' + (el.studioDocTitle.value || 'Document') + '\n\n' + (el.studioDocContent.value || ''));
+            el.studioDocPreview.style.display = 'block';
+            el.studioDocContent.style.display = 'none';
+            el.studioPreviewToggle.textContent = 'Edit';
+          } else {
+            el.studioDocPreview.style.display = 'none';
+            el.studioDocContent.style.display = 'block';
+            el.studioPreviewToggle.textContent = 'Preview';
+          }
+        });
+        if (el.studioSaveBtn) el.studioSaveBtn.addEventListener('click', () => {
+          const title = (el.studioDocTitle.value || '').trim() || 'Untitled Document';
+          const fmt = el.studioDocFormat.value || 'pdf';
+          const content = el.studioDocContent.value || '';
+          saveStudioDocument({ id: uid(), title, format: fmt, content, createdAt: Date.now() });
+          showToast('Saved "' + title + '" to Studio');
+        });
+        if (el.studioDownloadBtn) el.studioDownloadBtn.addEventListener('click', () => {
+          const title = (el.studioDocTitle.value || '').trim() || 'Buddy Document';
+          const fmt = el.studioDocFormat.value || 'pdf';
+          const content = el.studioDocContent.value || ('# ' + title + '\n\nGenerated by Buddy 2.0 (VORQEN Labs).');
+          saveStudioDocument({ id: uid(), title, format: fmt, content, createdAt: Date.now() });
+          generateAndDownloadStudioDoc(title, fmt, content);
+        });
+        window.addEventListener('hashchange', () => applyRouteFromHash(window.location.hash));
+        window.addEventListener('popstate', () => applyRouteFromHash(window.location.hash));
 
         el.attachBtn.addEventListener('click', () => el.attachFileInput.click());
         el.attachFileInput.addEventListener('change', () => { handleAttachedFiles(el.attachFileInput.files); el.attachFileInput.value = ''; });
@@ -6566,6 +7103,8 @@
             if (el.updateModal && el.updateModal.classList.contains('open')) { closeUpdateModal(true); return; }
             if (el.pinSetupModal.classList.contains('open')) { closePinSetup(true); return; }
             if (el.settingsModal.classList.contains('open')) { closeSettings(); return; }
+            if (el.studioModal && el.studioModal.classList.contains('open')) { closeDocumentStudio(); return; }
+            if (el.getAppModal && el.getAppModal.classList.contains('open')) { el.getAppModal.classList.remove('open'); return; }
             if (el.modeMenu.classList.contains('open')) { closeModeMenu(); return; }
             if (isMobileViewport() && el.appShell.classList.contains('sidebar-open-mobile')) {
               setMobileSidebarOpen(false); updateMobileBottomNav('chat'); return;
