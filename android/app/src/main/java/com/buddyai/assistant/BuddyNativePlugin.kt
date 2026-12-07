@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.DownloadManager
 import android.app.SearchManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -130,7 +131,8 @@ class BuddyNativePlugin : Plugin() {
         if (query.isNotEmpty()) {
             val encoded = Uri.encode(query)
             if (packageName == "com.google.android.youtube" || appName.contains("youtube")) {
-                if (launchExternalIntent("https://www.youtube.com/results?search_query=$encoded")) {
+                val ytUrl = "https://www.youtube.com/results?search_query=$encoded"
+                if (launchPackageUri("com.google.android.youtube", ytUrl) || launchExternalIntent(ytUrl)) {
                     result.put("opened", true).put("method", "youtube_search")
                     call.resolve(result)
                     return
@@ -179,7 +181,8 @@ class BuddyNativePlugin : Plugin() {
                     val msg = Uri.encode(phoneMatch.groupValues[2].trim())
                     "https://api.whatsapp.com/send?phone=$digits&text=$msg"
                 } else if (nameMatch != null) {
-                    val contactHit = findContactPhone(nameMatch.groupValues[1].trim())
+                    val rawTarget = nameMatch.groupValues[1].trim().replace(Regex("^(?:to|for)\\s+", RegexOption.IGNORE_CASE), "")
+                    val contactHit = findContactPhone(rawTarget)
                     val msgText = nameMatch.groupValues[2].trim()
                     val digits = if (contactHit != null) normalizePhoneForWhatsApp(contactHit.second) else ""
                     if (digits.length >= 7) {
@@ -190,7 +193,10 @@ class BuddyNativePlugin : Plugin() {
                 } else {
                     "https://api.whatsapp.com/send?text=$encoded"
                 }
-                if (launchExternalIntent(waUrl)) {
+                if (launchPackageUri("com.whatsapp", waUrl) ||
+                    launchPackageUri("com.whatsapp.w4b", waUrl) ||
+                    launchExternalIntent(waUrl)
+                ) {
                     val autoArmed = if (callMatch == null && BuddyAccessibilityService.isEnabled(context)) {
                         BuddyAccessibilityService.armAutoSend(15000L)
                         true
@@ -1045,6 +1051,50 @@ class BuddyNativePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun saveFileToDownloads(call: PluginCall) {
+        val filename = call.getString("filename", "buddy-document.pdf")?.replace(Regex("[^a-zA-Z0-9._-]"), "_") ?: "buddy-document.pdf"
+        val content = call.getString("content", "") ?: ""
+        val base64Data = call.getString("base64Data", "")?.trim().orEmpty()
+        val mimeType = call.getString("mimeType", "application/pdf") ?: "application/pdf"
+        val bytes = try {
+            if (base64Data.isNotEmpty()) Base64.decode(base64Data, Base64.DEFAULT)
+            else content.toByteArray(Charsets.UTF_8)
+        } catch (ex: Exception) {
+            call.resolve(JSObject().put("saved", false).put("error", "Invalid file data."))
+            return
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, filename)
+                    put(MediaStore.Downloads.MIME_TYPE, mimeType)
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    put(MediaStore.Downloads.IS_PENDING, 1)
+                }
+                val resolver = context.contentResolver
+                val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                if (uri != null) {
+                    resolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    values.clear()
+                    values.put(MediaStore.Downloads.IS_PENDING, 0)
+                    resolver.update(uri, values, null, null)
+                    call.resolve(JSObject().put("saved", true).put("filename", filename))
+                    return
+                }
+            } else {
+                val dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                if (!dlDir.exists()) dlDir.mkdirs()
+                val outFile = File(dlDir, filename)
+                outFile.writeBytes(bytes)
+                call.resolve(JSObject().put("saved", true).put("filename", filename))
+                return
+            }
+        } catch (_: Exception) {
+        }
+        call.resolve(JSObject().put("saved", false))
+    }
+
+    @PluginMethod
     fun shareOrExportFile(call: PluginCall) {
         val filename = call.getString("filename", "buddy-export.json")?.replace(Regex("[^a-zA-Z0-9._-]"), "_") ?: "buddy-export.json"
         val content = call.getString("content", "") ?: ""
@@ -1355,6 +1405,19 @@ class BuddyNativePlugin : Plugin() {
             }
         }
         return if (webFallback.startsWith("https://")) launchExternalIntent(webFallback) else false
+    }
+
+    private fun launchPackageUri(pkg: String, url: String): Boolean {
+        return try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                setPackage(pkg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun launchExternalIntent(url: String): Boolean {

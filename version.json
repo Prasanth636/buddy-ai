@@ -1,7 +1,7 @@
 {
-  "versionName": "3.1.0",
-  "versionCode": 30100,
-  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v3.1.0/Buddy-2.0.apk",
+  "versionName": "3.2.0",
+  "versionCode": 30200,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v3.2.0/Buddy-2.0.apk",
   "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
-  "notes": "AI Document Studio (PDF, DOCX, PPTX, XLSX, CSV, MD, TXT) with native Android export, VORQEN Labs branding, URL hash navigation, and Get Buddy web install modal."
+  "notes": "Executive styled PDF generator (banner, headings, tables, bullets, page numbers), direct Android Downloads folder saving, and direct WhatsApp/YouTube package intents."
 }
