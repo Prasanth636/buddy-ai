@@ -1065,7 +1065,7 @@ export default {
           dbConfigured: Boolean(env.DB),
           liveAudio: Boolean(env.GEMINI_API_KEY),
           feedbackEmailConfigured: Boolean(env.RESEND_API_KEY),
-          version: '3.7'
+          version: '3.8'
         },
         200,
         headers
@@ -1395,6 +1395,51 @@ export default {
           .prepare('SELECT id, user_id, category, message, rating, app_version, attachment_name, created_at FROM feedback ORDER BY created_at DESC LIMIT 100')
           .all();
         return jsonRes({ items: (rows && rows.results) ? rows.results : [] }, 200, headers);
+      }
+
+      if (request.method === 'POST' && path === '/api/transcribe') {
+        if (!env.GEMINI_API_KEY) {
+          return jsonRes({ error: { message: 'Speech transcription service not configured.' } }, 500, headers);
+        }
+        const optAuth = await getSessionAuth(request, env.DB).catch(() => null);
+        const rateKey = (optAuth && optAuth.user ? 'stt_usr_' + optAuth.user.id : 'stt_ip_' + clientIp);
+        const rl = await checkRateLimit(env.DB, rateKey, 30, 5 * 60 * 1000);
+        if (!rl.allowed) {
+          return jsonRes({ error: { message: 'Too many voice requests. Wait ' + rl.retryAfter + 's.' } }, 429, headers);
+        }
+        const audioB64 = String(body.audioB64 || '').trim();
+        const mimeType = String(body.mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+        const lang = String(body.lang || '').trim().slice(0, 24);
+        if (!audioB64 || audioB64.length > 4500000) {
+          return jsonRes({ error: { message: 'Invalid or oversized audio clip.' } }, 400, headers);
+        }
+        const hint = lang && lang !== 'auto' ? (' Spoken language hint: ' + lang + '.') : '';
+        const targetUrl =
+          'https://generativelanguage.googleapis.com/v1beta/models/' +
+          encodeURIComponent(MODEL_MAP.fast) +
+          ':generateContent?key=' +
+          encodeURIComponent(env.GEMINI_API_KEY);
+        const res = await fetch(targetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              role: 'user',
+              parts: [
+                { text: 'Transcribe this spoken audio accurately into plain text in the exact language spoken (including Telugu, Hindi, English, Tamil, Kannada, Malayalam, Spanish, French, Arabic, or mixed speech). Return ONLY the spoken words without quotes or commentary.' + hint },
+                { inlineData: { mimeType, data: audioB64 } }
+              ]
+            }],
+            generationConfig: { temperature: 0.1 }
+          })
+        });
+        if (!res.ok) {
+          return jsonRes({ error: { message: 'Could not transcribe audio clip.' } }, res.status, headers);
+        }
+        const data = await res.json();
+        const parts = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+        const text = Array.isArray(parts) ? parts.map((p) => String(p.text || '')).join('').trim() : '';
+        return jsonRes({ ok: true, text }, 200, headers);
       }
 
       const auth = await getSessionAuth(request, env.DB);

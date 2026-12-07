@@ -1822,7 +1822,7 @@
             </svg>
           </div>
           <h3 style="margin:2px 0 0; font-size:1.26rem;" id="about-app-name" class="brand-metallic">Buddy 2.0</h3>
-          <span class="about-version" id="about-version-tap" title="App version">Version 3.7.0</span>
+          <span class="about-version" id="about-version-tap" title="App version">Version 3.8.0</span>
           <p class="field-help" style="max-width:340px; font-size:0.84rem; color:var(--text-secondary);">
             Developed by <strong>VORQEN Labs</strong>, the brand behind Buddy 2.0. Intelligent personal AI companion built for productivity, clarity, and cross-device privacy.
           </p>
@@ -2133,8 +2133,8 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
-      const APP_VERSION_NAME = '3.7.0';
-      const APP_VERSION_CODE = 30700;
+      const APP_VERSION_NAME = '3.8.0';
+      const APP_VERSION_CODE = 30800;
       const GOOGLE_CLIENT_ID = '653984783912-1crt7lcot534pr9re0s0cvg2hj5qll3t.apps.googleusercontent.com';
       const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
@@ -2298,7 +2298,12 @@
         liveSessionSeq: 0,
         liveReconnectCount: 0,
         liveReconnectTimer: null,
+        liveConnectTimer: null,
         liveHeartbeatTimer: null,
+        liveCompatActive: false,
+        dictationRecorder: null,
+        dictationStream: null,
+        dictationChunks: [],
         liveCapCtx: null,
         liveCapStream: null,
         liveCapNode: null,
@@ -4722,7 +4727,7 @@
           const langBadge = state.liveLangPref && state.liveLangPref !== 'auto' ? state.liveLangPref.split('-')[0].toUpperCase() : 'Auto';
           el.voiceConnPill.textContent = state.voiceMuted
             ? 'Mic Muted'
-            : (state.liveWsReady ? ('Live · ' + langBadge) : (state.voiceState === 'connecting' ? 'Connecting' : 'Offline'));
+            : (state.liveWsReady ? ('Live · ' + langBadge) : (state.liveCompatActive ? ('Voice · ' + langBadge) : (state.voiceState === 'connecting' ? 'Connecting' : 'Offline')));
         }
         if (el.voiceMuteBtn) {
           el.voiceMuteBtn.textContent = state.voiceMuted ? 'Unmute Mic' : 'Mute Mic';
@@ -4737,7 +4742,7 @@
         if (el.voiceInterruptBtn) {
           el.voiceInterruptBtn.textContent = state.voiceState === 'speaking'
             ? 'Interrupt AI'
-            : (state.liveWsReady ? 'Clear Audio' : 'Reconnect');
+            : ((state.liveWsReady || state.liveCompatActive) ? 'Tap to Speak' : 'Reconnect');
         }
       }
 
@@ -5125,6 +5130,7 @@
 
       function teardownLiveWebSocket() {
         if (state.liveReconnectTimer) { clearTimeout(state.liveReconnectTimer); state.liveReconnectTimer = null; }
+        if (state.liveConnectTimer) { clearTimeout(state.liveConnectTimer); state.liveConnectTimer = null; }
         if (state.liveHeartbeatTimer) { clearInterval(state.liveHeartbeatTimer); state.liveHeartbeatTimer = null; }
         state.liveWsReady = false;
         const ws = state.liveWs;
@@ -5141,13 +5147,180 @@
         }
       }
 
+      async function transcribeAudioClipViaBackend(blob) {
+        const backendUrl = getBaseBackendUrl();
+        if (!backendUrl || !blob || blob.size === 0) return '';
+        const rawMime = String(blob.type || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+        const b64 = bytesToB64(new Uint8Array(await blob.arrayBuffer()));
+        const headers = { 'Content-Type': 'application/json' };
+        if (state.sessionToken) headers['Authorization'] = 'Bearer ' + state.sessionToken;
+        const lang = (state.liveLangPref && state.liveLangPref !== 'auto') ? state.liveLangPref : (navigator.language || '');
+
+        try {
+          const r = await fetch(backendUrl + '/api/transcribe', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ audioB64: b64, mimeType: rawMime, lang })
+          });
+          if (r.ok) {
+            const j = await r.json().catch(() => ({}));
+            if (j && typeof j.text === 'string') return j.text.trim();
+          }
+        } catch (e) {}
+
+        // Seamless fallback using existing /api/chat multimodal audio endpoint
+        try {
+          const hint = lang ? (' Spoken language hint: ' + lang + '.') : '';
+          const r2 = await fetch(backendUrl + '/api/chat', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              mode: 'fast',
+              enableTools: false,
+              contents: [{
+                role: 'user',
+                parts: [
+                  { text: 'Transcribe this audio accurately in the exact spoken language. Output ONLY the spoken words.' + hint },
+                  { inlineData: { mimeType: rawMime, data: b64 } }
+                ]
+              }]
+            })
+          });
+          if (!r2.ok || !r2.body) return '';
+          const reader = r2.body.getReader();
+          const dec = new TextDecoder('utf-8');
+          let buf = '', out = '';
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true });
+            const lines = buf.split('\n'); buf = lines.pop() || '';
+            for (const rawLine of lines) {
+              const line = rawLine.trim();
+              if (!line.startsWith('data:')) continue;
+              const jStr = line.slice(5).trim();
+              if (!jStr || jStr === '[DONE]') continue;
+              try {
+                const p = JSON.parse(jStr);
+                const pts = p.candidates && p.candidates[0] && p.candidates[0].content && p.candidates[0].content.parts;
+                if (Array.isArray(pts)) pts.forEach(x => { if (x && x.text) out += x.text; });
+              } catch (e) {}
+            }
+          }
+          return out.trim();
+        } catch (e) {
+          return '';
+        }
+      }
+
+      async function startCompatVoiceMode() {
+        if (!state.voiceModeActive) return;
+        teardownLiveWebSocket();
+        await stopLiveAudioHardware();
+        state.liveCompatActive = true;
+        updateVoiceControlsUI();
+        if (state.voiceMuted) {
+          setVoiceState('paused', 'Mic muted — unmute or type below.');
+          return;
+        }
+        listenCompatVoiceTurn();
+      }
+
+      async function listenCompatVoiceTurn() {
+        if (!state.voiceModeActive || !state.liveCompatActive || state.isGenerating) return;
+        if (state.voiceMuted) {
+          setVoiceState('paused', 'Mic muted — unmute or type below.');
+          return;
+        }
+        const bridge = getNativeBridge();
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const lang = (state.liveLangPref && state.liveLangPref !== 'auto') ? state.liveLangPref : (navigator.language || 'en-US');
+
+        if (bridge && typeof bridge.startSpeechInput === 'function') {
+          state.activeMicConsumer = 'voiceMode';
+          setVoiceState('listening', 'Listening… speak naturally.');
+          try {
+            const res = await bridge.startSpeechInput({ lang });
+            if (!res || !res.started) {
+              setVoiceState('paused', 'Tap "Tap to Speak" or type below.');
+            }
+          } catch (e) {
+            setVoiceState('paused', 'Tap "Tap to Speak" or type below.');
+          }
+          return;
+        }
+
+        if (SpeechRec) {
+          await releaseActiveMicrophones(false);
+          if (!state.voiceModeActive || !state.liveCompatActive) return;
+          const myToken = ++state.voiceSessionToken;
+          const rec = new SpeechRec();
+          rec.lang = lang;
+          rec.interimResults = true;
+          rec.continuous = false;
+          rec.maxAlternatives = 1;
+          let finalText = '';
+          let lastErr = '';
+          setVoiceState('listening', 'Listening… speak naturally.');
+          rec.onresult = (event) => {
+            if (myToken !== state.voiceSessionToken || !state.voiceModeActive) return;
+            state.voiceLastSpeechAt = Date.now();
+            let interim = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const tr = event.results[i][0].transcript;
+              if (event.results[i].isFinal) finalText += tr + ' ';
+              else interim += tr;
+            }
+            const pv = (finalText + interim).trim();
+            if (pv) el.voiceCaption.textContent = 'You: “' + pv + '”';
+          };
+          rec.onerror = (event) => {
+            lastErr = (event && event.error) || 'error';
+          };
+          rec.onend = () => {
+            if (state.voiceRec === rec) state.voiceRec = null;
+            if (myToken !== state.voiceSessionToken || !state.voiceModeActive || !state.liveCompatActive) return;
+            const spoken = finalText.trim();
+            if (spoken) {
+              state.voiceNoSpeechCount = 0;
+              appendLiveTranscript('user', spoken);
+              setVoiceState('thinking', 'You: “' + spoken + '”');
+              sendMessage(spoken, { fromVoiceMode: true });
+              return;
+            }
+            if (lastErr === 'not-allowed' || lastErr === 'service-not-allowed') {
+              setVoiceState('paused', 'Browser speech recognition blocked — type below or use Chrome/Android app.');
+              return;
+            }
+            state.voiceNoSpeechCount = (state.voiceNoSpeechCount || 0) + 1;
+            if (state.voiceNoSpeechCount <= 2) {
+              setTimeout(() => { if (state.voiceModeActive && state.liveCompatActive && !state.voiceMuted) listenCompatVoiceTurn(); }, 400);
+            } else {
+              state.voiceNoSpeechCount = 0;
+              setVoiceState('paused', 'Paused — tap "Tap to Speak" or type below.');
+            }
+          };
+          state.voiceRec = rec;
+          try {
+            rec.start();
+          } catch (e) {
+            state.voiceRec = null;
+            setVoiceState('paused', 'Tap "Tap to Speak" or type below.');
+          }
+          return;
+        }
+
+        setVoiceState('paused', 'Type a message below or tap Send to talk.');
+      }
+
       function connectLiveAudioSocket(sessionSeq) {
         if (!state.voiceModeActive || sessionSeq !== state.liveSessionSeq) return;
         teardownLiveWebSocket();
+        state.liveCompatActive = false;
 
         const backendUrl = getBaseBackendUrl();
         if (!backendUrl) {
-          setVoiceState('paused', 'Backend URL missing. Check Settings -> About -> Owner Backend.');
+          startCompatVoiceMode();
           return;
         }
         const wsBase = backendUrl.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:').replace(/\/+$/, '');
@@ -5158,15 +5331,24 @@
         });
         if (state.sessionToken) qs.set('token', state.sessionToken);
 
-        setVoiceState('connecting', 'Connecting real-time multilingual voice…');
+        setVoiceState('connecting', 'Connecting real-time voice…');
         let ws;
         try {
           ws = new WebSocket(wsBase + '/api/live?' + qs.toString());
         } catch (err) {
-          setVoiceState('paused', 'Could not open real-time voice WebSocket.');
+          startCompatVoiceMode();
           return;
         }
         state.liveWs = ws;
+
+        // Fast 3.5s handshake guard: if backend /api/live is unavailable, switch seamlessly to Voice Compat Mode
+        state.liveConnectTimer = setTimeout(() => {
+          state.liveConnectTimer = null;
+          if (state.voiceModeActive && sessionSeq === state.liveSessionSeq && ws === state.liveWs && !state.liveWsReady) {
+            try { ws.close(); } catch (e) {}
+            startCompatVoiceMode();
+          }
+        }, 3500);
 
         ws.onopen = () => {
           if (!state.voiceModeActive || sessionSeq !== state.liveSessionSeq || ws !== state.liveWs) {
@@ -5197,6 +5379,7 @@
           if (!msg || typeof msg !== 'object') return;
 
           if (msg.type === 'ready') {
+            if (state.liveConnectTimer) { clearTimeout(state.liveConnectTimer); state.liveConnectTimer = null; }
             state.liveWsReady = true;
             state.liveReconnectCount = 0;
             playVoiceCue('on');
@@ -5262,8 +5445,12 @@
           }
 
           if (msg.type === 'error') {
+            if (!state.liveWsReady) {
+              startCompatVoiceMode();
+              return;
+            }
             showToast(msg.message || 'Live voice issue.');
-            setVoiceState('paused', msg.message || 'Live voice paused — tap Interrupt/Resume to retry.');
+            setVoiceState('paused', msg.message || 'Live voice paused — tap to retry.');
           }
         };
 
@@ -5271,21 +5458,26 @@
 
         ws.onclose = () => {
           if (state.liveHeartbeatTimer) { clearInterval(state.liveHeartbeatTimer); state.liveHeartbeatTimer = null; }
+          if (state.liveConnectTimer) { clearTimeout(state.liveConnectTimer); state.liveConnectTimer = null; }
           if (!state.voiceModeActive || sessionSeq !== state.liveSessionSeq || ws !== state.liveWs) return;
           const wasReady = state.liveWsReady;
           state.liveWsReady = false;
           state.liveWs = null;
+          if (!wasReady) {
+            startCompatVoiceMode();
+            return;
+          }
           if (state.liveReconnectCount < 3) {
             state.liveReconnectCount += 1;
             const delay = state.liveReconnectCount === 1 ? 900 : (state.liveReconnectCount === 2 ? 1800 : 3200);
-            setVoiceState('connecting', (wasReady ? 'Connection dropped — ' : '') + 'Reconnecting (' + state.liveReconnectCount + '/3)…');
+            setVoiceState('connecting', 'Connection dropped — Reconnecting (' + state.liveReconnectCount + '/3)…');
             state.liveReconnectTimer = setTimeout(() => {
               if (state.voiceModeActive && sessionSeq === state.liveSessionSeq) {
                 connectLiveAudioSocket(sessionSeq);
               }
             }, delay);
           } else {
-            setVoiceState('paused', 'Live audio disconnected — tap Reconnect to try again.');
+            startCompatVoiceMode();
           }
         };
       }
@@ -5297,6 +5489,8 @@
 
         const seq = ++state.liveSessionSeq;
         state.voiceMuted = false;
+        state.voiceNoSpeechCount = 0;
+        state.liveCompatActive = false;
         state.voiceLiveRms = 0;
         state.liveReconnectCount = 0;
         state.liveUserMsg = null;
@@ -5305,7 +5499,7 @@
         state.voiceModeActive = true;
         renderLiveTranscriptBox();
         el.voiceOverlay.classList.add('open');
-        setVoiceState('connecting', 'Starting microphone & real-time audio…');
+        setVoiceState('connecting', 'Starting voice session…');
         cancelAnimationFrame(state.voiceRafId);
         drawVoiceWaveform();
 
@@ -5314,21 +5508,27 @@
           if (!ok || seq !== state.liveSessionSeq || !state.voiceModeActive) return;
           connectLiveAudioSocket(seq);
         } catch (err) {
-          const msg = (err && err.message) || 'Could not start live microphone.';
-          showToast(msg);
-          setVoiceState('paused', msg);
+          // If raw AudioWorklet capture is denied or unsupported, still try compat voice cleanly
+          await startCompatVoiceMode();
         }
       }
 
       function interruptVoiceAndListen() {
         if (!state.voiceModeActive) return;
         stopLivePcmPlayback();
+        stopSpeaking();
         if (state.voiceMuted) {
           state.voiceMuted = false;
           const bridge = getNativeBridge();
           if (bridge && typeof bridge.setLiveAudioMuted === 'function') {
             bridge.setLiveAudioMuted({ muted: false }).catch(() => {});
           }
+        }
+        if (state.liveCompatActive) {
+          if (state.isGenerating) stopGeneration();
+          state.voiceNoSpeechCount = 0;
+          listenCompatVoiceTurn();
+          return;
         }
         if (!state.liveWs || state.liveWs.readyState !== WebSocket.OPEN) {
           state.liveReconnectCount = 0;
@@ -5345,6 +5545,7 @@
 
       function closeVoiceMode() {
         state.voiceModeActive = false;
+        state.liveCompatActive = false;
         state.voiceSessionToken++;
         state.liveSessionSeq++;
         clearVoiceRestartTimer();
@@ -5438,7 +5639,19 @@
             }
           }
 
-          if (!state.voiceModeActive && state.autoSpeak && !assistantMsg.isError && assistantMsg.content.trim()) {
+          if (state.voiceModeActive && state.liveCompatActive && !assistantMsg.isError && assistantMsg.content.trim()) {
+            const spokenPreview = stripMarkdownForSpeech(assistantMsg.content);
+            appendLiveTranscript('assistant', spokenPreview);
+            setVoiceState('speaking', spokenPreview.slice(0, 140) + (spokenPreview.length > 140 ? '…' : ''));
+            const compatSeq = state.liveSessionSeq;
+            toggleSpeakMessage(assistantMsg.id, assistantMsg.content, () => {
+              if (state.voiceModeActive && state.liveCompatActive && compatSeq === state.liveSessionSeq && !state.voiceMuted) {
+                listenCompatVoiceTurn();
+              }
+            });
+          } else if (state.voiceModeActive && state.liveCompatActive) {
+            setVoiceState('paused', assistantMsg.isError ? 'Could not reply — tap to retry.' : 'Tap to speak.');
+          } else if (!state.voiceModeActive && state.autoSpeak && !assistantMsg.isError && assistantMsg.content.trim()) {
             toggleSpeakMessage(assistantMsg.id, assistantMsg.content);
           }
         }
@@ -6855,10 +7068,70 @@
         } catch (e) { showToast('Invalid backup file.'); }
       }
 
+      async function startDictationAudioRecorder() {
+        if (state.dictationRecorder) {
+          try { state.dictationRecorder.stop(); } catch (e) {}
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+          showToast('Voice dictation is not supported in this browser.');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mimePref = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((m) => {
+            try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; }
+          }) || '';
+          const rec = mimePref ? new MediaRecorder(stream, { mimeType: mimePref }) : new MediaRecorder(stream);
+          state.dictationChunks = [];
+          state.dictationStream = stream;
+          state.dictationRecorder = rec;
+          state.isRecording = true;
+          el.micBtn.classList.add('recording');
+          showToast('Listening… tap mic again when done');
+
+          rec.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) state.dictationChunks.push(ev.data);
+          };
+          rec.onstop = async () => {
+            const chunks = state.dictationChunks || [];
+            const mime = (rec && rec.mimeType) || 'audio/webm';
+            state.dictationChunks = [];
+            state.dictationRecorder = null;
+            state.isRecording = false;
+            el.micBtn.classList.remove('recording');
+            try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+            state.dictationStream = null;
+            if (chunks.length === 0) return;
+            const blob = new Blob(chunks, { type: mime });
+            showToast('Transcribing voice…');
+            const tx = await transcribeAudioClipViaBackend(blob);
+            if (tx) {
+              const base = el.composerInput.value ? el.composerInput.value.trimEnd() + ' ' : '';
+              el.composerInput.value = base + tx;
+              resizeComposer();
+              el.composerInput.focus();
+            } else {
+              showToast('Could not hear speech. Try speaking closer to the mic.');
+            }
+          };
+          rec.start();
+        } catch (err) {
+          state.dictationRecorder = null;
+          state.isRecording = false;
+          el.micBtn.classList.remove('recording');
+          showToast('Microphone permission denied or unavailable.');
+        }
+      }
+
       async function toggleVoiceInput() {
         const bridge = getNativeBridge();
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (!bridge && !SpeechRec) { showToast('Voice input not supported in this browser.'); return; }
+
+        if (state.dictationRecorder) {
+          try { state.dictationRecorder.stop(); } catch (e) {}
+          return;
+        }
 
         if (bridge && typeof bridge.startSpeechInput === 'function') {
           if (state.isRecording && state.activeMicConsumer === 'dictation') {
@@ -6876,7 +7149,7 @@
           state.isRecording = true;
           el.micBtn.classList.add('recording');
           try {
-            const dictLang = (state.voiceLang && state.voiceLang !== 'auto') ? state.voiceLang : (navigator.language || 'en-US');
+            const dictLang = (state.liveLangPref && state.liveLangPref !== 'auto') ? state.liveLangPref : (state.voiceLang && state.voiceLang !== 'auto' ? state.voiceLang : (navigator.language || 'en-US'));
             const res = await bridge.startSpeechInput({ lang: dictLang });
             if (myToken !== state.dictationToken) return;
             if (!res || !res.started) {
@@ -6898,6 +7171,11 @@
           return;
         }
 
+        if (!SpeechRec) {
+          await startDictationAudioRecorder();
+          return;
+        }
+
         if (state.recognition) {
           try { state.recognition.stop(); } catch (e) { releaseActiveMicrophones(false); }
           return;
@@ -6905,19 +7183,15 @@
         const myToken = ++state.dictationToken;
         if (state.voiceModeActive) closeVoiceMode();
         stopSpeaking();
-        await releaseActiveMicrophones(true);
-        if (myToken !== state.dictationToken || state.voiceModeActive) return;
-        const sinceRelease = Date.now() - (state.lastMicReleaseAt || 0);
-        if (sinceRelease < 220) {
-          await new Promise((r) => setTimeout(r, 220 - sinceRelease));
-          if (myToken !== state.dictationToken || state.voiceModeActive) return;
-        }
+        // Keep user gesture synchronous if no mic cleanup is pending
         const recognition = new SpeechRec();
-        recognition.lang = navigator.language || 'en-US';
+        const prefLang = (state.liveLangPref && state.liveLangPref !== 'auto') ? state.liveLangPref : ((state.voiceLang && state.voiceLang !== 'auto') ? state.voiceLang : (navigator.language || 'en-US'));
+        recognition.lang = prefLang;
         recognition.interimResults = true;
         recognition.continuous = false;
         recognition.maxAlternatives = 1;
         const baseText = el.composerInput.value ? el.composerInput.value.trimEnd() + ' ' : '';
+        let fallbackTriggered = false;
         recognition.onstart = () => {
           if (myToken !== state.dictationToken) { try { recognition.abort(); } catch (e) {} return; }
           state.isRecording = true;
@@ -6934,14 +7208,23 @@
         recognition.onerror = (event) => {
           if (myToken !== state.dictationToken) return;
           const err = event && event.error;
-          if (err === 'aborted') return;
-          showToast(err === 'not-allowed' || err === 'service-not-allowed'
+          if (err === 'aborted' || err === 'no-speech') return;
+          if ((err === 'network' || err === 'service-not-allowed') && !fallbackTriggered) {
+            fallbackTriggered = true;
+            try { recognition.abort(); } catch (e) {}
+            state.recognition = null;
+            state.isRecording = false;
+            el.micBtn.classList.remove('recording');
+            startDictationAudioRecorder();
+            return;
+          }
+          showToast(err === 'not-allowed'
             ? 'Microphone access denied.'
             : (err === 'audio-capture' ? 'Microphone is busy. Please try again.' : 'Voice error: ' + err));
         };
         recognition.onend = () => {
           if (state.recognition === recognition) state.recognition = null;
-          if (myToken !== state.dictationToken) return;
+          if (myToken !== state.dictationToken || fallbackTriggered) return;
           state.isRecording = false;
           el.micBtn.classList.remove('recording');
           el.composerInput.focus();
@@ -6953,7 +7236,7 @@
           if (state.recognition === recognition) state.recognition = null;
           state.isRecording = false;
           el.micBtn.classList.remove('recording');
-          showToast('Could not start voice recognition.');
+          await startDictationAudioRecorder();
         }
       }
 
@@ -7870,7 +8153,15 @@
             if (state.voiceMuted && state.liveWs && state.liveWsReady && state.liveWs.readyState === WebSocket.OPEN) {
               try { state.liveWs.send(JSON.stringify({ type: 'audioEnd' })); } catch (e) {}
             }
+            if (state.voiceMuted && state.liveCompatActive) {
+              releaseActiveMicrophones(false);
+              stopSpeaking();
+            }
             updateVoiceControlsUI();
+            if (!state.voiceMuted && state.liveCompatActive) {
+              listenCompatVoiceTurn();
+              return;
+            }
             setVoiceState(
               state.voiceMuted ? 'paused' : (state.liveWsReady ? 'listening' : 'connecting'),
               state.voiceMuted ? 'Mic muted — unmute or type below.' : 'Listening… speak anytime.'
@@ -7910,13 +8201,19 @@
           if (!val) return;
           el.voiceTextInput.value = '';
           stopLivePcmPlayback();
+          stopSpeaking();
           if (state.liveWs && state.liveWsReady && state.liveWs.readyState === WebSocket.OPEN) {
             appendLiveTranscript('user', val);
             saveChats();
             setVoiceState('thinking', 'You: “' + val + '”');
             try { state.liveWs.send(JSON.stringify({ type: 'text', text: val })); } catch (e) {}
+          } else if (state.liveCompatActive) {
+            appendLiveTranscript('user', val);
+            saveChats();
+            setVoiceState('thinking', 'You: “' + val + '”');
+            sendMessage(val, { fromVoiceMode: true });
           } else {
-            setVoiceState('paused', 'Not connected yet — tap Interrupt/Resume to reconnect.');
+            setVoiceState('paused', 'Connecting… tap Interrupt/Resume to retry.');
           }
         };
         if (el.voiceTextSendBtn) el.voiceTextSendBtn.addEventListener('click', sendVoiceInlineText);
@@ -8566,6 +8863,16 @@
               resizeComposer();
               playVoiceCue('send');
             }
+          } else if (state.activeMicConsumer === 'voiceMode' && state.voiceModeActive && state.liveCompatActive) {
+            state.activeMicConsumer = null;
+            if (t) {
+              state.voiceNoSpeechCount = 0;
+              appendLiveTranscript('user', t);
+              setVoiceState('thinking', 'You: “' + t + '”');
+              sendMessage(t, { fromVoiceMode: true });
+            } else {
+              listenCompatVoiceTurn();
+            }
           }
         });
 
@@ -8578,6 +8885,19 @@
             if (err !== 'no-speech' && err !== 'aborted') {
               showToast(err === 'not-allowed' ? 'Microphone access denied.' : (err === 'audio-capture' ? 'Microphone busy. Try again.' : 'Voice error: ' + err));
             }
+          } else if (state.activeMicConsumer === 'voiceMode' && state.voiceModeActive && state.liveCompatActive) {
+            state.activeMicConsumer = null;
+            if (err === 'no-speech') {
+              state.voiceNoSpeechCount = (state.voiceNoSpeechCount || 0) + 1;
+              if (state.voiceNoSpeechCount <= 2) {
+                setTimeout(() => { if (state.voiceModeActive && state.liveCompatActive && !state.voiceMuted) listenCompatVoiceTurn(); }, 400);
+              } else {
+                state.voiceNoSpeechCount = 0;
+                setVoiceState('paused', 'Paused — tap "Tap to Speak" or type below.');
+              }
+            } else {
+              setVoiceState('paused', 'Tap "Tap to Speak" or type below.');
+            }
           }
         });
 
@@ -8587,11 +8907,17 @@
           if (d && d.data) sendLivePcmFrame(d.data, Number(d.rms) || 0);
         });
 
-        window.addEventListener('buddySpeechEnd', () => {
+        window.addEventListener('buddySpeechEnd', (ev) => {
+          const hadResult = Boolean(ev && ev.detail && ev.detail.hadResult);
           if (state.activeMicConsumer === 'dictation') {
             state.isRecording = false;
             state.activeMicConsumer = null;
             el.micBtn.classList.remove('recording');
+          } else if (state.activeMicConsumer === 'voiceMode') {
+            state.activeMicConsumer = null;
+            if (!hadResult && state.voiceModeActive && state.liveCompatActive && state.voiceState === 'listening') {
+              listenCompatVoiceTurn();
+            }
           }
         });
 
