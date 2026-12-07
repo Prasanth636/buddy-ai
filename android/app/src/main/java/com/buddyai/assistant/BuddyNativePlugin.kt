@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.net.Uri
@@ -30,7 +31,10 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.telephony.SmsManager
+import android.telephony.TelephonyManager
+import android.telecom.TelecomManager
 import android.util.Base64
+import android.util.Log
 import android.view.KeyEvent
 import androidx.activity.result.ActivityResult
 import androidx.core.content.ContextCompat
@@ -57,7 +61,9 @@ import java.util.Locale
         Permission(alias = "camera", strings = [Manifest.permission.CAMERA]),
         Permission(alias = "contacts", strings = [Manifest.permission.READ_CONTACTS]),
         Permission(alias = "call", strings = [Manifest.permission.CALL_PHONE]),
-        Permission(alias = "sms", strings = [Manifest.permission.SEND_SMS])
+        Permission(alias = "sms", strings = [Manifest.permission.SEND_SMS]),
+        Permission(alias = "phone_state", strings = [Manifest.permission.READ_PHONE_STATE]),
+        Permission(alias = "answer_calls", strings = [Manifest.permission.ANSWER_PHONE_CALLS])
     ]
 )
 class BuddyNativePlugin : Plugin() {
@@ -260,14 +266,14 @@ class BuddyNativePlugin : Plugin() {
             }
         }
 
-        if (packageName.isNotEmpty()) {
+        if (packageName.isNotEmpty() && appName.isEmpty()) {
             val launchIntent = pm.getLaunchIntentForPackage(packageName)
             if (launchIntent != null) {
                 try {
                     launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(launchIntent)
-                    result.put("opened", true)
-                    result.put("method", "package")
+                    logAction("openApp", appName, packageName, "OPENED", "direct_package")
+                    result.put("opened", true).put("status", "OPENED").put("method", "package").put("packageName", packageName)
                     call.resolve(result)
                     return
                 } catch (_: Exception) {
@@ -275,42 +281,64 @@ class BuddyNativePlugin : Plugin() {
             }
         }
 
-        val dynamicPkg = if (appName.isNotEmpty()) findInstalledLauncherPackage(appName) else null
-        if (!dynamicPkg.isNullOrEmpty()) {
-            val dynIntent = pm.getLaunchIntentForPackage(dynamicPkg)
-            if (dynIntent != null) {
-                try {
-                    dynIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    context.startActivity(dynIntent)
-                    result.put("opened", true)
-                    result.put("method", "dynamic_launcher")
-                    result.put("packageName", dynamicPkg)
-                    call.resolve(result)
-                    return
-                } catch (_: Exception) {
+        if (appName.isNotEmpty()) {
+            val resolution = resolveInstalledAppMatches(appName, packageName)
+            if (resolution.ambiguousCandidates.size > 1) {
+                val arr = org.json.JSONArray()
+                resolution.ambiguousCandidates.forEach { arr.put(JSObject().put("name", it.first).put("packageName", it.second)) }
+                logAction("openApp", appName, "", "NEEDS_USER_ACTION", "ambiguous=" + resolution.ambiguousCandidates.size)
+                result.put("opened", false)
+                    .put("status", "NEEDS_USER_ACTION")
+                    .put("ambiguous", true)
+                    .put("candidates", arr)
+                call.resolve(result)
+                return
+            }
+            val matchedPkg = resolution.exactPackage
+            if (!matchedPkg.isNullOrEmpty()) {
+                val dynIntent = pm.getLaunchIntentForPackage(matchedPkg)
+                if (dynIntent != null) {
+                    try {
+                        dynIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(dynIntent)
+                        logAction("openApp", appName, matchedPkg, "OPENED", resolution.matchTier)
+                        result.put("opened", true)
+                            .put("status", "OPENED")
+                            .put("method", resolution.matchTier)
+                            .put("packageName", matchedPkg)
+                            .put("resolvedName", resolution.exactLabel ?: appName)
+                        call.resolve(result)
+                        return
+                    } catch (ex: Exception) {
+                        logAction("openApp", appName, matchedPkg, "EXECUTION_FAILED", ex.message ?: "launch_err")
+                    }
                 }
             }
+            logAction("openApp", appName, packageName, "APP_NOT_INSTALLED", "no_installed_match")
+            result.put("opened", false)
+                .put("status", "APP_NOT_INSTALLED")
+                .put("openedPlayStore", false)
+            call.resolve(result)
+            return
         }
 
         if (packageName.isNotEmpty()) {
             val openedPlay = launchPlayStoreUri(packageName, playStoreUrl)
-            result.put("opened", false)
-            result.put("openedPlayStore", openedPlay)
+            logAction("openApp", appName, packageName, "APP_NOT_INSTALLED", "play_store=" + openedPlay)
+            result.put("opened", false).put("status", "APP_NOT_INSTALLED").put("openedPlayStore", openedPlay)
             call.resolve(result)
             return
         }
 
         if (webUrl.startsWith("https://")) {
             val openedWeb = launchExternalIntent(webUrl)
-            result.put("opened", openedWeb)
-            result.put("method", "web")
+            result.put("opened", openedWeb).put("status", if (openedWeb) "OPENED" else "EXECUTION_FAILED").put("method", "web")
             call.resolve(result)
             return
         }
 
         val openedStoreSearch = if (playStoreUrl.startsWith("https://")) launchExternalIntent(playStoreUrl) else false
-        result.put("opened", false)
-        result.put("openedPlayStore", openedStoreSearch)
+        result.put("opened", false).put("status", "APP_NOT_INSTALLED").put("openedPlayStore", openedStoreSearch)
         call.resolve(result)
     }
 
@@ -566,11 +594,117 @@ class BuddyNativePlugin : Plugin() {
                     }
                     executeDialOrCall(call, rawPhone)
                 }
-                else -> call.resolve(JSObject().put("ok", false).put("error", "Unsupported device action."))
+                "speaker_on", "speaker_off" -> {
+                    val wantSpeaker = action == "speaker_on"
+                    if (!isCellularCallActive(audio)) {
+                        logAction("controlDevice", action, "", "EXECUTION_FAILED", "no_active_call")
+                        call.resolve(JSObject().put("ok", false).put("status", "EXECUTION_FAILED").put("action", action).put("error", "No active call detected."))
+                        return
+                    }
+                    val applied = setCallSpeakerState(audio, wantSpeaker)
+                    val st = if (applied == wantSpeaker) "SUCCESS" else "EXECUTION_FAILED"
+                    logAction("controlDevice", action, "", st, "speaker=$applied")
+                    call.resolve(JSObject().put("ok", applied == wantSpeaker).put("status", st).put("action", action).put("speakerOn", applied))
+                }
+                "mute", "unmute" -> {
+                    val wantMute = action == "mute"
+                    if (!isCellularCallActive(audio)) {
+                        logAction("controlDevice", action, "", "EXECUTION_FAILED", "no_active_call")
+                        call.resolve(JSObject().put("ok", false).put("status", "EXECUTION_FAILED").put("action", action).put("error", "No active call detected."))
+                        return
+                    }
+                    audio.isMicrophoneMute = wantMute
+                    val actualMute = audio.isMicrophoneMute
+                    val st = if (actualMute == wantMute) "SUCCESS" else "EXECUTION_FAILED"
+                    logAction("controlDevice", action, "", st, "muted=$actualMute")
+                    call.resolve(JSObject().put("ok", actualMute == wantMute).put("status", st).put("action", action).put("micMuted", actualMute))
+                }
+                "end_call" -> {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                        logAction("controlDevice", action, "", "UNSUPPORTED_ACTION", "sdk_lt_28")
+                        call.resolve(JSObject().put("ok", false).put("status", "UNSUPPORTED_ACTION").put("action", action).put("error", "Ending calls requires Android 9 or newer."))
+                        return
+                    }
+                    if (getPermissionState("answer_calls") != PermissionState.GRANTED) {
+                        requestPermissionForAlias("answer_calls", call, "onEndCallPermResult")
+                        return
+                    }
+                    executeEndCall(call)
+                }
+                else -> call.resolve(JSObject().put("ok", false).put("status", "UNSUPPORTED_ACTION").put("error", "Unsupported device action."))
             }
         } catch (ex: Exception) {
-            call.resolve(JSObject().put("ok", false).put("error", ex.message ?: "Device action failed."))
+            logAction("controlDevice", action, "", "EXECUTION_FAILED", ex.message ?: "err")
+            call.resolve(JSObject().put("ok", false).put("status", "EXECUTION_FAILED").put("error", ex.message ?: "Device action failed."))
         }
+    }
+
+    @PermissionCallback
+    private fun onEndCallPermResult(call: PluginCall) {
+        if (getPermissionState("answer_calls") != PermissionState.GRANTED) {
+            logAction("controlDevice", "end_call", "", "PERMISSION_REQUIRED", "answer_calls_denied")
+            call.resolve(JSObject().put("ok", false).put("status", "PERMISSION_REQUIRED").put("action", "end_call").put("error", "Phone call management permission is required to end calls."))
+            return
+        }
+        executeEndCall(call)
+    }
+
+    private fun executeEndCall(call: PluginCall) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            call.resolve(JSObject().put("ok", false).put("status", "UNSUPPORTED_ACTION").put("action", "end_call"))
+            return
+        }
+        try {
+            val tm = context.getSystemService(Context.TELECOM_SERVICE) as? TelecomManager
+            val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.ANSWER_PHONE_CALLS) == PackageManager.PERMISSION_GRANTED
+            if (tm != null && hasPerm) {
+                @Suppress("DEPRECATION")
+                val ended = tm.endCall()
+                val st = if (ended) "SUCCESS" else "EXECUTION_FAILED"
+                logAction("controlDevice", "end_call", "", st, "ended=$ended")
+                call.resolve(JSObject().put("ok", ended).put("status", st).put("action", "end_call"))
+                return
+            }
+        } catch (_: Exception) {
+        }
+        logAction("controlDevice", "end_call", "", "EXECUTION_FAILED", "telecom_failed")
+        call.resolve(JSObject().put("ok", false).put("status", "EXECUTION_FAILED").put("action", "end_call").put("error", "Could not end active call."))
+    }
+
+    private fun isCellularCallActive(audio: AudioManager): Boolean {
+        val mode = audio.mode
+        if (mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION) return true
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
+            try {
+                val tel = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+                @Suppress("DEPRECATION")
+                if (tel != null && tel.callState != TelephonyManager.CALL_STATE_IDLE) return true
+            } catch (_: Exception) {
+            }
+        }
+        return false
+    }
+
+    private fun setCallSpeakerState(audio: AudioManager, enable: Boolean): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            try {
+                if (enable) {
+                    val speaker = audio.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+                    if (speaker != null) {
+                        audio.setCommunicationDevice(speaker)
+                        return audio.communicationDevice?.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                    }
+                } else {
+                    audio.clearCommunicationDevice()
+                    return audio.communicationDevice?.type != AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+                }
+            } catch (_: Exception) {
+            }
+        }
+        @Suppress("DEPRECATION")
+        audio.isSpeakerphoneOn = enable
+        @Suppress("DEPRECATION")
+        return audio.isSpeakerphoneOn
     }
 
     @PermissionCallback
@@ -866,24 +1000,7 @@ class BuddyNativePlugin : Plugin() {
     }
 
     private fun normalizePhoneForWhatsApp(rawNumber: String): String {
-        val trimmed = rawNumber.trim()
-        var digits = trimmed.replace(Regex("[^\\d]"), "")
-        if (digits.startsWith("00")) digits = digits.substring(2)
-        if (digits.length == 11 && digits.startsWith("0")) digits = digits.substring(1)
-        if (digits.length == 10 && !trimmed.startsWith("+")) {
-            val country = Locale.getDefault().country.uppercase(Locale.US)
-            val dialCode = when (country) {
-                "IN" -> "91"
-                "US", "CA" -> "1"
-                "GB" -> "44"
-                "AU" -> "61"
-                "AE" -> "971"
-                "SG" -> "65"
-                else -> if (digits[0] in '6'..'9') "91" else "1"
-            }
-            digits = dialCode + digits
-        }
-        return digits
+        return normalizePhoneDetailed(rawNumber).whatsappDigits
     }
 
     private fun findContactPhone(nameQuery: String): Pair<String, String>? {
@@ -1092,6 +1209,132 @@ class BuddyNativePlugin : Plugin() {
         } catch (_: Exception) {
         }
         call.resolve(JSObject().put("saved", false))
+    }
+
+    @PluginMethod
+    fun whatsappCall(call: PluginCall) {
+        val recipient = call.getString("recipient", "")?.trim().orEmpty()
+        val callType = if ((call.getString("callType", "voice") ?: "voice").lowercase(Locale.US).contains("video")) "video" else "voice"
+        val waPkg = when {
+            isPackageInstalled("com.whatsapp") -> "com.whatsapp"
+            isPackageInstalled("com.whatsapp.w4b") -> "com.whatsapp.w4b"
+            else -> ""
+        }
+        if (waPkg.isEmpty()) {
+            logAction("whatsappCall", callType, "", "APP_NOT_INSTALLED", "no_whatsapp")
+            call.resolve(JSObject().put("ok", false).put("status", "APP_NOT_INSTALLED").put("error", "WhatsApp is not installed on this device."))
+            return
+        }
+        if (recipient.isEmpty()) {
+            call.resolve(JSObject().put("ok", false).put("status", "INVALID_RECIPIENT").put("error", "Please specify a contact name or phone number."))
+            return
+        }
+        if (recipient.any { it.isLetter() } && getPermissionState("contacts") != PermissionState.GRANTED) {
+            requestPermissionForAlias("contacts", call, "onWaCallContactsPerm")
+            return
+        }
+        executeWhatsAppCallPrep(call, recipient, callType, waPkg)
+    }
+
+    @PermissionCallback
+    private fun onWaCallContactsPerm(call: PluginCall) {
+        val recipient = call.getString("recipient", "")?.trim().orEmpty()
+        val callType = if ((call.getString("callType", "voice") ?: "voice").lowercase(Locale.US).contains("video")) "video" else "voice"
+        val waPkg = if (isPackageInstalled("com.whatsapp")) "com.whatsapp" else "com.whatsapp.w4b"
+        if (getPermissionState("contacts") != PermissionState.GRANTED) {
+            call.resolve(JSObject().put("ok", false).put("status", "PERMISSION_REQUIRED").put("error", "Contacts permission is required to find the recipient."))
+            return
+        }
+        executeWhatsAppCallPrep(call, recipient, callType, waPkg)
+    }
+
+    private fun executeWhatsAppCallPrep(call: PluginCall, recipient: String, callType: String, waPkg: String) {
+        var resolvedName = recipient
+        val rawNumber = if (recipient.any { it.isLetter() }) {
+            val hit = findContactPhone(recipient)
+            if (hit == null) {
+                logAction("whatsappCall", callType, waPkg, "CONTACT_NOT_FOUND", "not_found")
+                call.resolve(JSObject().put("ok", false).put("status", "CONTACT_NOT_FOUND").put("error", "Could not find a contact matching $recipient."))
+                return
+            }
+            resolvedName = hit.first
+            hit.second
+        } else {
+            recipient
+        }
+        val norm = normalizePhoneDetailed(rawNumber)
+        if (!norm.valid) {
+            logAction("whatsappCall", callType, waPkg, "INVALID_RECIPIENT", norm.reason)
+            call.resolve(JSObject().put("ok", false).put("status", "INVALID_RECIPIENT").put("error", "Invalid phone number format."))
+            return
+        }
+        val waUrl = "https://api.whatsapp.com/send?phone=${norm.whatsappDigits}"
+        val opened = launchPackageUri(waPkg, waUrl) || launchExternalIntent(waUrl)
+        val st = if (opened) "NEEDS_USER_ACTION" else "EXECUTION_FAILED"
+        logAction("whatsappCall", callType, waPkg, st, "tail=${norm.whatsappDigits.takeLast(4)}")
+        call.resolve(
+            JSObject()
+                .put("ok", opened)
+                .put("status", st)
+                .put("actionState", "WHATSAPP_CHAT_OPENED_FOR_CALL")
+                .put("callType", callType)
+                .put("recipientName", resolvedName)
+                .put("packageName", waPkg)
+                .put("message", if (opened) "Opened $resolvedName's WhatsApp chat. Tap the $callType call icon at the top to start the call." else "Could not open WhatsApp chat.")
+        )
+    }
+
+    @PluginMethod
+    fun sendDocumentToApp(call: PluginCall) {
+        val filename = call.getString("filename", "document.pdf")?.replace(Regex("[^a-zA-Z0-9._-]"), "_") ?: "document.pdf"
+        val content = call.getString("content", "") ?: ""
+        val base64Data = call.getString("base64Data", "")?.trim().orEmpty()
+        val mimeType = call.getString("mimeType", "application/pdf") ?: "application/pdf"
+        val targetApp = call.getString("targetApp", "whatsapp")?.lowercase(Locale.US)?.trim() ?: "whatsapp"
+        val bytes = try {
+            if (base64Data.isNotEmpty()) Base64.decode(base64Data, Base64.DEFAULT)
+            else content.toByteArray(Charsets.UTF_8)
+        } catch (_: Exception) {
+            call.resolve(JSObject().put("ok", false).put("status", "EXECUTION_FAILED").put("error", "Invalid document data."))
+            return
+        }
+        val targetPkg = when {
+            targetApp.contains("business") -> if (isPackageInstalled("com.whatsapp.w4b")) "com.whatsapp.w4b" else ""
+            targetApp.contains("whatsapp") -> when {
+                isPackageInstalled("com.whatsapp") -> "com.whatsapp"
+                isPackageInstalled("com.whatsapp.w4b") -> "com.whatsapp.w4b"
+                else -> ""
+            }
+            else -> ""
+        }
+        if (targetApp.contains("whatsapp") && targetPkg.isEmpty()) {
+            logAction("sendDocumentToApp", targetApp, "", "APP_NOT_INSTALLED", "no_whatsapp")
+            call.resolve(JSObject().put("ok", false).put("status", "APP_NOT_INSTALLED").put("error", "WhatsApp is not installed on this device."))
+            return
+        }
+        try {
+            val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val outFile = File(exportDir, filename)
+            outFile.writeBytes(bytes)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (targetPkg.isNotEmpty()) setPackage(targetPkg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (targetPkg.isNotEmpty()) {
+                context.startActivity(shareIntent)
+            } else {
+                context.startActivity(Intent.createChooser(shareIntent, "Send $filename").apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+            }
+            logAction("sendDocumentToApp", targetApp, targetPkg, "PREPARED", "mime=$mimeType")
+            call.resolve(JSObject().put("ok", true).put("status", "PREPARED").put("filename", filename).put("mimeType", mimeType).put("packageName", targetPkg))
+        } catch (ex: Exception) {
+            logAction("sendDocumentToApp", targetApp, targetPkg, "EXECUTION_FAILED", ex.message ?: "err")
+            call.resolve(JSObject().put("ok", false).put("status", "EXECUTION_FAILED").put("error", ex.message ?: "Could not attach document."))
+        }
     }
 
     @PluginMethod
@@ -1351,10 +1594,71 @@ class BuddyNativePlugin : Plugin() {
         call.resolve(JSObject().put("microphone", hasMic).put("notifications", hasNotif))
     }
 
-    private fun findInstalledLauncherPackage(appNameQuery: String): String? {
-        val clean = appNameQuery.trim().lowercase(Locale.US)
-        if (clean.isEmpty()) return null
-        return try {
+    private data class AppResolutionResult(
+        val exactPackage: String?,
+        val exactLabel: String?,
+        val matchTier: String,
+        val ambiguousCandidates: List<Pair<String, String>>
+    )
+
+    private fun logAction(fn: String, appOrAction: String, pkg: String, status: String, detail: String) {
+        try {
+            Log.d("BuddyNative", "fn=$fn target=$appOrAction pkg=$pkg status=$status detail=$detail")
+        } catch (_: Exception) {
+        }
+    }
+
+    private data class PhoneNormResult(val valid: Boolean, val e164: String, val whatsappDigits: String, val reason: String)
+
+    private fun normalizePhoneDetailed(rawNumber: String): PhoneNormResult {
+        val trimmed = rawNumber.trim()
+        if (trimmed.isEmpty()) return PhoneNormResult(false, "", "", "empty")
+        var digits = trimmed.replace(Regex("[^\\d]"), "")
+        if (digits.startsWith("00")) digits = digits.substring(2)
+        if (digits.length == 11 && digits.startsWith("0")) digits = digits.substring(1)
+        if (digits.length !in 7..15) return PhoneNormResult(false, "", "", "digit_length_${digits.length}")
+        val hadPlus = trimmed.startsWith("+")
+        val waDigits = if (digits.length == 10 && !hadPlus) {
+            val country = Locale.getDefault().country.uppercase(Locale.US)
+            val dialCode = when (country) {
+                "IN" -> "91"
+                "US", "CA" -> "1"
+                "GB" -> "44"
+                "AU" -> "61"
+                "AE" -> "971"
+                "SG" -> "65"
+                else -> if (digits[0] in '6'..'9') "91" else "1"
+            }
+            dialCode + digits
+        } else digits
+        return PhoneNormResult(true, "+$waDigits", waDigits, "ok")
+    }
+
+    private fun resolveInstalledAppMatches(appNameQuery: String, preferredPkg: String): AppResolutionResult {
+        val cleanRaw = appNameQuery.trim().lowercase(Locale.US)
+            .replace(Regex("^(?:the\\s+)?(?:installed\\s+)?(?:app(?:lication)?\\s+)?(?:named\\s+)?"), "")
+            .replace(Regex("\\s+(?:app|application)$"), "")
+            .replace(Regex("[.!?]+$"), "")
+            .trim()
+        if (cleanRaw.isEmpty()) return AppResolutionResult(null, null, "empty", emptyList())
+
+        val aliasMap = mapOf(
+            "yt" to "youtube",
+            "ig" to "instagram",
+            "insta" to "instagram",
+            "wa" to "whatsapp",
+            "whats app" to "whatsapp",
+            "tg" to "telegram",
+            "fb" to "facebook",
+            "mail" to "gmail",
+            "browser" to "chrome",
+            "google chrome" to "chrome",
+            "play store" to "google play store",
+            "playstore" to "google play store"
+        )
+        val norm = aliasMap[cleanRaw] ?: cleanRaw
+
+        try {
             val pm = context.packageManager
             val mainIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
             val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -1363,19 +1667,47 @@ class BuddyNativePlugin : Plugin() {
                 @Suppress("DEPRECATION")
                 pm.queryIntentActivities(mainIntent, 0)
             }
-            var substringHit: String? = null
+            val apps = mutableListOf<Pair<String, String>>()
+            val seenPkgs = HashSet<String>()
             for (ri in resolved) {
                 val pkg = ri.activityInfo?.packageName ?: continue
-                val label = ri.loadLabel(pm)?.toString()?.trim()?.lowercase(Locale.US).orEmpty()
-                if (label == clean) return pkg
-                if (substringHit == null && (label.contains(clean) || clean.contains(label))) {
-                    substringHit = pkg
-                }
+                if (!seenPkgs.add(pkg)) continue
+                val label = ri.loadLabel(pm)?.toString()?.trim().orEmpty()
+                if (label.isNotEmpty()) apps.add(Pair(label, pkg))
             }
-            substringHit
+
+            // Tier 1: Exact label match
+            val exactMatches = apps.filter { it.first.lowercase(Locale.US) == norm }
+            if (exactMatches.size == 1) {
+                return AppResolutionResult(exactMatches[0].second, exactMatches[0].first, "exact_label", emptyList())
+            } else if (exactMatches.size > 1) {
+                return AppResolutionResult(null, null, "ambiguous_exact", exactMatches.take(5))
+            }
+
+            // Tier 2: Preferred package if actually installed & launchable
+            if (preferredPkg.isNotEmpty() && seenPkgs.contains(preferredPkg)) {
+                val lbl = apps.firstOrNull { it.second == preferredPkg }?.first ?: appNameQuery
+                return AppResolutionResult(preferredPkg, lbl, "preferred_package", emptyList())
+            }
+
+            // Tier 3: Word-boundary or prefix match (never loose substring)
+            val wbRegex = Regex("\\b" + Regex.escape(norm) + "\\b", RegexOption.IGNORE_CASE)
+            val wordMatches = apps.filter {
+                val low = it.first.lowercase(Locale.US)
+                low.startsWith(norm) || wbRegex.containsMatchIn(low)
+            }
+            if (wordMatches.size == 1) {
+                return AppResolutionResult(wordMatches[0].second, wordMatches[0].first, "word_match", emptyList())
+            } else if (wordMatches.size > 1) {
+                return AppResolutionResult(null, null, "ambiguous_word", wordMatches.take(5))
+            }
         } catch (_: Exception) {
-            null
         }
+        return AppResolutionResult(null, null, "not_found", emptyList())
+    }
+
+    private fun findInstalledLauncherPackage(appNameQuery: String): String? {
+        return resolveInstalledAppMatches(appNameQuery, "").exactPackage
     }
 
     private fun isPackageInstalled(pkg: String): Boolean {

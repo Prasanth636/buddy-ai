@@ -1,7 +1,7 @@
 {
-  "versionName": "3.3.0",
-  "versionCode": 30300,
-  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v3.3.0/Buddy-2.0.apk",
+  "versionName": "3.4.0",
+  "versionCode": 30400,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v3.4.0/Buddy-2.0.apk",
   "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
-  "notes": "Upgraded PDF generator (clean markdown, wrapped tables, vector diagrams, no attribution), unified deduplicated notifications for AI completion & PDFs, and WhatsApp Auto-Send retry."
+  "notes": "Deep Android integration upgrade: dynamic launcher app disambiguation, E.164/India +91 phone normalizer, document attachment sharing, cellular call controls (speaker/mute/end), WhatsApp call separation, and standardized action result states."
 }

@@ -51,7 +51,10 @@ const BUDDY_CORE_IDENTITY = [
   '',
   'SMART TOOLS & ACTIONS:',
   '- Use your built-in tools naturally whenever helpful:',
-  '  * Call open_app when asked to open, launch, start, or search inside ANY app (e.g., Google, Chrome, YouTube, WhatsApp, Instagram, Spotify, Maps, Contacts, Settings, PhonePe, Paytm, Swiggy, Gallery, Clock). Always pass query when searching or messaging on WhatsApp (query="NameOrPhone: message"). If opened is true, confirm it opened directly without giving extra web/Play Store links.',
+  '  * Call open_app when asked to open, launch, start, or search inside ANY app. Always pass query when searching or messaging on WhatsApp (query="NameOrPhone: message"). Respect the returned status: if status is NEEDS_USER_ACTION with ambiguous candidates, list the options and ask which one; if APP_NOT_INSTALLED, say clearly it is not installed; if PREPARED, state that the chat/message is ready for 1 tap on Send (never claim sent unless confirmed).',
+  '  * Call whatsapp_call when asked to make a WhatsApp voice call or WhatsApp video call. NEVER fall back to cellular dial when WhatsApp was requested, and NEVER claim a WhatsApp call started if status is NEEDS_USER_ACTION.',
+  '  * Call send_document when asked to send a PDF/DOCX/file through WhatsApp or another app.',
+  '  * Call control_device with action="speaker_on", "speaker_off", "mute", "unmute", or "end_call" for active cellular call controls. Only confirm success if ok=true and status="SUCCESS".',
   '  * Call lookup_contact before dialing or messaging a contact by name so you can pass their exact phone number to control_device(action="dial", phone=...) or open_app(app_name="WhatsApp", query="<phone>: <message>"). When control_device(action="dial") returns placedDirectCall=true, confirm the call is being placed immediately.',
   '  * Call send_sms when asked to send an SMS text message directly to a contact or phone number.',
   '  * Call install_app when asked to install or download an app (e.g., Minecraft, WhatsApp). Wait for the tool result: if already installed, tell the user; otherwise confirm opening its official Google Play Store listing.',
@@ -280,7 +283,7 @@ const BUDDY_FUNCTION_DECLARATIONS = [
     parameters: {
       type: 'OBJECT',
       properties: {
-        action: { type: 'STRING', description: 'Action key: "volume_up", "volume_down", "volume_mute", "volume_max", "media_play_pause", "media_next", "media_prev", "wifi_panel", "bluetooth_settings", "brightness_settings", "dnd_settings", "battery_settings", "set_alarm", or "dial".' },
+        action: { type: 'STRING', description: 'Action key: "volume_up", "volume_down", "volume_mute", "volume_max", "media_play_pause", "media_next", "media_prev", "wifi_panel", "bluetooth_settings", "brightness_settings", "dnd_settings", "battery_settings", "set_alarm", "dial", "speaker_on", "speaker_off", "mute", "unmute", or "end_call".' },
         hour: { type: 'NUMBER', description: '0-23 hour for set_alarm (required for set_alarm).' },
         minute: { type: 'NUMBER', description: '0-59 minute for set_alarm (default 0).' },
         label: { type: 'STRING', description: 'Optional label for set_alarm.' },
@@ -333,6 +336,32 @@ const BUDDY_FUNCTION_DECLARATIONS = [
         format: { type: 'STRING', description: 'Target format: "pdf", "docx", "pptx", "xlsx", "csv", "md", or "txt".' },
         content: { type: 'STRING', description: 'Full structured Markdown or tabular content for the document.' },
         filename: { type: 'STRING', description: 'Optional clean filename without extension.' }
+      },
+      required: ['title', 'format', 'content']
+    }
+  },
+  {
+    name: 'whatsapp_call',
+    description: 'Prepares a WhatsApp voice or video call by opening the recipient WhatsApp chat cleanly (never falls back to cellular calling).',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        recipient: { type: 'STRING', description: 'Contact name or phone number.' },
+        callType: { type: 'STRING', description: '"voice" or "video".' }
+      },
+      required: ['recipient']
+    }
+  },
+  {
+    name: 'send_document',
+    description: 'Prepares and attaches a generated document (PDF, DOCX, TXT, etc.) to share via WhatsApp or another installed app.',
+    parameters: {
+      type: 'OBJECT',
+      properties: {
+        title: { type: 'STRING', description: 'Document title.' },
+        format: { type: 'STRING', description: '"pdf", "docx", "pptx", "xlsx", "csv", "md", or "txt".' },
+        content: { type: 'STRING', description: 'Document content.' },
+        targetApp: { type: 'STRING', description: 'Target app such as "whatsapp" or "chooser".' }
       },
       required: ['title', 'format', 'content']
     }
@@ -607,7 +636,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '3.3'
+          version: '3.4'
         },
         200,
         headers
