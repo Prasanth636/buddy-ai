@@ -4767,7 +4767,7 @@
         el.voiceTranscriptBox.scrollTop = el.voiceTranscriptBox.scrollHeight;
       }
 
-      function appendLiveTranscript(role, chunk) {
+      function appendLiveTranscript(role, chunk, skipChatPush) {
         const piece = String(chunk || '');
         if (!piece) return;
         const chat = getActiveChat();
@@ -4782,7 +4782,7 @@
         }
         renderLiveTranscriptBox();
 
-        if (chat) {
+        if (chat && !skipChatPush) {
           if (isUser) {
             if (!state.liveUserMsg) {
               state.liveUserMsg = { id: uid(), role: 'user', content: '', createdAt: Date.now() };
@@ -5283,7 +5283,8 @@
             const spoken = finalText.trim();
             if (spoken) {
               state.voiceNoSpeechCount = 0;
-              appendLiveTranscript('user', spoken);
+              appendLiveTranscript('user', spoken, true);
+              if (state.liveTranscriptTurns.length > 0) state.liveTranscriptTurns[state.liveTranscriptTurns.length - 1].closed = true;
               setVoiceState('thinking', 'You: “' + spoken + '”');
               sendMessage(spoken, { fromVoiceMode: true });
               return;
@@ -5641,7 +5642,8 @@
 
           if (state.voiceModeActive && state.liveCompatActive && !assistantMsg.isError && assistantMsg.content.trim()) {
             const spokenPreview = stripMarkdownForSpeech(assistantMsg.content);
-            appendLiveTranscript('assistant', spokenPreview);
+            appendLiveTranscript('assistant', spokenPreview, true);
+            if (state.liveTranscriptTurns.length > 0) state.liveTranscriptTurns[state.liveTranscriptTurns.length - 1].closed = true;
             setVoiceState('speaking', spokenPreview.slice(0, 140) + (spokenPreview.length > 140 ? '…' : ''));
             const compatSeq = state.liveSessionSeq;
             toggleSpeakMessage(assistantMsg.id, assistantMsg.content, () => {
@@ -8208,8 +8210,8 @@
             setVoiceState('thinking', 'You: “' + val + '”');
             try { state.liveWs.send(JSON.stringify({ type: 'text', text: val })); } catch (e) {}
           } else if (state.liveCompatActive) {
-            appendLiveTranscript('user', val);
-            saveChats();
+            appendLiveTranscript('user', val, true);
+            if (state.liveTranscriptTurns.length > 0) state.liveTranscriptTurns[state.liveTranscriptTurns.length - 1].closed = true;
             setVoiceState('thinking', 'You: “' + val + '”');
             sendMessage(val, { fromVoiceMode: true });
           } else {
@@ -8867,7 +8869,8 @@
             state.activeMicConsumer = null;
             if (t) {
               state.voiceNoSpeechCount = 0;
-              appendLiveTranscript('user', t);
+              appendLiveTranscript('user', t, true);
+              if (state.liveTranscriptTurns.length > 0) state.liveTranscriptTurns[state.liveTranscriptTurns.length - 1].closed = true;
               setVoiceState('thinking', 'You: “' + t + '”');
               sendMessage(t, { fromVoiceMode: true });
             } else {
