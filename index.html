@@ -1681,7 +1681,7 @@
             </svg>
           </div>
           <h3 style="margin:2px 0 0; font-size:1.26rem;" id="about-app-name" class="brand-metallic">Buddy 2.0</h3>
-          <span class="about-version" id="about-version-tap" title="App version">Version 3.0.0</span>
+          <span class="about-version" id="about-version-tap" title="App version">Version 3.1.0</span>
           <p class="field-help" style="max-width:340px; font-size:0.84rem; color:var(--text-secondary);">
             Developed by <strong>VORQEN Labs</strong>, the brand behind Buddy 2.0. Intelligent personal AI companion built for productivity, clarity, and cross-device privacy.
           </p>
@@ -7117,6 +7117,7 @@
 
       function init() {
         applyTheme(state.theme);
+        if (el.aboutVersionTap) el.aboutVersionTap.textContent = 'Version ' + (state.nativeVersionName || APP_VERSION_NAME);
         startBootIntro();
         initPWA();
         bindEvents();
