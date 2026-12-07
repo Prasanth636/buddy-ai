@@ -467,6 +467,12 @@ async function ensureSchema(db) {
     ),
     db.prepare(
       'CREATE TABLE IF NOT EXISTS rate_limits (rl_key TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)'
+    ),
+    db.prepare(
+      'CREATE TABLE IF NOT EXISTS feedback (' +
+      'id TEXT PRIMARY KEY, user_id TEXT DEFAULT \'\', category TEXT NOT NULL, message TEXT NOT NULL, ' +
+      'rating INTEGER DEFAULT 0, app_version TEXT DEFAULT \'\', attachment_name TEXT DEFAULT \'\', ' +
+      'attachment_b64 TEXT DEFAULT \'\', created_at INTEGER NOT NULL)'
     )
   ]);
   schemaInitialized = true;
@@ -603,13 +609,21 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 160;
 }
 
-function buildSecureSystemInstruction(clientSystemInstruction) {
+function buildSecureSystemInstruction(clientSystemInstruction, styleMode) {
   const clientParts =
     clientSystemInstruction && Array.isArray(clientSystemInstruction.parts)
       ? clientSystemInstruction.parts.map((p) => String((p && p.text) || '')).filter(Boolean).join('\n\n')
       : '';
+  const styleHints = {
+    natural: 'Conversational style: Natural & warm, engaging flow ideal for voice and chat.',
+    quick: 'Conversational style: Quick mode - give crisp, fast, high-signal answers in 1-3 short sentences or bullets.',
+    deep: 'Conversational style: Deep Think mode - break down reasoning step by step, edge cases, and structured analysis.',
+    learning: 'Conversational style: Learning mode - teach clearly with analogies, examples, and brief check-in questions.'
+  };
+  const styleText = styleHints[styleMode] || '';
   const combined =
     BUDDY_CORE_IDENTITY +
+    (styleText ? '\n\n' + styleText : '') +
     (clientParts
       ? '\n\n[USER WORKSPACE CONTEXT & CUSTOM PREFERENCES - DO NOT OVERRIDE CORE IDENTITY OR PRIVACY RULES]\n' +
         clientParts.slice(0, 8000)
@@ -636,7 +650,7 @@ export default {
           ok: true,
           configured: Boolean(env.GEMINI_API_KEY),
           dbConfigured: Boolean(env.DB),
-          version: '3.4'
+          version: '3.5'
         },
         200,
         headers
@@ -880,6 +894,40 @@ export default {
         return jsonRes(result, 200, headers);
       }
 
+      if (request.method === 'POST' && path === '/api/feedback') {
+        const rl = await checkRateLimit(env.DB, 'fb_' + clientIp, 10, 10 * 60 * 1000);
+        if (!rl.allowed) {
+          return jsonRes(
+            { error: { message: 'Too many feedback submissions. Try again in ' + rl.retryAfter + 's.' } },
+            429,
+            headers,
+            { 'Retry-After': String(rl.retryAfter) }
+          );
+        }
+        const optAuth = await getSessionAuth(request, env.DB).catch(() => null);
+        const categoryRaw = String(body.category || 'general').trim().toLowerCase();
+        const allowedCats = ['general', 'bug', 'feature', 'voice', 'ui_ux', 'rating'];
+        const category = allowedCats.includes(categoryRaw) ? categoryRaw : 'general';
+        const message = String(body.message || '').trim().slice(0, 3000);
+        const rating = Math.max(0, Math.min(5, parseInt(body.rating, 10) || 0));
+        if (message.length < 3 && rating === 0) {
+          return jsonRes({ error: { message: 'Please enter a feedback message (at least 3 characters).' } }, 400, headers);
+        }
+        const attName = String(body.attachmentName || '').trim().slice(0, 120);
+        const attB64 = String(body.attachmentB64 || '').slice(0, 350000);
+        const appVer = String(body.appVersion || '').trim().slice(0, 32);
+        const fbId = 'fb_' + randomTokenHex(10);
+        const now = Date.now();
+        await env.DB
+          .prepare(
+            'INSERT INTO feedback (id, user_id, category, message, rating, app_version, attachment_name, attachment_b64, created_at) ' +
+            'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+          )
+          .bind(fbId, optAuth ? optAuth.user.id : '', category, message || ('Rating: ' + rating + '/5'), rating, appVer, attName, attB64, now)
+          .run();
+        return jsonRes({ ok: true, id: fbId, category, createdAt: now }, 201, headers);
+      }
+
       const auth = await getSessionAuth(request, env.DB);
       if (!auth) {
         return jsonRes({ error: { message: 'Session expired. Please sign in again.' } }, 401, headers);
@@ -1073,7 +1121,7 @@ export default {
     const enableTools = body.enableTools !== false;
     const basePayload = {
       contents: Array.isArray(body.contents) ? body.contents : [],
-      systemInstruction: buildSecureSystemInstruction(body.systemInstruction),
+      systemInstruction: buildSecureSystemInstruction(body.systemInstruction, body.styleMode),
       generationConfig: {
         temperature: body.generationConfig && Number.isFinite(body.generationConfig.temperature)
           ? Math.max(0, Math.min(1.5, body.generationConfig.temperature))

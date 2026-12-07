@@ -1,7 +1,7 @@
 {
-  "versionName": "3.4.0",
-  "versionCode": 30400,
-  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v3.4.0/Buddy-2.0.apk",
+  "versionName": "3.5.0",
+  "versionCode": 30500,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v3.5.0/Buddy-2.0.apk",
   "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
-  "notes": "Deep Android integration upgrade: dynamic launcher app disambiguation, E.164/India +91 phone normalizer, document attachment sharing, cellular call controls (speaker/mute/end), WhatsApp call separation, and standardized action result states."
+  "notes": "Buddy 2.0 Master Upgrade (v3.5.0): ChatGPT-inspired message actions (Like/Dislike/Share/3-dot overflow/Branch to new chat), sidebar Pin/Archive & Temporary Chat, upgraded Live Voice overlay (shared text input, Mute Mic, Push-to-Talk, speech speed/language/style controls), Android PDF download progress & tap-to-open notifications, and VORQEN Labs feedback/bug reporting."
 }

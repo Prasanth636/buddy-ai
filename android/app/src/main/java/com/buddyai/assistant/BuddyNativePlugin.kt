@@ -3,6 +3,9 @@ package com.buddyai.assistant
 import android.Manifest
 import android.app.Activity
 import android.app.DownloadManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.SearchManager
 import android.content.ContentValues
 import android.content.Context
@@ -37,6 +40,8 @@ import android.util.Base64
 import android.util.Log
 import android.view.KeyEvent
 import androidx.activity.result.ActivityResult
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.getcapacitor.JSObject
@@ -52,6 +57,7 @@ import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicInteger
 
 @CapacitorPlugin(
     name = "BuddyNative",
@@ -77,6 +83,8 @@ class BuddyNativePlugin : Plugin() {
     private var ttsReady = false
     private var pendingTtsText: String? = null
     private var pendingTtsId: String? = null
+    private var pendingTtsRate: Float = 1.04f
+    private val downloadNotifSeq = AtomicInteger(9200)
 
     private var torchEnabled = false
     private var pendingCameraFile: File? = null
@@ -890,6 +898,8 @@ class BuddyNativePlugin : Plugin() {
     fun speakText(call: PluginCall) {
         val text = call.getString("text", "")?.trim().orEmpty()
         val utteranceId = call.getString("id", "utt_${System.currentTimeMillis()}") ?: "utt"
+        val rate = (call.getDouble("rate")?.toFloat() ?: 1.04f).coerceIn(0.6f, 2.0f)
+        val langTag = call.getString("lang", "")?.trim().orEmpty()
         if (text.isEmpty()) {
             call.resolve(JSObject().put("spoken", false))
             return
@@ -900,13 +910,17 @@ class BuddyNativePlugin : Plugin() {
                 return@ensureTts
             }
             tts?.stop()
-            tts?.setSpeechRate(1.04f)
+            if (langTag.isNotEmpty()) {
+                try { tts?.language = Locale.forLanguageTag(langTag) } catch (_: Exception) {}
+            }
+            tts?.setSpeechRate(rate)
             tts?.setPitch(1.0f)
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         }
         if (!ttsReady) {
             pendingTtsText = text
             pendingTtsId = utteranceId
+            pendingTtsRate = rate
         }
         call.resolve(JSObject().put("spoken", true).put("id", utteranceId))
     }
@@ -954,7 +968,7 @@ class BuddyNativePlugin : Plugin() {
                 pendingTtsText = null
                 pendingTtsId = null
                 if (!queuedText.isNullOrEmpty() && !queuedId.isNullOrEmpty()) {
-                    tts?.setSpeechRate(1.04f)
+                    tts?.setSpeechRate(pendingTtsRate)
                     tts?.speak(queuedText, TextToSpeech.QUEUE_FLUSH, null, queuedId)
                 } else {
                     onReady()
@@ -1167,19 +1181,105 @@ class BuddyNativePlugin : Plugin() {
         call.resolve(JSObject().put("opened", launchExternalIntent(url)))
     }
 
+    private fun ensureDownloadsChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (mgr.getNotificationChannel("buddy_downloads_v1") != null) return
+        val ch = NotificationChannel(
+            "buddy_downloads_v1",
+            "Document & PDF Downloads",
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            description = "Download progress and completion alerts for Buddy 2.0 documents"
+            enableVibration(true)
+        }
+        mgr.createNotificationChannel(ch)
+    }
+
+    private fun canPostNotifications(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun postDownloadProgressNotif(notifId: Int, filename: String, progress: Int) {
+        if (!canPostNotifications()) return
+        ensureDownloadsChannel()
+        val notif = NotificationCompat.Builder(context, "buddy_downloads_v1")
+            .setSmallIcon(R.drawable.ic_stat_buddy)
+            .setContentTitle("Downloading $filename")
+            .setContentText("Saving to Downloads ($progress%)")
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            .setProgress(100, progress, false)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .build()
+        NotificationManagerCompat.from(context).notify(notifId, notif)
+    }
+
+    private fun postDownloadCompleteNotif(notifId: Int, filename: String, openUri: Uri?, mimeType: String) {
+        if (!canPostNotifications()) return
+        ensureDownloadsChannel()
+        val tapIntent = if (openUri != null) {
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(openUri, mimeType)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+        } else {
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+        }
+        val tapPending = PendingIntent.getActivity(
+            context,
+            notifId,
+            tapIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notif = NotificationCompat.Builder(context, "buddy_downloads_v1")
+            .setSmallIcon(R.drawable.ic_stat_buddy)
+            .setContentTitle("Download Complete")
+            .setContentText("$filename · Tap to open")
+            .setOngoing(false)
+            .setAutoCancel(true)
+            .setProgress(0, 0, false)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(tapPending)
+            .build()
+        NotificationManagerCompat.from(context).notify(notifId, notif)
+    }
+
+    private fun postDownloadErrorNotif(notifId: Int, filename: String, reason: String) {
+        if (!canPostNotifications()) return
+        ensureDownloadsChannel()
+        val notif = NotificationCompat.Builder(context, "buddy_downloads_v1")
+            .setSmallIcon(R.drawable.ic_stat_buddy)
+            .setContentTitle("Download Failed")
+            .setContentText("$filename: $reason")
+            .setOngoing(false)
+            .setAutoCancel(true)
+            .setProgress(0, 0, false)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        NotificationManagerCompat.from(context).notify(notifId, notif)
+    }
+
     @PluginMethod
     fun saveFileToDownloads(call: PluginCall) {
         val filename = call.getString("filename", "buddy-document.pdf")?.replace(Regex("[^a-zA-Z0-9._-]"), "_") ?: "buddy-document.pdf"
         val content = call.getString("content", "") ?: ""
         val base64Data = call.getString("base64Data", "")?.trim().orEmpty()
         val mimeType = call.getString("mimeType", "application/pdf") ?: "application/pdf"
+        val notifId = downloadNotifSeq.incrementAndGet()
+        val notifAllowed = canPostNotifications()
         val bytes = try {
             if (base64Data.isNotEmpty()) Base64.decode(base64Data, Base64.DEFAULT)
             else content.toByteArray(Charsets.UTF_8)
         } catch (ex: Exception) {
-            call.resolve(JSObject().put("saved", false).put("error", "Invalid file data."))
+            postDownloadErrorNotif(notifId, filename, "Invalid file data")
+            call.resolve(JSObject().put("saved", false).put("notificationShown", notifAllowed).put("error", "Invalid file data."))
             return
         }
+        postDownloadProgressNotif(notifId, filename, 20)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
@@ -1191,24 +1291,38 @@ class BuddyNativePlugin : Plugin() {
                 val resolver = context.contentResolver
                 val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                 if (uri != null) {
+                    postDownloadProgressNotif(notifId, filename, 65)
                     resolver.openOutputStream(uri)?.use { it.write(bytes) }
                     values.clear()
                     values.put(MediaStore.Downloads.IS_PENDING, 0)
                     resolver.update(uri, values, null, null)
-                    call.resolve(JSObject().put("saved", true).put("filename", filename))
+                    postDownloadCompleteNotif(notifId, filename, uri, mimeType)
+                    logAction("saveFileToDownloads", filename, context.packageName, "SUCCESS", "notif=$notifAllowed")
+                    call.resolve(JSObject().put("saved", true).put("filename", filename).put("notificationShown", notifAllowed).put("notificationId", notifId))
                     return
                 }
             } else {
                 val dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 if (!dlDir.exists()) dlDir.mkdirs()
                 val outFile = File(dlDir, filename)
+                postDownloadProgressNotif(notifId, filename, 65)
                 outFile.writeBytes(bytes)
-                call.resolve(JSObject().put("saved", true).put("filename", filename))
+                val openUri = try {
+                    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+                } catch (_: Exception) { Uri.fromFile(outFile) }
+                postDownloadCompleteNotif(notifId, filename, openUri, mimeType)
+                logAction("saveFileToDownloads", filename, context.packageName, "SUCCESS", "notif=$notifAllowed")
+                call.resolve(JSObject().put("saved", true).put("filename", filename).put("notificationShown", notifAllowed).put("notificationId", notifId))
                 return
             }
-        } catch (_: Exception) {
+        } catch (ex: Exception) {
+            postDownloadErrorNotif(notifId, filename, ex.message ?: "Write error")
+            logAction("saveFileToDownloads", filename, context.packageName, "EXECUTION_FAILED", ex.message ?: "err")
+            call.resolve(JSObject().put("saved", false).put("notificationShown", notifAllowed).put("error", ex.message ?: "Could not save download."))
+            return
         }
-        call.resolve(JSObject().put("saved", false))
+        postDownloadErrorNotif(notifId, filename, "MediaStore unavailable")
+        call.resolve(JSObject().put("saved", false).put("notificationShown", notifAllowed).put("error", "Could not create file in Downloads."))
     }
 
     @PluginMethod
