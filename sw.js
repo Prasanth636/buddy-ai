@@ -1,4 +1,4 @@
-const CACHE_NAME = 'buddy-ai-pwa-v30';
+const CACHE_NAME = 'buddy-ai-pwa-v31';
 const ASSETS = [
   './',
   './index.html',
