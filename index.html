@@ -380,10 +380,11 @@
     .sync-pill.offline { background: var(--bg-warn-soft); color: var(--text-warn); }
     .sidebar-footer-row { display: flex; align-items: center; gap: 6px; }
     .sidebar-action-btn {
-      flex: 1; min-height: 36px; padding: 6px 10px; border-radius: var(--radius-sm);
+      flex: 1; min-height: 36px; padding: 6px 8px; border-radius: var(--radius-sm);
       background: var(--bg-surface); border: 1px solid var(--border-subtle);
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-      font-size: 0.8rem; font-weight: 500; color: var(--text-primary);
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+      font-size: 0.76rem; font-weight: 500; color: var(--text-primary);
+      white-space: nowrap;
       transition: background var(--transition-fast), border-color var(--transition-fast);
     }
     .sidebar-action-btn:hover { background: var(--bg-surface-hover); border-color: var(--border-strong); }
@@ -1822,7 +1823,7 @@
             </svg>
           </div>
           <h3 style="margin:2px 0 0; font-size:1.26rem;" id="about-app-name" class="brand-metallic">Buddy 2.0</h3>
-          <span class="about-version" id="about-version-tap" title="App version">Version 3.8.0</span>
+          <span class="about-version" id="about-version-tap" title="App version">Version 3.9.0</span>
           <p class="field-help" style="max-width:340px; font-size:0.84rem; color:var(--text-secondary);">
             Developed by <strong>VORQEN Labs</strong>, the brand behind Buddy 2.0. Intelligent personal AI companion built for productivity, clarity, and cross-device privacy.
           </p>
@@ -2133,8 +2134,8 @@
          1. BACKEND CONFIG & GLOBAL KEYS
          ======================================================================= */
       const DEFAULT_BACKEND_URL = 'https://buddy-ai-proxy.prasanthroy000.workers.dev';
-      const APP_VERSION_NAME = '3.8.0';
-      const APP_VERSION_CODE = 30800;
+      const APP_VERSION_NAME = '3.9.0';
+      const APP_VERSION_CODE = 30900;
       const GOOGLE_CLIENT_ID = '653984783912-1crt7lcot534pr9re0s0cvg2hj5qll3t.apps.googleusercontent.com';
       const UPDATE_MANIFEST_URL = 'https://prasanth636.github.io/buddy-ai/version.json';
 
@@ -2301,6 +2302,15 @@
         liveConnectTimer: null,
         liveHeartbeatTimer: null,
         liveCompatActive: false,
+        compatSpeechToken: 0,
+        speechDrainDoneCb: null,
+        speechQueue: [],
+        speechQueueBusy: false,
+        compatSpokenCursor: 0,
+        compatAudioCtx: null,
+        compatAudioStream: null,
+        compatMediaRec: null,
+        compatVadRaf: null,
         dictationRecorder: null,
         dictationStream: null,
         dictationChunks: [],
@@ -2954,19 +2964,19 @@
           if (el.bootProgressFill) el.bootProgressFill.style.width = '100%';
           return;
         }
-        state.bootMinUntil = performance.now() + 520;
-        if (el.bootProgressFill) el.bootProgressFill.style.width = '36%';
+        state.bootMinUntil = performance.now() + 240;
+        if (el.bootProgressFill) el.bootProgressFill.style.width = '42%';
         setTimeout(() => {
           if (state.bootDismissed) return;
           if (el.bootStatusText) el.bootStatusText.textContent = 'LINKING NEURAL SYSTEMS';
-          if (el.bootProgressFill) el.bootProgressFill.style.width = '78%';
-        }, 180);
+          if (el.bootProgressFill) el.bootProgressFill.style.width = '82%';
+        }, 90);
         setTimeout(() => {
           if (state.bootDismissed) return;
           if (el.bootStatusText) el.bootStatusText.textContent = 'BUDDY 2.0 ONLINE';
           if (el.bootProgressFill) el.bootProgressFill.style.width = '100%';
-        }, 400);
-        setTimeout(() => { hideBootSplash(true); }, 1600);
+        }, 190);
+        setTimeout(() => { hideBootSplash(true); }, 850);
         const bridge = getNativeBridge();
         if (bridge && state.soundMode === 'buddy' && !state.startupSoundPlayed) {
           state.startupSoundPlayed = true;
@@ -3372,7 +3382,7 @@
         const moonSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
         el.themeIcon.innerHTML = theme === 'dark' ? sunSvg : moonSvg;
         el.headerThemeIcon.innerHTML = theme === 'dark' ? sunSvg : moonSvg;
-        el.themeLabel.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+        el.themeLabel.textContent = theme === 'dark' ? 'Light' : 'Dark';
         el.segThemeDark.classList.toggle('active', theme === 'dark');
         el.segThemeLight.classList.toggle('active', theme === 'light');
         const bridge = getNativeBridge();
@@ -3522,7 +3532,17 @@
             out.push(th + '</tbody></table></div>'); continue;
           }
           if (/^[-*+]\s+/.test(trimmed)) { const items = []; while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) { items.push('<li>' + renderInlineMarkdown(escapeHtml(lines[i].trim().replace(/^[-*+]\s+/, '')), inlineCodes) + '</li>'); i++; } out.push('<ul>' + items.join('') + '</ul>'); continue; }
-          if (/^\d+\.\s+/.test(trimmed)) { const items = []; while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) { items.push('<li>' + renderInlineMarkdown(escapeHtml(lines[i].trim().replace(/^\d+\.\s+/, '')), inlineCodes) + '</li>'); i++; } out.push('<ol>' + items.join('') + '</ol>'); continue; }
+          if (/^\d+\.\s+/.test(trimmed)) {
+            const firstMatch = trimmed.match(/^(\d+)\.\s+/);
+            const startNum = firstMatch ? (parseInt(firstMatch[1], 10) || 1) : 1;
+            const items = [];
+            while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
+              items.push('<li>' + renderInlineMarkdown(escapeHtml(lines[i].trim().replace(/^\d+\.\s+/, '')), inlineCodes) + '</li>');
+              i++;
+            }
+            out.push('<ol' + (startNum !== 1 ? ' start="' + startNum + '"' : '') + '>' + items.join('') + '</ol>');
+            continue;
+          }
           const pl = [];
           while (i < lines.length && lines[i].trim() !== '' && !/^\u0000CB\d+\u0000$/.test(lines[i].trim()) && !/^(#{1,4})\s+/.test(lines[i].trim()) && !lines[i].trim().startsWith('>') && !/^[-*+]\s+/.test(lines[i].trim()) && !/^\d+\.\s+/.test(lines[i].trim()) && !/^([-*_]){3,}$/.test(lines[i].trim())) { pl.push(lines[i]); i++; }
           out.push('<p>' + renderInlineMarkdown(escapeHtml(pl.join('\n')), inlineCodes).replace(/\n/g, '<br />') + '</p>');
@@ -4466,7 +4486,16 @@
           response = await fetch(backendUrl + '/api/chat', {
             method: 'POST',
             headers: reqHeaders,
-            body: JSON.stringify({ mode: state.model, styleMode: state.styleMode || 'natural', contents: apiContents, systemInstruction, generationConfig: { temperature: 0.75 }, enableTools: true }),
+            body: JSON.stringify({
+              mode: state.model,
+              styleMode: state.styleMode || 'natural',
+              voiceMode: Boolean(state.voiceModeActive),
+              languageHint: state.liveLangPref || 'auto',
+              contents: apiContents,
+              systemInstruction,
+              generationConfig: { temperature: 0.75 },
+              enableTools: true
+            }),
             signal: state.abortController.signal
           });
         } catch (err) {
@@ -4562,7 +4591,16 @@
       /* =======================================================================
          10. SPEECH PLAYBACK, VOICE MODE & WAVEFORM VISUALIZER
          ======================================================================= */
-      function stopSpeaking() {
+      function clearSpeechQueue() {
+        state.compatSpeechToken = (state.compatSpeechToken || 0) + 1;
+        state.speechQueue = [];
+        state.speechQueueBusy = false;
+        state.compatSpokenCursor = 0;
+        state.speechDrainDoneCb = null;
+      }
+
+      function stopSpeaking(keepQueue) {
+        if (!keepQueue) clearSpeechQueue();
         state.ttsFinishCb = null;
         state.activeNativeUttId = '';
         const bridge = getNativeBridge();
@@ -4572,30 +4610,20 @@
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         state.speakingMsgId = null;
       }
-      function stripMarkdownForSpeech(md) {
-        return String(md || '').replace(/```[\s\S]*?```/g, ' Code snippet omitted. ').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[#>*_~|]/g, ' ').replace(/\s+/g, ' ').trim();
-      }
-      function syncSpeakingButtonStates() {
-        document.querySelectorAll('[data-speak-msg-id]').forEach((btn) => {
-          const isSpk = state.speakingMsgId === btn.getAttribute('data-speak-msg-id');
-          const lbl = btn.querySelector('span');
-          if (lbl) lbl.textContent = isSpk ? 'Stop' : 'Speak';
-          btn.classList.toggle('active', isSpk);
-        });
-      }
 
-      function toggleSpeakMessage(msgId, text, onFinishCallback) {
-        if (state.speakingMsgId === msgId && !onFinishCallback) { stopSpeaking(); syncSpeakingButtonStates(); return; }
-        stopSpeaking();
-        const clean = stripMarkdownForSpeech(text);
+      function speakSingleUtterance(msgId, cleanText, onFinishCallback, keepQueue) {
+        stopSpeaking(keepQueue);
+        const clean = stripMarkdownForSpeech(cleanText);
         if (!clean) { if (onFinishCallback) onFinishCallback(); return; }
         const rate = Math.max(0.6, Math.min(2.0, Number(state.voiceRate) || 1.03));
-        const langRaw = (state.voiceLang || '').trim();
+        const langRaw = (state.liveLangPref && state.liveLangPref !== 'auto' && state.voiceModeActive)
+          ? state.liveLangPref
+          : (state.voiceLang || '').trim();
         const lang = (langRaw && langRaw !== 'auto') ? langRaw : '';
 
         const bridge = getNativeBridge();
         if (bridge && typeof bridge.speakText === 'function') {
-          const uttId = 'utt_' + Date.now() + '_' + msgId;
+          const uttId = 'utt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           state.speakingMsgId = msgId;
           state.activeNativeUttId = uttId;
           state.ttsFinishCb = onFinishCallback || null;
@@ -4614,7 +4642,7 @@
         }
 
         if (!('speechSynthesis' in window)) {
-          showToast('Voice playback unavailable in this browser.');
+          if (!keepQueue) showToast('Voice playback unavailable in this browser.');
           if (onFinishCallback) onFinishCallback();
           return;
         }
@@ -4640,6 +4668,78 @@
         syncSpeakingButtonStates();
       }
 
+      function pumpSpeechQueue(token) {
+        if (token !== state.compatSpeechToken) return;
+        if (state.speechQueue.length === 0) {
+          state.speechQueueBusy = false;
+          if (!state.isGenerating && typeof state.speechDrainDoneCb === 'function') {
+            const cb = state.speechDrainDoneCb;
+            state.speechDrainDoneCb = null;
+            cb();
+          }
+          return;
+        }
+        state.speechQueueBusy = true;
+        const item = state.speechQueue.shift();
+        setVoiceState('speaking', item.text.slice(0, 140) + (item.text.length > 140 ? '…' : ''));
+        speakSingleUtterance(item.msgId, item.text, () => {
+          if (token !== state.compatSpeechToken) return;
+          pumpSpeechQueue(token);
+        }, true);
+      }
+
+      function enqueueCompatSpeech(rawFullText, msgId, forceFlush) {
+        const text = String(rawFullText || '');
+        const cursor = state.compatSpokenCursor || 0;
+        const tail = text.slice(cursor);
+        if (!tail.trim()) return;
+
+        let added = false;
+        const re = /([.!?\u0964\u061f\u3002]+|\n+)(?=\s|$)/g;
+        let lastCut = 0;
+        let m;
+        while ((m = re.exec(tail)) !== null) {
+          const endPos = m.index + m[0].length;
+          const segment = tail.slice(lastCut, endPos);
+          const cleanSeg = stripMarkdownForSpeech(segment);
+          if (cleanSeg.length >= 16) {
+            state.speechQueue.push({ msgId, text: cleanSeg });
+            lastCut = endPos;
+            added = true;
+          }
+        }
+        state.compatSpokenCursor = cursor + lastCut;
+
+        if (forceFlush) {
+          const rest = stripMarkdownForSpeech(text.slice(state.compatSpokenCursor));
+          if (rest) {
+            state.speechQueue.push({ msgId, text: rest });
+            added = true;
+          }
+          state.compatSpokenCursor = text.length;
+        }
+
+        if (added && !state.speechQueueBusy) {
+          pumpSpeechQueue(state.compatSpeechToken || 0);
+        }
+      }
+      function stripMarkdownForSpeech(md) {
+        return String(md || '').replace(/```[\s\S]*?```/g, ' Code snippet omitted. ').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[#>*_~|]/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+      function syncSpeakingButtonStates() {
+        document.querySelectorAll('[data-speak-msg-id]').forEach((btn) => {
+          const isSpk = state.speakingMsgId === btn.getAttribute('data-speak-msg-id');
+          const lbl = btn.querySelector('span');
+          if (lbl) lbl.textContent = isSpk ? 'Stop' : 'Speak';
+          btn.classList.toggle('active', isSpk);
+        });
+      }
+
+      function toggleSpeakMessage(msgId, text, onFinishCallback) {
+        if (state.speakingMsgId === msgId && !onFinishCallback) { stopSpeaking(); syncSpeakingButtonStates(); return; }
+        speakSingleUtterance(msgId, text, onFinishCallback, false);
+      }
+
       /* Hands-Free Continuous Voice Mode (Single-Session Android-Safe Mic Manager) */
       function clearVoiceRestartTimer() {
         if (state.voiceRestartTimer) {
@@ -4648,7 +4748,27 @@
         }
       }
 
+      function releaseCompatMediaCapture() {
+        if (state.compatVadRaf) {
+          cancelAnimationFrame(state.compatVadRaf);
+          state.compatVadRaf = null;
+        }
+        if (state.compatMediaRec) {
+          try { state.compatMediaRec.onstop = null; if (state.compatMediaRec.state !== 'inactive') state.compatMediaRec.stop(); } catch (e) {}
+          state.compatMediaRec = null;
+        }
+        if (state.compatAudioStream) {
+          try { state.compatAudioStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+          state.compatAudioStream = null;
+        }
+        if (state.compatAudioCtx) {
+          try { state.compatAudioCtx.close().catch(() => {}); } catch (e) {}
+          state.compatAudioCtx = null;
+        }
+      }
+
       function releaseVoiceAudioStreams() {
+        releaseCompatMediaCapture();
         if (state.voiceStream) {
           try { state.voiceStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
           state.voiceStream = null;
@@ -5290,12 +5410,12 @@
               return;
             }
             if (lastErr === 'not-allowed' || lastErr === 'service-not-allowed') {
-              setVoiceState('paused', 'Browser speech recognition blocked — type below or use Chrome/Android app.');
+              startCompatAudioVadTurn();
               return;
             }
             state.voiceNoSpeechCount = (state.voiceNoSpeechCount || 0) + 1;
             if (state.voiceNoSpeechCount <= 2) {
-              setTimeout(() => { if (state.voiceModeActive && state.liveCompatActive && !state.voiceMuted) listenCompatVoiceTurn(); }, 400);
+              setTimeout(() => { if (state.voiceModeActive && state.liveCompatActive && !state.voiceMuted) listenCompatVoiceTurn(); }, 250);
             } else {
               state.voiceNoSpeechCount = 0;
               setVoiceState('paused', 'Paused — tap "Tap to Speak" or type below.');
@@ -5306,12 +5426,132 @@
             rec.start();
           } catch (e) {
             state.voiceRec = null;
-            setVoiceState('paused', 'Tap "Tap to Speak" or type below.');
+            startCompatAudioVadTurn();
           }
           return;
         }
 
-        setVoiceState('paused', 'Type a message below or tap Send to talk.');
+        startCompatAudioVadTurn();
+      }
+
+      async function startCompatAudioVadTurn() {
+        if (!state.voiceModeActive || !state.liveCompatActive || state.voiceMuted || state.isGenerating) return;
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+          setVoiceState('paused', 'Type a message below or use Android app for voice.');
+          return;
+        }
+        await releaseActiveMicrophones(false);
+        const myToken = ++state.voiceSessionToken;
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+          if (myToken !== state.voiceSessionToken || !state.voiceModeActive || !state.liveCompatActive) {
+            stream.getTracks().forEach((t) => t.stop());
+            return;
+          }
+          const mimePref = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find((m) => {
+            try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; }
+          }) || '';
+          const rec = mimePref ? new MediaRecorder(stream, { mimeType: mimePref }) : new MediaRecorder(stream);
+          const chunks = [];
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const actx = AudioCtx ? new AudioCtx() : null;
+          let analyser = null;
+          let dataArr = null;
+          if (actx) {
+            if (actx.state === 'suspended') await actx.resume().catch(() => {});
+            const src = actx.createMediaStreamSource(stream);
+            analyser = actx.createAnalyser();
+            analyser.fftSize = 512;
+            src.connect(analyser);
+            dataArr = new Uint8Array(analyser.fftSize);
+          }
+
+          state.compatAudioStream = stream;
+          state.compatAudioCtx = actx;
+          state.compatMediaRec = rec;
+          state.voiceLiveRms = 0;
+          setVoiceState('listening', 'Listening… speak naturally.');
+
+          let heardSpeech = false;
+          let speechStartedAt = 0;
+          let silenceStartedAt = 0;
+          const startedAt = Date.now();
+
+          rec.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+          };
+          rec.onstop = async () => {
+            const mime = (rec && rec.mimeType) || 'audio/webm';
+            releaseCompatMediaCapture();
+            if (myToken !== state.voiceSessionToken || !state.voiceModeActive || !state.liveCompatActive) return;
+            if (!heardSpeech || chunks.length === 0) {
+              state.voiceNoSpeechCount = (state.voiceNoSpeechCount || 0) + 1;
+              if (state.voiceNoSpeechCount <= 1) {
+                setVoiceState('paused', 'Paused — tap "Tap to Speak" or type below.');
+              } else {
+                state.voiceNoSpeechCount = 0;
+                setVoiceState('paused', 'Paused — tap "Tap to Speak" or type below.');
+              }
+              return;
+            }
+            const blob = new Blob(chunks, { type: mime });
+            setVoiceState('thinking', 'Understanding your voice…');
+            const tx = await transcribeAudioClipViaBackend(blob);
+            if (myToken !== state.voiceSessionToken || !state.voiceModeActive || !state.liveCompatActive) return;
+            if (tx && tx.trim()) {
+              state.voiceNoSpeechCount = 0;
+              appendLiveTranscript('user', tx.trim(), true);
+              if (state.liveTranscriptTurns.length > 0) state.liveTranscriptTurns[state.liveTranscriptTurns.length - 1].closed = true;
+              setVoiceState('thinking', 'You: “' + tx.trim() + '”');
+              sendMessage(tx.trim(), { fromVoiceMode: true });
+            } else {
+              setVoiceState('paused', 'Could not hear clearly — tap "Tap to Speak".');
+            }
+          };
+
+          const monitorVad = () => {
+            if (myToken !== state.voiceSessionToken || !state.voiceModeActive || !state.liveCompatActive || rec.state !== 'recording') return;
+            const now = Date.now();
+            if (analyser && dataArr) {
+              analyser.getByteTimeDomainData(dataArr);
+              let sum = 0;
+              for (let i = 0; i < dataArr.length; i++) {
+                const v = (dataArr[i] - 128) / 128;
+                sum += v * v;
+              }
+              const rms = Math.min(1, Math.sqrt(sum / dataArr.length) * 3.2);
+              state.voiceLiveRms = rms;
+              if (rms > 0.045) {
+                if (!heardSpeech) { heardSpeech = true; speechStartedAt = now; }
+                state.voiceLastSpeechAt = now;
+                silenceStartedAt = 0;
+              } else if (heardSpeech) {
+                if (!silenceStartedAt) silenceStartedAt = now;
+                if (now - silenceStartedAt > 780 && (now - speechStartedAt) > 350) {
+                  try { rec.stop(); } catch (e) {}
+                  return;
+                }
+              } else if (now - startedAt > 6500) {
+                try { rec.stop(); } catch (e) {}
+                return;
+              }
+            } else if (now - startedAt > 6000) {
+              try { rec.stop(); } catch (e) {}
+              return;
+            }
+            if (now - startedAt > 15000) {
+              try { rec.stop(); } catch (e) {}
+              return;
+            }
+            state.compatVadRaf = requestAnimationFrame(monitorVad);
+          };
+
+          rec.start(200);
+          state.compatVadRaf = requestAnimationFrame(monitorVad);
+        } catch (err) {
+          releaseCompatMediaCapture();
+          setVoiceState('paused', 'Microphone blocked — allow mic permission or type below.');
+        }
       }
 
       function connectLiveAudioSocket(sessionSeq) {
@@ -5342,14 +5582,14 @@
         }
         state.liveWs = ws;
 
-        // Fast 3.5s handshake guard: if backend /api/live is unavailable, switch seamlessly to Voice Compat Mode
+        // Fast 2.0s handshake guard: if backend /api/live is unavailable, switch seamlessly to Voice Compat Mode
         state.liveConnectTimer = setTimeout(() => {
           state.liveConnectTimer = null;
           if (state.voiceModeActive && sessionSeq === state.liveSessionSeq && ws === state.liveWs && !state.liveWsReady) {
             try { ws.close(); } catch (e) {}
             startCompatVoiceMode();
           }
-        }, 3500);
+        }, 2000);
 
         ws.onopen = () => {
           if (!state.voiceModeActive || sessionSeq !== state.liveSessionSeq || ws !== state.liveWs) {
@@ -5594,10 +5834,17 @@
         updateComposerControls(); renderMessages(); scrollToBottom(false);
 
         let liveRafId = 0;
+        const isCompatVoiceTurn = Boolean(state.voiceModeActive && state.liveCompatActive);
+        if (isCompatVoiceTurn) clearSpeechQueue();
+        const compatSeq = state.liveSessionSeq;
+        const speechTok = state.compatSpeechToken || 0;
         const flushLiveDOM = () => {
           liveRafId = 0;
           const bubbleEl = document.getElementById('msg-body-' + assistantMsg.id);
           if (bubbleEl) bubbleEl.innerHTML = renderMarkdown(assistantMsg.content, true) + '<span class="stream-cursor" aria-hidden="true"></span>';
+          if (isCompatVoiceTurn && state.voiceModeActive && compatSeq === state.liveSessionSeq && !state.voiceMuted) {
+            enqueueCompatSpeech(assistantMsg.content, assistantMsg.id, false);
+          }
           if (state.autoScroll) scrollToBottom(false);
         };
         const updateLiveDOM = () => {
@@ -5644,13 +5891,23 @@
             const spokenPreview = stripMarkdownForSpeech(assistantMsg.content);
             appendLiveTranscript('assistant', spokenPreview, true);
             if (state.liveTranscriptTurns.length > 0) state.liveTranscriptTurns[state.liveTranscriptTurns.length - 1].closed = true;
-            setVoiceState('speaking', spokenPreview.slice(0, 140) + (spokenPreview.length > 140 ? '…' : ''));
-            const compatSeq = state.liveSessionSeq;
-            toggleSpeakMessage(assistantMsg.id, assistantMsg.content, () => {
+
+            const onCompatFinish = () => {
               if (state.voiceModeActive && state.liveCompatActive && compatSeq === state.liveSessionSeq && !state.voiceMuted) {
                 listenCompatVoiceTurn();
               }
-            });
+            };
+            if (state.voiceMuted) {
+              stopSpeaking();
+              setVoiceState('paused', 'Mic muted — unmute or type below.');
+            } else if (speechTok === state.compatSpeechToken) {
+              state.speechDrainDoneCb = onCompatFinish;
+              enqueueCompatSpeech(assistantMsg.content, assistantMsg.id, true);
+              if (!state.speechQueueBusy && state.speechQueue.length === 0) {
+                state.speechDrainDoneCb = null;
+                onCompatFinish();
+              }
+            }
           } else if (state.voiceModeActive && state.liveCompatActive) {
             setVoiceState('paused', assistantMsg.isError ? 'Could not reply — tap to retry.' : 'Tap to speak.');
           } else if (!state.voiceModeActive && state.autoSpeak && !assistantMsg.isError && assistantMsg.content.trim()) {

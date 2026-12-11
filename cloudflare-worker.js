@@ -954,8 +954,8 @@ async function handleLiveWebSocket(request, env, url, origin, clientIp, headers)
         realtimeInputConfig: {
           automaticActivityDetection: {
             disabled: false,
-            prefixPaddingMs: 40,
-            silenceDurationMs: 360
+            prefixPaddingMs: 20,
+            silenceDurationMs: 260
           }
         }
       }
@@ -1430,7 +1430,10 @@ export default {
                 { inlineData: { mimeType, data: audioB64 } }
               ]
             }],
-            generationConfig: { temperature: 0.1 }
+            generationConfig: {
+              temperature: 0.1,
+              thinkingConfig: { thinkingBudget: 0 }
+            }
           })
         });
         if (!res.ok) {
@@ -1631,17 +1634,44 @@ export default {
     }
 
     const modeKey = MODEL_MAP[body.mode] ? body.mode : 'fast';
+    const isVoiceMode = Boolean(body.voiceMode);
     const candidateModels = MODEL_FALLBACKS[modeKey] || [MODEL_MAP[modeKey]];
     const enableTools = body.enableTools !== false;
-    const basePayload = {
-      contents: Array.isArray(body.contents) ? body.contents : [],
-      systemInstruction: buildSecureSystemInstruction(body.systemInstruction, body.styleMode),
-      generationConfig: {
-        temperature: body.generationConfig && Number.isFinite(body.generationConfig.temperature)
-          ? Math.max(0, Math.min(1.5, body.generationConfig.temperature))
-          : 0.75
-      }
+    const rawContents = Array.isArray(body.contents) ? body.contents : [];
+    const sysInst = isVoiceMode
+      ? buildLiveVoiceSystemInstruction(body.systemInstruction, body.styleMode || 'natural', body.languageHint || 'auto')
+      : buildSecureSystemInstruction(body.systemInstruction, body.styleMode);
+    const baseGenCfg = {
+      temperature: body.generationConfig && Number.isFinite(body.generationConfig.temperature)
+        ? Math.max(0, Math.min(1.5, body.generationConfig.temperature))
+        : 0.75
     };
+    const fastGenCfg = (modeKey === 'fast' || isVoiceMode)
+      ? Object.assign({}, baseGenCfg, { thinkingConfig: { thinkingBudget: 0 } })
+      : baseGenCfg;
+    const basePayload = {
+      contents: rawContents,
+      systemInstruction: sysInst,
+      generationConfig: fastGenCfg
+    };
+    const basePayloadNoThink = {
+      contents: rawContents,
+      systemInstruction: sysInst,
+      generationConfig: baseGenCfg
+    };
+
+    const lastUserText = (function () {
+      for (let i = rawContents.length - 1; i >= 0; i--) {
+        const c = rawContents[i];
+        if (c && c.role === 'user' && Array.isArray(c.parts)) {
+          return c.parts.map((p) => String((p && p.text) || '')).join(' ').trim();
+        }
+      }
+      return '';
+    })();
+    const shouldTryWebSearch =
+      (modeKey !== 'fast' && !isVoiceMode) ||
+      /\b(weather|forecast|news|today|latest|current|now|live|price|stock|score|match|who won|release|version|2025|2026|2027|search|look up|find online|website|http|who is|what happened)\b/i.test(lastUserText);
 
     const functionOnlyTools = [
       { functionDeclarations: BUDDY_FUNCTION_DECLARATIONS }
@@ -1651,28 +1681,33 @@ export default {
       { functionDeclarations: BUDDY_FUNCTION_DECLARATIONS }
     ];
 
-    async function callModel(targetModel, toolsList) {
+    async function callModel(targetModel, toolsList, omitThinking) {
       const targetUrl =
         'https://generativelanguage.googleapis.com/v1beta/models/' +
         encodeURIComponent(targetModel) +
         ':streamGenerateContent?alt=sse&key=' +
         encodeURIComponent(env.GEMINI_API_KEY);
+      const srcBase = omitThinking ? basePayloadNoThink : basePayload;
       const reqBody = toolsList
-        ? Object.assign({}, basePayload, { tools: toolsList })
-        : basePayload;
-      return fetch(targetUrl, {
+        ? Object.assign({}, srcBase, { tools: toolsList })
+        : srcBase;
+      const res = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(reqBody)
       });
+      if (!res.ok && res.status === 400 && !omitThinking && (modeKey === 'fast' || isVoiceMode)) {
+        return callModel(targetModel, toolsList, true);
+      }
+      return res;
     }
 
     let upstreamRes = null;
     for (let idx = 0; idx < candidateModels.length; idx++) {
       const targetModel = candidateModels[idx];
 
-      if (enableTools && Date.now() >= searchGroundingDisabledUntil) {
-        upstreamRes = await callModel(targetModel, fullTools);
+      if (enableTools && shouldTryWebSearch && Date.now() >= searchGroundingDisabledUntil) {
+        upstreamRes = await callModel(targetModel, fullTools, false);
         if (upstreamRes.ok) break;
         if (upstreamRes.status === 429 || upstreamRes.status === 403) {
           searchGroundingDisabledUntil = Date.now() + 15 * 60 * 1000;
@@ -1685,14 +1720,14 @@ export default {
       }
 
       if (enableTools) {
-        upstreamRes = await callModel(targetModel, functionOnlyTools);
+        upstreamRes = await callModel(targetModel, functionOnlyTools, false);
         if (upstreamRes.ok) break;
         if (upstreamRes.status === 400) {
-          upstreamRes = await callModel(targetModel, null);
+          upstreamRes = await callModel(targetModel, null, false);
           if (upstreamRes.ok) break;
         }
       } else {
-        upstreamRes = await callModel(targetModel, null);
+        upstreamRes = await callModel(targetModel, null, false);
         if (upstreamRes.ok) break;
       }
 

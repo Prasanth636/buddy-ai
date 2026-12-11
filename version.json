@@ -1,7 +1,7 @@
 {
-  "versionName": "3.8.0",
-  "versionCode": 30800,
-  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v3.8.0/Buddy-2.0.apk",
+  "versionName": "3.9.0",
+  "versionCode": 30900,
+  "apkUrl": "https://github.com/Prasanth636/buddy-ai/releases/download/v3.9.0/Buddy-2.0.apk",
   "releasePageUrl": "https://github.com/Prasanth636/buddy-ai/releases/latest",
-  "notes": "Buddy 2.0 v3.8.0: Fixed mic dictation (synchronous gesture start + audio recording fallback), instant voice conversation fallback when live WebSocket gateway is unavailable, real-time multilingual voice engine, and clean UI."
+  "notes": "Buddy 2.0 v3.9.0: Fast zero-delay chat replies, sentence-streaming Compat Voice TTS, faster Live Voice handshake & VAD turn-taking, MediaRecorder audio fallback, ordered list numbering fix, and smoother UI."
 }
